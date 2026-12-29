@@ -126,7 +126,9 @@ De link bevat een sleutel. Wordt het adres van de server anders, maak dan de lin
 
 Een lek gevonden? Meld het besloten, zie [SECURITY.md](SECURITY.md).
 
-## Herkomst
+## Licentie en herkomst
+
+De code valt onder de [MIT-licentie](LICENSE). Het lettertype en het model hieronder houden hun eigen licentie.
 
 Kleuren en de meeste iconen komen uit [huispaneel](https://github.com/Qballjos/huispaneel). Lettertype: Inter, onder de [SIL Open Font License](public/inter-licentie.txt).
 
