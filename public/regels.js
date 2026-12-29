@@ -34,6 +34,9 @@ export function weergave(breedte, hoogte, staand) {
   return verhouding >= 1.2 && verhouding <= 2 ? 'vul' : 'pas'
 }
 
+/** De hoge cijfers gaan alleen samen met een liggende foto: op een staande lopen ze over de gezichten. Een staand scherm houdt alle foto's. */
+export const fotosBijKlok = (fotos, klok, staand) => klok === 'foto' && !staand ? fotos.filter(f => f.breedte > f.hoogte) : fotos
+
 const staandeFoto = f => f.hoogte / f.breedte >= 1.2 && f.hoogte / f.breedte <= 2
 /** Een tweede staande foto voor naast `eerste`, liefst een die nog niet is geweest. Null als `eerste` niet staand is of er geen andere is. */
 export function kiesPaar(fotos, eerste, gezien, willekeurig = Math.random) {

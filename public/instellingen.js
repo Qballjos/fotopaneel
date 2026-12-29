@@ -1,4 +1,4 @@
-import { kleurPagina } from '/regels.js'
+import { fotosBijKlok, kleurPagina } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 
 const $ = id => document.getElementById(id)
@@ -128,9 +128,10 @@ function toon() {
   }))
   $('klok').classList.toggle('staand', staand)
   // Een eigen foto in het voorbeeld; lukt dat niet, dan blijft de getekende achtergrond.
-  if (alles.immich) fetch('/api/fotos').then(r => r.json()).then(([f]) => {
-    if (!f) return
-    for (const vak of document.querySelectorAll('.voorbeeld:is(.foto, .hoek)')) {
+  if (alles.immich) fetch('/api/fotos').then(r => r.json()).then(l => {
+    for (const soort of ['foto', 'hoek']) {
+      const vak = document.querySelector(`.voorbeeld.${soort}`), [f] = fotosBijKlok(l, soort, staand)
+      if (!f) continue
       const i = document.createElement('img')
       i.src = `/foto/${f.id}/klein`; i.alt = ''; i.onerror = () => i.remove()
       vak.prepend(i)
@@ -140,6 +141,7 @@ function toon() {
     const metFotos = ['foto', 'hoek'].includes(gekozenKlok())
     $('albums').hidden = $('perFoto').hidden = !alles.immich || !metFotos
     $('fotouitleg').hidden = alles.immich && !metFotos
+    $('liggend').hidden = gekozenKlok() !== 'foto'
   }
   const bijThema = () => {
     kleurPagina(keuzes.thema, alles.zon, Date.now())

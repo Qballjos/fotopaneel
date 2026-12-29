@@ -105,7 +105,7 @@ De link bevat een sleutel. Wordt het adres van de server anders, maak dan de lin
 ## Hoe het zich gedraagt
 
 - Nieuwe en verwijderde foto's in het album komen binnen ongeveer 20 minuten door.
-- Liggende foto's vullen het scherm. Staande foto's staan op een liggend scherm twee aan twee naast elkaar. Vierkante en heel brede foto's staan er in hun geheel op, met een vervaagde achtergrond. Filmpjes worden overgeslagen.
+- Liggende foto's vullen het scherm. Met cijfers op je foto's toont een liggend scherm alleen liggende foto's; zijn die er niet, dan staat de klok op een kleurverloop. Met de tijd in de hoek staan staande foto's er twee aan twee naast elkaar. Vierkante en heel brede foto's staan er in hun geheel op, met een vervaagde achtergrond. Filmpjes worden overgeslagen.
 - De server zoekt per foto één keer wie of wat erop staat, met een klein model dat op de server zelf draait. Dat duurt een paar seconden en gebeurt één foto tegelijk. Loopt het onderwerp niet door tot onder de cijfers, of maakt het een cijfer onleesbaar, dan staan de cijfers over de foto heen.
 - Een andere klok komt binnen ongeveer een minuut op het scherm.
 - De speelduur van een nummer staat er alleen als de speaker die doorgeeft.

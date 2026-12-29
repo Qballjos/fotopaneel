@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
+import { fotosBijKlok, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
 
 test('IP-lijst laat alleen exacte adressen door', () => {
   assert.equal(ipToegestaan('::ffff:192.168.1.29', ['192.168.1.29']), true)
@@ -136,4 +136,9 @@ test('paar: een staande foto krijgt een andere staande naast zich, liefst een ni
   assert.ok(gezien.has('c'))
   assert.equal(kiesPaar([a, b, land], a, gezien), b) // alles al geweest: dan een oude, en de ronde begint niet opnieuw
   assert.equal(gezien.size, 3)
+})
+
+test('de hoge cijfers krijgen op een liggend scherm alleen liggende fotos', () => {
+  const lijst = [['l', 1600, 1200], ['s', 1200, 1600], ['v', 1000, 1000], ['x', null, null]].map(([id, breedte, hoogte]) => ({ id, breedte, hoogte })), ids = (...a) => fotosBijKlok(lijst, ...a).map(f => f.id).join('')
+  assert.deepEqual([ids('foto', false), ids('foto', true), ids('hoek', false)], ['l', 'lsvx', 'lsvx'])
 })

@@ -1,4 +1,4 @@
-import { fotoDatum, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, weergave } from '/regels.js'
+import { fotoDatum, fotosBijKlok, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, weergave } from '/regels.js'
 import { inRust, rustig, startMenu, tikMenu } from '/menu.js'
 import { cijferklok, wijzerplaat, wijzerstand } from '/klok.js'
 
@@ -163,11 +163,12 @@ async function voorstelling() {
     tik()
   }
   for (;;) {
-    if ((uit() || !fotos.length) && zichtbaar) leeg()
-    const foto = uit() ? null : kiesFoto(fotos, gezien)
+    const past = fotosBijKlok(fotos, status.klok, staand.matches)
+    if ((uit() || !past.length) && zichtbaar) leeg()
+    const foto = uit() ? null : kiesFoto(past, gezien)
     if (!foto || foto.id === zichtbaar) { await wacht(1000); continue }
     // Twee staande foto's vullen samen een liggend scherm. Datum en plaats rechtsonder horen bij de rechter.
-    const tweede = staand.matches ? null : kiesPaar(fotos, foto, gezien)
+    const tweede = staand.matches ? null : kiesPaar(past, foto, gezien)
     try {
       achter.replaceChildren(...await maakBeeld(foto, tweede).catch(e => { if (!tweede) throw e; return maakBeeld(foto) }))
     } catch {
