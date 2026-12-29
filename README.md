@@ -14,7 +14,49 @@ Een fotolijst voor in huis: foto's uit Immich, met grote glazen cijfers achter w
 
 De beelden tonen een verzonnen huis.
 
-## Starten
+## Installeren met Docker
+
+De container bevat alles wat de server nodig heeft. Op het scherm zelf installeer je niets van het paneel: dat opent alleen de pagina van de server. GitHub bouwt en test het beeld bij elke wijziging en zet het klaar als `ghcr.io/qballjos/fotopaneel:latest`, voor computers met een Intel- of AMD-processor (`amd64`).
+
+### Unraid
+
+Getest als container, nog niet op een Unraid-server.
+
+1. Open de terminal van Unraid en haal het sjabloon op:
+
+   ```bash
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-fotopaneel.xml https://raw.githubusercontent.com/Qballjos/fotopaneel/main/unraid/fotopaneel.xml
+   ```
+
+2. Kies **Docker**, **Add Container** en bij **Template** `fotopaneel`.
+3. Vul bij **Schermen** de IP-adressen van je schermen in en bij **Beheer** die van je eigen computer. Is poort 8090 bezet, kies dan een andere.
+4. Heb je een Intel- of AMD-videochip, voeg dan een **Device** `/dev/dri` toe en zet **Videohardware** op `vaapi`. Dat ontlast de processor bij camerabeeld.
+5. Kies **Apply** en open `http://<adres van de server>:8090`.
+
+### Andere computers
+
+Een Linux-computer met Docker, bijvoorbeeld:
+
+```bash
+docker run -d --name fotopaneel --restart unless-stopped \
+  -p 8090:8090 \
+  -v fotopaneel:/gegevens \
+  -e TZ=Europe/Amsterdam \
+  -e TOEGESTANE_IPS=192.168.1.50 \
+  -e BEHEER_IPS=192.168.1.10 \
+  ghcr.io/qballjos/fotopaneel:latest
+```
+
+### Goed om te weten
+
+- Geef de schermen en je computer een vast IP-adres in je router. Alleen adressen op de lijst krijgen antwoord.
+- Zie je "Geen toegang", controleer dan het adres van het apparaat. Zet nooit een adres van Docker zelf op de lijst (zoals `172.17.0.1`): dan kan soms iedereen in huis erbij.
+- Docker Desktop op Mac en Windows verbergt van welk apparaat een verzoek komt. De IP-lijst werkt daar niet: gebruik een Linux-computer, of start zonder Docker.
+- Open het paneel met het IP-adres van de server, niet met `localhost`. Anders klopt de QR-code voor je telefoon niet.
+- Je keuzes en koppelingen staan in `/gegevens` en blijven bij een update bewaard. Maak daar een back-up van en deel de map niet: er staan sleutels in. Gebruik je een eigen map, maak die dan eigendom van gebruiker `99` en groep `100`.
+- De andere instellingen hieronder kun je ook als variabele aan de container meegeven.
+
+## Starten zonder Docker
 
 Nodig: Node 22 of nieuwer, en `ffmpeg` voor camera's die geen WebRTC geven en om personen op foto's los te maken.
 
@@ -32,7 +74,7 @@ Nodig: Node 22 of nieuwer, en `ffmpeg` voor camera's die geen WebRTC geven en om
 3. Open `http://localhost:8090`, tik op het scherm en kies waar het staat: het hele huis, een verdieping of een kamer.
 4. Kies op `http://localhost:8090/instellingen` de klok, albums, camera's, flows en wat er per plek op staat.
 
-Testen: `npm test`. Het menu uitproberen zonder iets in huis te schakelen: `node --env-file=.env naspelen.js` (verzonnen huis, eigen foto's en weer) en open `http://localhost:8095`.
+Testen: `npm test`, en de container met `docker build -t fotopaneel .` en daarna `bash test/container.sh fotopaneel`. Het menu uitproberen zonder iets in huis te schakelen: `node --env-file=.env naspelen.js` (verzonnen huis, eigen foto's en weer) en open `http://localhost:8095`.
 
 ## Het scherm
 
@@ -52,8 +94,8 @@ Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt. Zet het adres
 | `IMMICH_API_KEY` | Rechten: `album.read`, `asset.read`, `asset.view`. Laat dit en `IMMICH_URL` weg als je geen Immich hebt | geen |
 | `HOMEY_TOKEN` | Leesrecht op zones, apparaten, moods, flows en locatie (weer en zonsondergang); leesrecht op gebruikers als je huisgenoten wilt tonen; recht om apparaten te bedienen en om moods en flows te starten. Ontbreekt een recht voor moods of flows, dan werkt de rest gewoon | geen |
 | `TOEGESTANE_IPS` | Alleen deze adressen krijgen antwoord, met komma's ertussen | verplicht |
-| `BEHEER_IPS` | Alleen deze adressen kunnen de instelpagina openen | `127.0.0.1,::1` |
-| `GEGEVENS` | Map voor wat je op de instelpagina kiest, voor koppelingen (`sleutels.json`) en voor de uitsneden van foto's | `gegevens` |
+| `BEHEER_IPS` | Alleen deze adressen kunnen de instelpagina openen. In een container altijd invullen | `127.0.0.1,::1` |
+| `GEGEVENS` | Map voor wat je op de instelpagina kiest, voor koppelingen (`sleutels.json`) en voor de uitsneden van foto's | `gegevens`, in de container `/gegevens` |
 | `AGENDAS` | iCal-links van agenda's, met komma's ertussen. Een geheime link werkt als een sleutel: hij blijft op de server | geen |
 | `VIDEO_HARDWARE` | Camerabeeld omzetten met `geen` (processor), `vaapi` (Intel/AMD), `nvidia` of `apple`. Lukt het niet, dan neemt de processor het over | `geen` |
 | `TZ` | Tijdzone van klok en nachtstand, bijvoorbeeld `Europe/Amsterdam` | die van de server |

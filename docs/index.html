@@ -121,30 +121,35 @@
     <div class="kolommen">
       <div>
         <h3>Wat waar draait</h3>
-        <p>Een kleine server in je thuisnetwerk praat met Homey en Immich en bewaart je sleutels. Het scherm aan de muur heeft alleen een browser nodig die de server opent.</p>
+        <p>De server draait in een Docker-container op een computer in huis, bijvoorbeeld een NAS met Unraid. Hij praat met Homey en Immich en bewaart je sleutels.</p>
+        <p>Op het scherm aan de muur draait alleen een browser die de server opent.</p>
       </div>
       <div>
         <h3>Wat je nodig hebt</h3>
         <ul>
           <li>Een Homey Pro</li>
-          <li>Een computer die aan blijft, met Node 22 of nieuwer en <code>ffmpeg</code></li>
+          <li>Een Linux-computer die aan blijft, met Docker en een Intel- of AMD-processor</li>
           <li>Een aanraakscherm met Chrome 106 of nieuwer, liggend of staand</li>
           <li>Immich voor je foto's. Zonder Immich krijg je een klok op een kleurverloop</li>
         </ul>
       </div>
       <div>
         <h3>Installeren</h3>
-        <pre>git clone https://github.com/Qballjos/fotopaneel
-cd fotopaneel
-npm ci
-cp .env.voorbeeld .env
-npm start</pre>
-        <p>Open daarna <code>http://localhost:8090</code>. Homey, Immich en je agenda koppel je op het scherm, of met je telefoon via een QR-code. Voor een scherm op een ander apparaat zet je eerst het adres ervan in <code>.env</code>.</p>
+        <pre>docker run -d --name fotopaneel \
+  --restart unless-stopped \
+  -p 8090:8090 \
+  -v fotopaneel:/gegevens \
+  -e TZ=Europe/Amsterdam \
+  -e TOEGESTANE_IPS=192.168.1.50 \
+  -e BEHEER_IPS=192.168.1.10 \
+  ghcr.io/qballjos/fotopaneel</pre>
+        <p>Vul het adres van je scherm en van je eigen computer in, en open daarna op die computer <code>http://</code>, het adres van de server en <code>:8090</code>. Homey, Immich en je agenda koppel je op het scherm, of met je telefoon via een QR-code.</p>
+        <p>Voor Unraid is er een <a href="https://github.com/Qballjos/fotopaneel#unraid">sjabloon</a>. Zonder Docker <a href="https://github.com/Qballjos/fotopaneel#starten-zonder-docker">kan ook</a>.</p>
       </div>
       <div>
         <h3>Alleen op je eigen netwerk</h3>
         <p>Alleen apparaten die jij toestaat krijgen antwoord. Sleutels gaan nooit naar het scherm, en sloten, garagedeuren en alarmsystemen kun je er niet mee bedienen. Zet de server niet open naar internet.</p>
-        <p>Dit is een hobbyproject in ontwikkeling, getest met één Homey Pro. Een kant-en-klare Docker-container is er nog niet.</p>
+        <p>Dit is een hobbyproject in ontwikkeling, getest met één Homey Pro. De container wordt bij elke wijziging getest, maar heeft nog niet op een Unraid-server gedraaid.</p>
       </div>
     </div>
     <a class="knop eerst" href="https://github.com/Qballjos/fotopaneel#readme">Lees de hele handleiding</a>
