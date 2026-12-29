@@ -527,7 +527,7 @@ function wekkerscherm() {
 
 const weerplaat = beeld => el('img', { src: `/weer/${beeld}.svg`, alt: '' })
 function weerscherm() {
-  const dagen = weer.dagen.filter(d => d.dag >= hier.dag), uren = weer.uren.filter(u => u.tijd > Date.now() - 60 * 60_000)
+  const dagen = weer.dagen.filter(d => d.dag >= hier.dag), uren = weer.uren.filter(u => u.tijd > Date.now() - 60 * 60_000).slice(0, 6) // meer past er niet naast elkaar
   const laagst = Math.min(...dagen.map(d => d.min)), breedte = Math.max(...dagen.map(d => d.max)) - laagst || 1
   return el('div', { class: 'weerblad' },
     el('div', { class: 'kaart nu' }, weerplaat(weer.beeld), el('strong', {}, `${weer.graden}°`), el('p', {}, weer.tekst)),
