@@ -1,5 +1,6 @@
 import { fotosBijKlok, kleurPagina } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
+import { GETEKEND, tekenKlok } from '/klokken.js'
 
 const $ = id => document.getElementById(id)
 const KOP = {
@@ -120,7 +121,8 @@ function toon() {
     : bekend.size ? 'Kies welke albums op het scherm komen. Je eigen foto\'s staan er altijd bij.' : 'Er zijn nog geen albums. Maak er een in Immich.'
   const gekozenKlok = () => document.querySelector('[name=klok]:checked')?.value
   const staand = location.search === '?scherm' && matchMedia('(orientation: portrait)').matches, cijfers = cijferklok('10:09', 'glas', staand)
-  const klokken = [...(metFotoklok ? [['foto', 'Cijfers op je foto\'s', cijfers], ['hoek', 'Tijd in de hoek', hoekvoorbeeld(staand)]] : []), ['kleur', 'Cijfers op kleur', cijfers], ['wijzers', 'Wijzers', wijzervoorbeeld(10, 9, 36, staand)]]
+  const klokken = [...(metFotoklok ? [['foto', 'Cijfers op je foto\'s', cijfers], ['hoek', 'Tijd in de hoek', hoekvoorbeeld(staand)]] : []), ['kleur', 'Cijfers op kleur', cijfers], ['wijzers', 'Wijzers', wijzervoorbeeld(10, 9, 36, staand)],
+    ...Object.entries(GETEKEND).map(([id, [naam]]) => [id, naam, tekenKlok(id, { tijd: '10:09', staand, beeld: id === 'egel' ? 'regen' : 'half' })])]
   $('klok').append(...klokken.map(([id, naam, tekening]) => {
     const l = document.createElement('label'), v = document.createElement('input'), beeld = document.createElement('span')
     v.type = 'radio'; v.name = 'klok'; v.value = id

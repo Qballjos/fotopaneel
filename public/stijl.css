@@ -84,6 +84,13 @@ body:not(.open) :is(#datum, #weer)::after { content: ""; position: absolute; ins
 #tips { position: absolute; z-index: 5; right: 3.25rem; bottom: 6.3rem; max-width: 46rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; pointer-events: none }
 #tips p { display: flex; align-items: center; gap: .6rem; padding: .6rem 1.2rem .6rem .9rem; border-radius: 2rem; background: rgb(20 18 32 / .72); box-shadow: inset .07rem .07rem .05rem rgb(255 255 255 / .24), inset -.06rem -.06rem .05rem rgb(255 255 255 / .1), 0 .3rem .7rem rgb(0 0 0 / .16); font-size: 1.15rem; font-weight: 600 }
 #tips img { width: 1.6rem; height: 1.6rem }
+/* De getekende klokken vullen het hele scherm, ook als dat niet precies de maat van de tekening heeft. */
+.getekend #glas svg { overflow: visible }
+.klapt { animation: klapt .3s ease-in forwards }
+.valt { animation: valt .3s .3s ease-out both }
+@keyframes klapt { to { transform: scaleY(0) } }
+@keyframes valt { from { transform: scaleY(0) } }
+@media (prefers-reduced-motion: reduce) { .klapt, .valt { animation-duration: .01s; animation-delay: 0s } }
 .wijzers #tips { flex-direction: column; align-items: flex-end }
 .open #straks, .open #tips { display: none }
 .nacht #tips { bottom: 2.5rem }

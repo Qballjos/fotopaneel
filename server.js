@@ -8,6 +8,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 import { ipToegestaan, weerbeeld } from './public/regels.js'
+import { GETEKEND, MET_ZON } from './public/klokken.js'
 import { zontijden } from './zon.js'
 import { SOORTEN, opPlek, stroomNu, toegestaan, vanzelfOp } from './huis.js'
 import { maakEnergie } from './energie.js'
@@ -25,13 +26,13 @@ const VERVERS = 10 * 60_000, OPNIEUW = 30_000, WEER_GELDIG = 2 * 60 * 60_000, WA
 const PRODUCT = JSON.parse(readFileSync(new URL('product.json', import.meta.url)))
 
 const SOORT = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', svg: 'image/svg+xml', ttf: 'font/ttf' }
-const KLOKKEN = ['foto', 'hoek', 'kleur', 'wijzers'], OP_THUIS = ['lamp', 'klimaat', 'camera', 'speaker', 'mood'], THEMAS = ['donker', 'licht', 'automatisch']
+const KLOKKEN = ['foto', 'hoek', 'kleur', 'wijzers', ...Object.keys(GETEKEND)], OP_THUIS = ['lamp', 'klimaat', 'camera', 'speaker', 'mood'], THEMAS = ['donker', 'licht', 'automatisch']
 const BESTANDEN = Object.fromEntries([
   ['/', 'index.html'],
   ['/instellingen', 'instellingen.html'],
   ['/koppelen', 'koppelen.html'],
   ['/telefoon', 'telefoon.html'],
-  ...['stijl.css', 'start.js', 'app.js', 'klok.js', 'regels.js', 'menu.js', 'menu.css', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'telefoon.js', 'koppel.css', 'inter.ttf',
+  ...['stijl.css', 'start.js', 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'menu.js', 'menu.css', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'telefoon.js', 'koppel.css', 'inter.ttf',
     ...['lamp', 'zonwering', 'klimaat', 'mood', 'flow', 'speaker', 'schakelaar', 'camera', 'timer', 'huis', 'kruis', 'omhoog', 'omlaag', 'stop', 'vorig', 'volgend', 'speel', 'pauze', 'schudden', 'herhaal', 'herhaal-een', 'volume', 'kast', 'instellen', 'terug', 'deur', 'batterij', 'bel', 'los', 'slaapt', 'stroom'].map(b => `iconen/${b}.svg`), ...['zon', 'maan', 'half', 'wolk', 'regen', 'sneeuw'].map(b => `weer/${b}.svg`)].map(b => ['/' + b, b]),
 ])
 
@@ -518,7 +519,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     if (pad === '/api/status') {
       const w = inst.homeyUrl ? await weer() : null
       for (const a of agendas) a() // alvast bijwerken, zodat het agendascherm meteen opent
-      return json({ versie: VERSIE, leeg: !inst.homeyUrl && !inst.immichUrl && !agendas.length && !eigen.lijst.size, fotos: eigen.versie, agenda: agendas.length > 0, straks: eerstvolgende(agendas.map(a => a.nu()), nu()), klok: keuzes.klok, thema: keuzes.thema, zon: keuzes.thema === 'automatisch' ? await zon() : null, fotoSeconden: keuzes.fotoSeconden, nachtVan: keuzes.nachtVan, nachtTot: keuzes.nachtTot, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone, weer: w && nu() - w.tijd < WEER_GELDIG ? w.waarde : null })
+      return json({ versie: VERSIE, leeg: !inst.homeyUrl && !inst.immichUrl && !agendas.length && !eigen.lijst.size, fotos: eigen.versie, agenda: agendas.length > 0, straks: eerstvolgende(agendas.map(a => a.nu()), nu()), klok: keuzes.klok, thema: keuzes.thema, zon: keuzes.thema === 'automatisch' || MET_ZON.includes(keuzes.klok) ? await zon() : null, fotoSeconden: keuzes.fotoSeconden, nachtVan: keuzes.nachtVan, nachtTot: keuzes.nachtTot, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone, weer: w && nu() - w.tijd < WEER_GELDIG ? w.waarde : null })
     }
     if (pad === '/api/agenda') {
       const maand = new URL(req.url, 'http://x').searchParams.get('maand') ?? undefined

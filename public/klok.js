@@ -1,20 +1,7 @@
 import { CIJFER, CIJFERS, SCHERM } from '/regels.js'
+import { VORM } from '/klokken.js'
 
-// Eigen smalle cijfers: hartlijnen in een vak van 188 bij 538, overal even dik.
-const B = 188, R = 94, H = 538, DIK = 62
-const kap = (x, y, om = 1) => `A${R} ${R} 0 0 ${om} ${x} ${y}`
-const VORM = [
-  `M0 ${R}${kap(B, R)}V${H - R}${kap(0, H - R)}Z`,
-  `M44 58L124 0V${H}`,
-  `M0 ${R}${kap(B, R)}V194C${B} 334 0 355 0 ${H}H${B}`,
-  `M0 ${R}${kap(B, R)}V159${kap(R, 253)}H70H${R}${kap(B, 347)}V${H - R}${kap(0, H - R)}`,
-  `M144 ${H}V0L0 377H194`,
-  `M180 0H8V226C30 199 60 194 ${R} 194${kap(B, 288)}V${H - R}${kap(0, H - R)}`,
-  `M${B} ${R}${kap(0, R, 0)}V${H - R}${kap(B, H - R, 0)}V309${kap(0, 309, 0)}`,
-  `M0 0H${B}C${B} 161 60 323 60 ${H}`,
-  `M${R} 253A86 86 0 0 1 8 167V86A86 86 0 0 1 180 86V167A86 86 0 0 1 ${R} 253${kap(B, 347)}V${H - R}${kap(0, H - R)}V347${kap(R, 253)}Z`,
-  `M0 ${H - R}${kap(B, H - R, 0)}V${R}${kap(0, R, 0)}V229${kap(B, 229, 0)}`,
-]
+const H = 538, DIK = 62
 const svg = (inhoud, { b, h } = SCHERM) => `<svg viewBox="0 0 ${b} ${h}" aria-hidden="true">${inhoud}</svg>`
 const STAAND = { b: SCHERM.h, h: SCHERM.b }
 

@@ -1,6 +1,7 @@
 import { fotoDatum, fotosBijKlok, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, weergave } from '/regels.js'
 import { inRust, rustig, startMenu, tikMenu } from '/menu.js'
 import { cijferklok, wijzerplaat, wijzerstand } from '/klok.js'
+import { GETEKEND, tekenKlok } from '/klokken.js'
 
 const VERVERS = 10 * 60_000, STATUS = 60_000, OPNIEUW = 30_000, WEER_GELDIG = 2 * 60 * 60_000, OVERGANG = 1000
 const $ = id => document.getElementById(id)
@@ -26,17 +27,26 @@ function zet(id, tekst) {
 }
 
 const staand = matchMedia('(orientation: portrait)')
-let geprobeerd = false, plaat = null, licht = false, getekend = ''
+let geprobeerd = false, plaat = null, licht = false, getekend = '', vorige
 /** Wat er in rust te zien is: de nachtklok, wijzers, je foto's of, zolang die er niet zijn, een kleurverloop. */
-function stijl(tijd, nu) {
-  const donker = nacht(), wijzers = !donker && status.klok === 'wijzers', metFoto = document.body.classList.contains('met-foto')
+function stijl(tijd, nu, weer) {
+  const donker = nacht(), eigen = !donker && Object.hasOwn(GETEKEND, status.klok) && status.klok, wijzers = !donker && status.klok === 'wijzers', metFoto = document.body.classList.contains('met-foto')
   const zetKlasse = (naam, aan) => document.body.classList.toggle(naam, aan)
   zetKlasse('nacht', donker); zetKlasse('wijzers', wijzers); zetKlasse('hoek', status.klok === 'hoek')
-  zetKlasse('kleur', geprobeerd && !donker && !wijzers && !metFoto)
+  zetKlasse('getekend', Boolean(eigen))
+  zetKlasse('kleur', geprobeerd && !donker && !wijzers && !eigen && !metFoto)
   if (wijzers) {
     if (plaat !== staand.matches) { plaat = staand.matches; $('wijzers').querySelector('svg')?.remove(); $('wijzers').insertAdjacentHTML('afterbegin', wijzerplaat(plaat)) }
     const standen = wijzerstand(...tijd.split(':').map(Number), nu.getSeconds())
     document.querySelectorAll('#wijzers i').forEach((w, i) => { w.style.transform = `rotate(${standen[i]}deg)` })
+    return
+  }
+  if (eigen) {
+    const vorm = JSON.stringify([eigen, tijd, staand.matches, weer?.beeld, weer?.tekst, status.zon])
+    if (getekend === vorm) return
+    // Alleen van minuut op minuut klapt er een kaartje om, niet bij de eerste keer.
+    $('glas').innerHTML = tekenKlok(eigen, { tijd, staand: staand.matches, zon: status.zon, nu: +nu, beeld: weer?.beeld, weertekst: weer?.tekst, vorige: getekend.startsWith(`["${eigen}"`) ? vorige : tijd })
+    getekend = vorm; vorige = tijd
     return
   }
   const soort = donker ? 'nacht' : metFoto && licht ? 'donker' : 'glas'
@@ -50,7 +60,8 @@ function tik() {
   const tijd = klok.format(nu)
   zet('klok', tijd)
   zet('datum', datum.format(nu))
-  stijl(tijd, nu)
+  const weer = nu - statusTijd < WEER_GELDIG ? status.weer : null
+  stijl(tijd, nu, weer)
   // Een afspraak van uren geleden (de server is weg) hoort er niet meer te staan.
   const straks = inRust('straks') && status.straks?.begin > nu - 5 * 60_000 ? status.straks : null
   $('straks').hidden = !straks
@@ -60,7 +71,6 @@ function tik() {
     if (titel.textContent !== straks.titel) titel.textContent = straks.titel
     if (wanneer.textContent !== t) wanneer.textContent = t
   }
-  const weer = nu - statusTijd < WEER_GELDIG ? status.weer : null
   if (statusTijd) tikMenu(dag.format(nu), tijd, weer) // eerder kan de tijdzone nog verkeerd zijn
   $('weer').hidden = !weer
   if (!weer) return

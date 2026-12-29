@@ -151,6 +151,15 @@ test('status geeft de instellingen door', async t => {
   assert.deepEqual(rest, { leeg: false, agenda: false, straks: null, klok: 'foto', fotoSeconden: 10, nachtVan: '22:00', nachtTot: '07:00', thema: 'donker', zon: null, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone }); assert.ok(fotos)
 })
 
+test('getekende klok: is te kiezen en krijgt zontijden, ook zonder automatisch thema', async t => {
+  const s = await start(t, { env: BEHEER })
+  const { keuzes } = await (await s.get('/api/instellingen')).json()
+  s.locatie = { value: { latitude: 52.3676, longitude: 4.9041 } }; s.tijd += 60_000
+  assert.equal((await s.post('/api/instellingen', { ...keuzes, klok: 'egel', thema: 'donker' })).status, 200)
+  const status = await (await s.get('/api/status')).json()
+  assert.equal(status.klok, 'egel'); assert.ok(status.zon?.op < status.zon?.onder)
+})
+
 test('zon: het scherm krijgt tijden, nooit de locatie, en zonder locatie blijft het donker', async t => {
   const s = await start(t, { env: BEHEER })
   await s.post('/api/instellingen', KEUZES)
