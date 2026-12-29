@@ -168,3 +168,6 @@ export function wekkerGaat({ aan, tijd, dagen, klaar }, dag, nu) {
   const laat = minuten(nu) - minuten(tijd)
   return aan && klaar !== dag && laat >= 0 && laat < 60 && (!dagen.length || dagen.includes(new Date(dag).getUTCDay()))
 }
+
+/** Moet de wekker na snooze weer af? Net als de wekker zelf tot een uur te laat, want het scherm kan uit geweest zijn. */
+export const snoozeGaat = (snooze, nu) => nu >= snooze.om && nu - snooze.om < 3_600_000

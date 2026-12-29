@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fotosBijKlok, houVol, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
+import { fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
 
 test('IP-lijst laat alleen exacte adressen door', () => {
   assert.equal(ipToegestaan('::ffff:192.168.1.29', ['192.168.1.29']), true)
@@ -150,4 +150,9 @@ test('flow voor geluid: blijft proberen tot het lukt, en stopt zodra er op Stop 
   assert.deepEqual([n, mis], [3, 2])
   let gestopt = false
   assert.equal(await houVol(async () => { throw new Error() }, () => !gestopt, async () => { gestopt = true }), false)
+})
+
+test('snooze: gaat af op tijd en tot een uur te laat', () => {
+  const om = 1_000_000
+  assert.deepEqual([om - 1, om, om + 3_599_999, om + 3_600_000].map(nu => snoozeGaat({ om }, nu)), [false, true, true, false])
 })

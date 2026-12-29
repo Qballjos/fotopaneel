@@ -303,11 +303,11 @@ option { background: #1f2029 }
 .balk:has(.een) ~ .kolommen .kolomvak .stil { display: none }
 
 /* Tijd, datum en weer links: elk een eigen knop onder de tekst. */
-.los { position: absolute; left: 2.6rem; top: 8.8rem; width: 19.8rem; height: 4rem; border-radius: 1.4rem; background: var(--knop); box-shadow: var(--bol) }
+button.los { position: absolute; left: 2.6rem; top: 8.8rem; width: 19.8rem; height: 4rem; border-radius: 1.4rem; background: var(--knop); box-shadow: var(--bol) }
 #wekker { top: 1.9rem; height: 6.5rem }
 #weerknop { top: 13.2rem }
 #onder:has(#weer[hidden]) ~ #menu #weerknop { display: none }
-.los[aria-pressed=true] { background: rgb(var(--inkt) / .18) }
+button.los[aria-pressed=true] { background: rgb(var(--inkt) / .18) }
 .agenda { height: 100%; display: grid; grid-template-columns: 30.4rem minmax(0, 1fr); gap: 1.25rem }
 .maand { padding: 1.2rem }
 .maand h1 { flex: 1; font-size: 1.9rem; font-weight: 650; letter-spacing: -.03em; padding-left: .8rem }

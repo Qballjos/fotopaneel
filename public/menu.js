@@ -1,4 +1,4 @@
-import { alsDeel, berichten, houVol, lampDeel, maandrooster, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
+import { alsDeel, berichten, houVol, lampDeel, maandrooster, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
 
 const TERUG = 30_000, ONGEVOELIG = 400, KIJKTIJD = 5 * 60_000, GEEN_BEELD = 25_000, STIL = 60_000, BELTIJD = 30_000, PLAATJE = 10_000
 const $ = id => document.getElementById(id)
@@ -524,7 +524,7 @@ function klankkeuze(soort) {
 }
 
 function wekkerscherm() {
-  const knopAan = el('button', { class: 'portal', onclick: () => zetWekker({ aan: !wek.aan }) }), uitleg = el('p', { class: 'stil' })
+  const knopAan = el('button', { class: 'portal', onclick: () => wek.snooze ? (bewaarWekker({ snooze: null }), tips(), werkBij()) : zetWekker({ aan: !wek.aan }) }), uitleg = el('p', { class: 'stil' })
   const cijfers = (naam, stap, van, max) => {
     const getal = el('strong')
     // Vegen over het cijfer kan ook: omhoog is later.
@@ -534,10 +534,10 @@ function wekkerscherm() {
   const uur = cijfers('Uur', 60, () => Number(wek.tijd.slice(0, 2)), 23), minuut = cijfers('Minuten', 5, () => Number(wek.tijd.slice(3)), 55)
   const dagen = WEEK.map(d => el('button', { class: 'dag', 'aria-label': dagnaam(d), onclick: () => zetWekker({ dagen: wek.dagen.includes(d) ? wek.dagen.filter(x => x !== d) : [...wek.dagen, d] }) }, dagnaam(d, 'short')))
   kaarten.push({ id: 'wekker', bij() {
-    tekst(uur.getal, wek.tijd.slice(0, 2)); tekst(minuut.getal, wek.tijd.slice(3)); tekst(knopAan, wek.aan ? 'Zet uit' : 'Zet aan')
+    tekst(uur.getal, wek.tijd.slice(0, 2)); tekst(minuut.getal, wek.tijd.slice(3)); tekst(knopAan, wek.snooze ? 'Snooze uit' : wek.aan ? 'Zet uit' : 'Zet aan')
     dagen.forEach((b, i) => b.setAttribute('aria-pressed', wek.dagen.includes(WEEK[i])))
     const wanneer = wek.dagen.length === 7 ? 'elke dag' : wek.dagen.length ? `elke ${WEEK.filter(d => wek.dagen.includes(d)).map(d => dagnaam(d)).join(', ')}` : `${wek.klaar === hier.dag ? 'morgen' : 'vandaag'}, één keer`
-    tekst(uitleg, wek.aan ? `Gaat af om ${wek.tijd}: ${wanneer}.` : 'De wekker staat uit.')
+    tekst(uitleg, wek.snooze ? `Gaat om ${wek.snooze.tijd} weer af.` : wek.aan ? `Gaat af om ${wek.tijd}: ${wanneer}.` : 'De wekker staat uit.')
   } })
   return [el('div', { class: `wek` }, el('div', { class: 'cijfers' }, uur.el, el('b', {}, ':'), minuut.el), el('div', { class: 'weekdagen' }, ...dagen), klankkeuze('wekker'), knopAan, uitleg)]
 }
@@ -798,7 +798,8 @@ function tips() {
   const b = verbonden && beeld?.bereikt ? berichten(vanSoort('contact'), beeld.leeg, Date.now() - verschil) : { deuren: [], batterijen: [] }
   const lijst = Object.entries(b).flatMap(([soort, regels]) => inRust(soort) ? regels.map(r => [soort, r]) : [])
   if (Date.now() - contact > STIL) lijst.push(['los', verbonden ? 'Geen verbinding met Homey' : 'Geen verbinding met de server'])
-  if (wek.aan && !klank.wekker.flow && audio?.state !== 'running') lijst.push(['los bel', 'Tik op het scherm, anders heeft de wekker geen geluid'])
+  if (wek.snooze) lijst.push(['los bel', `De wekker gaat om ${wek.snooze.tijd} weer af`])
+  if ((wek.aan || wek.snooze) && !klank.wekker.flow && audio?.state !== 'running') lijst.push(['los bel', 'Tik op het scherm, anders heeft de wekker geen geluid'])
   const vorm = JSON.stringify(lijst)
   if ($('tips').dataset.vorm === vorm) return
   $('tips').dataset.vorm = vorm
@@ -838,7 +839,7 @@ function over() {
     o.replaceChildren(el('strong', { role: 'alert' }, [...new Set(nieuw.map(a => a.wat))].map((w, i) => i ? w.toLowerCase() : w).join(' en ')), el('p', {}, [...new Set(nieuw.map(({ d }) => d.waar ? `${d.naam}, ${d.waar}` : d.naam))].join(' en ')), dicht('Melding sluiten', () => nieuw.forEach(a => gezien.add(a.id))))
   } else if (gaatAf) {
     const wekt = gaatAf === 'wekker'
-    o.replaceChildren(el('strong', { role: 'alert' }, wekt ? wek.tijd : 'Tijd is om'), klankregel, dicht(wekt ? 'Stop' : 'Klaar', () => { gaatAf = ''; klankStop() }))
+    o.replaceChildren(el('strong', { role: 'alert' }, wekt ? klinkt.tijd : 'Tijd is om'), klankregel, ...(wekt ? [dicht(`Nog ${SNOOZE} minuten`, snooze)] : []), dicht(wekt ? 'Stop' : 'Klaar', () => { gaatAf = ''; klankStop() }))
     // Met een flow piept het scherm alleen zolang die nog niet gestart is.
     geluid(); if (!klank[gaatAf].flow) toon()
     piep = setInterval(() => { if (!klinkt?.loopt) toon() }, 2000)
@@ -861,13 +862,14 @@ const klank = { wekker: {}, klaar: {}, ...JSON.parse(localStorage.getItem('klank
 const klankregel = el('p'), wachtKlank = () => new Promise(klaar => setTimeout(klaar, 5000))
 let klinkt = null, klankrij = Promise.resolve()
 const startFlow = f => () => post('/api/opdracht', { id: f.id, plek: f.plek })
-const KLINKT = { wekker: 10 * 60_000, klaar: 60_000 }
+const SNOOZE = 10, KLINKT = { wekker: 10 * 60_000, klaar: 60_000 }
 /** Staat ook op het scherm bewaard: na herladen moet de muziek nog te stoppen zijn. */
 const onthoud = k => k ? localStorage.setItem('klinkt', JSON.stringify(k)) : localStorage.removeItem('klinkt')
 /** Wekker of timer gaat af. De flow blijft geprobeerd worden tot hij start of iemand hem stopt. */
 function gaAf(soort) {
   klankStop()
-  klinkt = { soort, loopt: false, sinds: Date.now() }
+  if (soort === 'wekker') bewaarWekker({ snooze: null })
+  klinkt = { soort, loopt: false, sinds: Date.now(), tijd: hier.tijd }
   klink()
 }
 function klink() {
@@ -886,6 +888,10 @@ function klankStop() {
   let nog = 5
   klankrij = klankrij.then(() => houVol(startFlow(naStop), () => nog-- > 0, wachtKlank)).then(goed => { if (!klinkt) onthoud(); if (!goed) meld(`${naStop.naam} lukte niet`) })
 }
+function snooze() {
+  bewaarWekker({ snooze: { om: Date.now() + SNOOZE * 60_000, tijd: schuifTijd(hier.tijd, SNOOZE) } })
+  gaatAf = ''; klankStop(); tips()
+}
 /** Na herladen: ga verder waar hij was, of stop de muziek als het intussen te lang duurt. */
 function klinkVerder() {
   klinkt = JSON.parse(localStorage.getItem('klinkt'))
@@ -897,6 +903,10 @@ function klinkVerder() {
 export function tikMenu(dag, tijd, nieuwWeer) {
   hier = { dag, tijd }; weer = nieuwWeer
   if (wekkerGaat(wek, dag, tijd)) { bewaarWekker({ klaar: dag, aan: wek.dagen.length > 0 }); gaAf('wekker') }
+  else if (wek.snooze && Date.now() >= wek.snooze.om) {
+    if (snoozeGaat(wek.snooze, Date.now())) gaAf('wekker')
+    else bewaarWekker({ snooze: null })
+  }
   if (LOS[tab]) werkBij()
 }
 export const rustig = () => !open && !overNu && !eind
