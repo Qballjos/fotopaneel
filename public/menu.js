@@ -1,4 +1,4 @@
-import { alsDeel, berichten, lampDeel, maandrooster, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
+import { alsDeel, berichten, houVol, lampDeel, maandrooster, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
 
 const TERUG = 30_000, ONGEVOELIG = 400, KIJKTIJD = 5 * 60_000, GEEN_BEELD = 25_000, STIL = 60_000, BELTIJD = 30_000, PLAATJE = 10_000
 const $ = id => document.getElementById(id)
@@ -506,6 +506,23 @@ function dagkaart() {
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0], dagnaam = (d, vorm = 'long') => inWoorden(Date.UTC(2023, 0, 1 + d), { weekday: vorm }) // 1 januari 2023 was een zondag
 
+/** Waar het geluid vandaan komt. Niet elk scherm heeft een luidspreker: dan speelt een flow in Homey het af. Alleen flows die bij deze plek staan. */
+function klankkeuze(soort) {
+  const flows = beeld ? vanSoort('flow') : [], k = klank[soort]
+  if (!flows.length && !k.flow && !k.naStop) return el('p', { class: 'stil klanktip' }, 'Heeft dit scherm geen geluid? Laat dan een speaker in huis klinken met een flow uit Homey. Hoe dat moet staat bij Instellingen, Geluid.')
+  const keuze = (wat, naam, leeg) => {
+    const was = k[wat], lijst = was && !flows.some(d => d.id === was.id) ? [was, ...flows] : flows
+    const s = el('select', { 'aria-label': naam, onchange: () => {
+      const d = lijst.find(x => x.id === s.value)
+      k[wat] = d && d !== was ? { id: d.id, naam: d.naam, plek } : d
+      localStorage.setItem('klank', JSON.stringify(klank)); tips()
+    } }, el('option', { value: '' }, leeg), ...lijst.map(d => el('option', { value: d.id }, d.naam)))
+    s.value = was?.id ?? ''
+    return el('label', {}, el('span', {}, naam), s)
+  }
+  return el('div', { class: 'klank' }, keuze('flow', 'Geluid', 'Dit scherm piept'), keuze('naStop', soort === 'wekker' ? 'Bij Stop' : 'Bij Klaar', 'Geen flow'))
+}
+
 function wekkerscherm() {
   const knopAan = el('button', { class: 'portal', onclick: () => zetWekker({ aan: !wek.aan }) }), uitleg = el('p', { class: 'stil' })
   const cijfers = (naam, stap, van, max) => {
@@ -522,7 +539,7 @@ function wekkerscherm() {
     const wanneer = wek.dagen.length === 7 ? 'elke dag' : wek.dagen.length ? `elke ${WEEK.filter(d => wek.dagen.includes(d)).map(d => dagnaam(d)).join(', ')}` : `${wek.klaar === hier.dag ? 'morgen' : 'vandaag'}, één keer`
     tekst(uitleg, wek.aan ? `Gaat af om ${wek.tijd}: ${wanneer}.` : 'De wekker staat uit.')
   } })
-  return [el('div', { class: `wek` }, el('div', { class: 'cijfers' }, uur.el, el('b', {}, ':'), minuut.el), el('div', { class: 'weekdagen' }, ...dagen), knopAan, uitleg)]
+  return [el('div', { class: `wek` }, el('div', { class: 'cijfers' }, uur.el, el('b', {}, ':'), minuut.el), el('div', { class: 'weekdagen' }, ...dagen), klankkeuze('wekker'), knopAan, uitleg)]
 }
 
 const weerplaat = beeld => el('img', { src: `/weer/${beeld}.svg`, alt: '' })
@@ -647,7 +664,7 @@ const SCHERM = {
     const rest = el('strong'), stop = el('button', { class: 'portal', onclick: () => { zetTimer(0); werkBij() } }, 'Stop')
     const erbij = m => el('button', { class: 'tijd', onclick: () => { zetTimer(Math.max(eind, Date.now()) + m * 60_000); geluid(); werkBij() } }, `+${m} min`)
     kaarten.push({ id: 'timer', bij() { tekst(rest, restTijd(eind ? eind - Date.now() : 0)); stop.hidden = !eind } })
-    return [el('div', { class: 'timer' }, rest, el('div', {}, ...[1, 5, 10, 30].map(erbij)), stop)]
+    return [el('div', { class: 'timer' }, rest, el('div', {}, ...[1, 5, 10, 30].map(erbij)), klankkeuze('klaar'), stop)]
   },
   instellen: () => [leeg(`Op dit scherm staan de instellingen uit, zodat niet iedereen ze kan wijzigen. Open ${location.origin}/instellingen op een apparaat dat in BEHEER_IPS staat, of zet het adres van dit scherm daarbij.`), el('button', { class: 'portal', onclick: () => { location.href = '/koppelen' } }, 'Koppelen')],
   plekken() {
@@ -781,7 +798,7 @@ function tips() {
   const b = verbonden && beeld?.bereikt ? berichten(vanSoort('contact'), beeld.leeg, Date.now() - verschil) : { deuren: [], batterijen: [] }
   const lijst = Object.entries(b).flatMap(([soort, regels]) => inRust(soort) ? regels.map(r => [soort, r]) : [])
   if (Date.now() - contact > STIL) lijst.push(['los', verbonden ? 'Geen verbinding met Homey' : 'Geen verbinding met de server'])
-  if (wek.aan && audio?.state !== 'running') lijst.push(['los bel', 'Tik op het scherm, anders heeft de wekker geen geluid'])
+  if (wek.aan && !klank.wekker.flow && audio?.state !== 'running') lijst.push(['los bel', 'Tik op het scherm, anders heeft de wekker geen geluid'])
   const vorm = JSON.stringify(lijst)
   if ($('tips').dataset.vorm === vorm) return
   $('tips').dataset.vorm = vorm
@@ -821,10 +838,12 @@ function over() {
     o.replaceChildren(el('strong', { role: 'alert' }, [...new Set(nieuw.map(a => a.wat))].map((w, i) => i ? w.toLowerCase() : w).join(' en ')), el('p', {}, [...new Set(nieuw.map(({ d }) => d.waar ? `${d.naam}, ${d.waar}` : d.naam))].join(' en ')), dicht('Melding sluiten', () => nieuw.forEach(a => gezien.add(a.id))))
   } else if (gaatAf) {
     const wekt = gaatAf === 'wekker'
-    o.replaceChildren(el('strong', { role: 'alert' }, wekt ? wek.tijd : 'Tijd is om'), ...(wekt ? [el('p', {}, 'Wekker')] : []), dicht(wekt ? 'Stop' : 'Klaar', () => { gaatAf = '' }))
-    geluid(); toon(); piep = setInterval(toon, 2000)
+    o.replaceChildren(el('strong', { role: 'alert' }, wekt ? wek.tijd : 'Tijd is om'), klankregel, dicht(wekt ? 'Stop' : 'Klaar', () => { gaatAf = ''; klankStop() }))
+    // Met een flow piept het scherm alleen zolang die nog niet gestart is.
+    geluid(); if (!klank[gaatAf].flow) toon()
+    piep = setInterval(() => { if (!klinkt?.loopt) toon() }, 2000)
     // Is er niemand thuis, dan komen na de wekker de foto's terug; anders zou hij morgen niet meer afgaan.
-    stil = setTimeout(() => { if (wekt) { gaatAf = ''; over(); werkBij() } else clearInterval(piep) }, wekt ? 10 * 60_000 : 60_000)
+    stil = setTimeout(() => { clearInterval(piep); klankStop(); if (wekt) { gaatAf = ''; over(); werkBij() } }, wekt ? 10 * 60_000 : 60_000)
   } else if (film) speelAf(film, o)
   else o.replaceChildren()
 }
@@ -837,10 +856,32 @@ let wek = { tijd: '07:00', dagen: [], aan: false, klaar: '', ...JSON.parse(local
 function bewaarWekker(nieuw) { wek = { ...wek, ...nieuw }; localStorage.setItem('wekker', JSON.stringify(wek)) }
 /** Een tijd die vandaag al voorbij is, geldt pas morgen. */
 function zetWekker(nieuw) { bewaarWekker(nieuw); bewaarWekker({ klaar: hier.tijd >= wek.tijd ? hier.dag : '' }); geluid(); werkBij() }
+/** Per scherm: welke flow het geluid geeft bij de wekker en bij de timer, en welke het weer stopt. */
+const klank = { wekker: {}, klaar: {}, ...JSON.parse(localStorage.getItem('klank')) }
+const klankregel = el('p'), wachtKlank = () => new Promise(klaar => setTimeout(klaar, 5000))
+let klinkt = null, klankrij = Promise.resolve()
+const startFlow = f => () => post('/api/opdracht', { id: f.id, plek: f.plek })
+/** Wekker of timer gaat af. De flow blijft geprobeerd worden tot hij start of iemand hem stopt. */
+function gaAf(soort) {
+  klankStop()
+  const { flow } = klank[soort], dit = klinkt = { soort, loopt: false }, naam = soort === 'wekker' ? 'Wekker' : ''
+  gaatAf = soort; tekst(klankregel, naam)
+  if (flow) klankrij = klankrij.then(() => houVol(startFlow(flow), () => klinkt === dit, wachtKlank, () => tekst(klankregel, `Geen geluid: de flow ${flow.naam} start niet`)))
+    .then(goed => { dit.loopt = goed; if (goed && klinkt === dit) tekst(klankregel, naam) })
+  over()
+}
+/** In dezelfde rij als het starten: anders begint de muziek alsnog nadat hij is stopgezet. */
+function klankStop() {
+  const naStop = klinkt && klank[klinkt.soort].naStop
+  klinkt = null
+  if (!naStop) return
+  let nog = 5
+  klankrij = klankrij.then(() => houVol(startFlow(naStop), () => nog-- > 0, wachtKlank)).then(goed => { if (!goed) meld(`${naStop.naam} lukte niet`) })
+}
 /** Elke seconde, met dag en tijd in de tijdzone van de server. */
 export function tikMenu(dag, tijd, nieuwWeer) {
   hier = { dag, tijd }; weer = nieuwWeer
-  if (wekkerGaat(wek, dag, tijd)) { bewaarWekker({ klaar: dag, aan: wek.dagen.length > 0 }); gaatAf = 'wekker'; over() }
+  if (wekkerGaat(wek, dag, tijd)) { bewaarWekker({ klaar: dag, aan: wek.dagen.length > 0 }); gaAf('wekker') }
   if (LOS[tab]) werkBij()
 }
 export const rustig = () => !open && !overNu && !eind
@@ -1012,7 +1053,7 @@ export function startMenu(maakAchtergrond) {
   $('plek').addEventListener('click', () => ga(tab === 'plekken' ? 'thuis' : 'plekken'))
   setInterval(() => {
     if (!eind && tab !== 'speaker') return
-    if (eind && Date.now() >= eind && !gaatAf) { zetTimer(0); gaatAf = 'klaar'; over() }
+    if (eind && Date.now() >= eind && !gaatAf) { zetTimer(0); gaAf('klaar') }
     werkBij()
   }, 500)
   kies(localStorage.getItem('plek'))

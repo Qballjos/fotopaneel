@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fotosBijKlok, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
+import { fotosBijKlok, houVol, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
 
 test('IP-lijst laat alleen exacte adressen door', () => {
   assert.equal(ipToegestaan('::ffff:192.168.1.29', ['192.168.1.29']), true)
@@ -141,4 +141,13 @@ test('paar: een staande foto krijgt een andere staande naast zich, liefst een ni
 test('de hoge cijfers krijgen op een liggend scherm alleen liggende fotos', () => {
   const lijst = [['l', 1600, 1200], ['s', 1200, 1600], ['v', 1000, 1000], ['x', null, null]].map(([id, breedte, hoogte]) => ({ id, breedte, hoogte })), ids = (...a) => fotosBijKlok(lijst, ...a).map(f => f.id).join('')
   assert.deepEqual([ids('foto', false), ids('foto', true), ids('hoek', false)], ['l', 'lsvx', 'lsvx'])
+})
+
+test('flow voor geluid: blijft proberen tot het lukt, en stopt zodra er op Stop is getikt', async () => {
+  let n = 0, mis = 0
+  const doe = async () => { if (++n < 3) throw new Error('Homey is weg') }
+  assert.equal(await houVol(doe, () => true, async () => {}, () => mis++), true)
+  assert.deepEqual([n, mis], [3, 2])
+  let gestopt = false
+  assert.equal(await houVol(async () => { throw new Error() }, () => !gestopt, async () => { gestopt = true }), false)
 })

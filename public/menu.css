@@ -238,6 +238,10 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .weekdagen button { width: 4.6rem; height: 4rem; border-radius: 1.4rem; background: var(--knop); box-shadow: var(--bol); text-align: center; font-size: 1.2rem; font-weight: 600 }
 .weekdagen [aria-pressed=true] { --inkt: 255 255 255; color: #fff; background: var(--portal) }
 .wek p { font-size: 1.25rem }
+.klank { display: flex; gap: 1.6rem }
+.klank label { display: flex; align-items: center; gap: .8rem; font-size: 1.2rem; font-weight: 600 }
+.klank select { width: 15rem; max-width: none }
+.klanktip { max-width: 44rem; font-size: 1.2rem; text-align: center }
 
 /* Weer */
 .weerblad { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr) auto; gap: 1.25rem }
@@ -273,6 +277,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 #over.klaar, #over.wekker { display: grid; place-content: center; justify-items: center; gap: 1.6rem; text-align: center; background: #0b0a12 }
 #over strong { font-size: 6rem; font-weight: 650; letter-spacing: -.045em; line-height: 1 }
 #over p { font-size: 2rem }
+#over p:empty { display: none }
 #over .weg-ermee { justify-self: center; margin-top: 1rem; height: 4.5rem; padding: 0 2.6rem; border-radius: 2.25rem; background: rgb(var(--inkt) / .18); font-size: 1.3rem; font-weight: 650 }
 #over.alarm .weg-ermee { background: rgb(0 0 0 / .4) }
 

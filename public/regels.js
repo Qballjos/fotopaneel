@@ -154,6 +154,14 @@ export function schuifTijd(tijd, erbij) {
   const m = (minuten(tijd) + erbij + 1440) % 1440
   return [Math.floor(m / 60), m % 60].map(x => String(x).padStart(2, '0')).join(':')
 }
+/** Probeert iets tot het lukt, zolang `nog()` waar is. `mis` hoort van elke mislukte poging. */
+export async function houVol(doe, nog, wacht, mis) {
+  while (nog()) {
+    try { await doe(); return true } catch { mis?.() }
+    await wacht()
+  }
+  return false
+}
 /** Moet de wekker nu af? Tot een uur te laat telt nog, want het scherm kan net herladen zijn; `klaar` is de dag waarop hij al geweest is.
  * shortcut: wie rond middernacht net uit stond mist hem; ook de vorige dag bekijken als dat ooit voorkomt. */
 export function wekkerGaat({ aan, tijd, dagen, klaar }, dag, nu) {

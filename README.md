@@ -155,6 +155,25 @@ Als er wordt aangebeld, komt de camera een halve minuut in beeld op alle scherme
 
 De link bevat een sleutel. Wordt het adres van de server anders, maak dan de link opnieuw.
 
+## Geluid
+
+Niet elk scherm heeft een luidspreker. Laat dan een speaker in huis klinken, met een flow in Homey. Dat kan met elke speaker die in Homey iets kan afspelen of uitspreken; de namen van de kaarten verschillen per merk. Deze stappen staan ook op de instelpagina, bij Geluid.
+
+**Wekker en timer** bestaan alleen op het scherm. Het scherm start daarom zelf een flow:
+
+1. Maak in Homey een flow. Als: "Deze Flow is gestart". Dan: zet het volume van je speaker en laat hem iets afspelen.
+2. Speelt hij door, zoals bij muziek? Maak dan nog zo'n flow die de speaker stopt.
+3. Vink de flows aan bij Instellingen, Per plek, Flows, bij de plek van het scherm, en sla op.
+4. Tik op het scherm op de tijd voor de wekker, of onderaan op Timer. Kies je flows bij Geluid en bij Stop of Klaar. Dat geldt per scherm.
+
+Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat dat in beeld. Is Homey of de server weg, dan is er dus geen geluid: zet voor iets belangrijks ook een andere wekker.
+
+**Deurbel, rook, CO, hitte, water en deuren** komen al uit Homey. Maak daar een flow die het geluid geeft, los van het paneel. Dan klinkt het ook als het scherm uit staat.
+
+- Deurbel. Als: er wordt aangebeld. Dan: laat je speaker een geluid afspelen of iets zeggen. De kaart voor het camerabeeld (hierboven) kan in dezelfde flow.
+- Rook, CO, hitte en water. Een flow per melder. Als: het alarm van die melder gaat aan. Dan: zet het volume hoog en laat een speaker klinken. Kan hij spreken, laat hem dan zeggen wat er is en waar. Vertrouw op het geluid van de melder zelf.
+- Deur of raam. Als: de sensor gaat open of staat al een tijd open. Dan: laat een speaker klinken.
+
 ## Hoe het zich gedraagt
 
 - Nieuwe en verwijderde foto's in een album van Immich komen binnen ongeveer 20 minuten door.
@@ -177,7 +196,7 @@ De link bevat een sleutel. Wordt het adres van de server anders, maak dan de lin
 - Huisgenoten uit Homey (thuis, weg of slaapt) staan alleen op schermen waar je ze aanzet, bij Dit scherm. Wie er te zien is kies je in de instellingen, bij Hele huis. Homey geeft geen plek op de kaart. Hun foto komt van Athom, via de server.
 - Energie verschijnt vanzelf zodra Homey een bereikbare meter van het hele huis (P1) of zonnepanelen heeft. Je ziet wat er nu van of naar het net gaat, en per dag, week of maand hoeveel. Tik op een staaf voor de cijfers. Het paneel leest elke minuut de tellers en bewaart ze in `energie.json` in `GEGEVENS`, tot 30 dagen terug. De grafiek begint dus op de dag dat de meter erbij komt, en uren waarin de server uit stond hebben geen staaf.
 - Tijd, datum en weer zijn elk een knop: wekker, agenda en weersvoorspelling (van Homey). Een tik op de datum of het weer werkt ook in rust; bij de klok in de hoek ook een tik op de tijd. De agenda leest alleen, en ververst elke 10 minuten.
-- Eén wekker per scherm, eenmalig of op vaste dagen. Hij gaat hoogstens 10 minuten. Een browser geeft pas geluid na een tik: is het scherm opnieuw opgestart, dan vraagt het daar zelf om.
+- Eén wekker per scherm, eenmalig of op vaste dagen. Hij gaat hoogstens 10 minuten. Zonder flow piept het scherm zelf. Een browser geeft pas geluid na een tik: is het scherm opnieuw opgestart, dan vraagt het daar zelf om.
 - Vink een flow, stopcontact of zonnescherm aan bij de kamer waar het hoort. Het staat dan ook op de verdieping en het huis erboven, onder die kamer. Weghalen kan per plek.
 - Staat een Nest-thermostaat op Eco, dan weigert hij een andere temperatuur. Het scherm toont dan Eco en een knop om dat uit te zetten.
 - Camera's, deuren en alarmen gelden voor het hele huis. Een alarm van een rook-, CO-, hitte- of watermelder komt over de foto heen, maar is een extraatje: vertrouw op de melder zelf. Een lamp of stekker met zo'n alarm meldt niets.
