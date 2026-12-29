@@ -843,7 +843,7 @@ function over() {
     geluid(); if (!klank[gaatAf].flow) toon()
     piep = setInterval(() => { if (!klinkt?.loopt) toon() }, 2000)
     // Is er niemand thuis, dan komen na de wekker de foto's terug; anders zou hij morgen niet meer afgaan.
-    stil = setTimeout(() => { clearInterval(piep); klankStop(); if (wekt) { gaatAf = ''; over(); werkBij() } }, wekt ? 10 * 60_000 : 60_000)
+    stil = setTimeout(() => { clearInterval(piep); klankStop(); if (wekt) { gaatAf = ''; over(); werkBij() } }, KLINKT[gaatAf] - (Date.now() - (klinkt?.sinds ?? Date.now())))
   } else if (film) speelAf(film, o)
   else o.replaceChildren()
 }
@@ -861,22 +861,37 @@ const klank = { wekker: {}, klaar: {}, ...JSON.parse(localStorage.getItem('klank
 const klankregel = el('p'), wachtKlank = () => new Promise(klaar => setTimeout(klaar, 5000))
 let klinkt = null, klankrij = Promise.resolve()
 const startFlow = f => () => post('/api/opdracht', { id: f.id, plek: f.plek })
+const KLINKT = { wekker: 10 * 60_000, klaar: 60_000 }
+/** Staat ook op het scherm bewaard: na herladen moet de muziek nog te stoppen zijn. */
+const onthoud = k => k ? localStorage.setItem('klinkt', JSON.stringify(k)) : localStorage.removeItem('klinkt')
 /** Wekker of timer gaat af. De flow blijft geprobeerd worden tot hij start of iemand hem stopt. */
 function gaAf(soort) {
   klankStop()
-  const { flow } = klank[soort], dit = klinkt = { soort, loopt: false }, naam = soort === 'wekker' ? 'Wekker' : ''
-  gaatAf = soort; tekst(klankregel, naam)
-  if (flow) klankrij = klankrij.then(() => houVol(startFlow(flow), () => klinkt === dit, wachtKlank, () => tekst(klankregel, `Geen geluid: de flow ${flow.naam} start niet`)))
-    .then(goed => { dit.loopt = goed; if (goed && klinkt === dit) tekst(klankregel, naam) })
+  klinkt = { soort, loopt: false, sinds: Date.now() }
+  klink()
+}
+function klink() {
+  const dit = klinkt, { soort } = dit, { flow } = klank[soort], naam = soort === 'wekker' ? 'Wekker' : ''
+  gaatAf = soort; tekst(klankregel, naam); onthoud(dit)
+  if (flow && !dit.loopt) klankrij = klankrij.then(() => houVol(startFlow(flow), () => klinkt === dit, wachtKlank, () => tekst(klankregel, `Geen geluid: de flow ${flow.naam} start niet`)))
+    .then(goed => { dit.loopt = goed; if (goed && klinkt === dit) { tekst(klankregel, naam); onthoud(dit) } })
   over()
 }
 /** In dezelfde rij als het starten: anders begint de muziek alsnog nadat hij is stopgezet. */
 function klankStop() {
-  const naStop = klinkt && klank[klinkt.soort].naStop
+  const dit = klinkt, naStop = dit && klank[dit.soort].naStop
   klinkt = null
-  if (!naStop) return
+  if (!naStop) return dit && onthoud()
+  onthoud({ ...dit, stopt: true })
   let nog = 5
-  klankrij = klankrij.then(() => houVol(startFlow(naStop), () => nog-- > 0, wachtKlank)).then(goed => { if (!goed) meld(`${naStop.naam} lukte niet`) })
+  klankrij = klankrij.then(() => houVol(startFlow(naStop), () => nog-- > 0, wachtKlank)).then(goed => { if (!klinkt) onthoud(); if (!goed) meld(`${naStop.naam} lukte niet`) })
+}
+/** Na herladen: ga verder waar hij was, of stop de muziek als het intussen te lang duurt. */
+function klinkVerder() {
+  klinkt = JSON.parse(localStorage.getItem('klinkt'))
+  if (!klinkt) return
+  if (klinkt.stopt || Date.now() - klinkt.sinds >= KLINKT[klinkt.soort]) klankStop()
+  else klink()
 }
 /** Elke seconde, met dag en tijd in de tijdzone van de server. */
 export function tikMenu(dag, tijd, nieuwWeer) {
@@ -1057,4 +1072,5 @@ export function startMenu(maakAchtergrond) {
     werkBij()
   }, 500)
   kies(localStorage.getItem('plek'))
+  klinkVerder()
 }
