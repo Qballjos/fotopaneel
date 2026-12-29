@@ -57,6 +57,13 @@ figcaption { margin-top: .9rem; font-size: 1.05rem; color: rgb(255 255 255 / .8)
 .zelf ol, .zelf ul { padding-left: 1.3rem }
 .zelf pre { margin-top: .7rem; padding: 1rem 1.2rem; border-radius: .8rem; background: #15161c; color: #fff; font: 500 .95rem/1.7 ui-monospace, Menlo, monospace; overflow-x: auto }
 .zelf :focus-visible { outline-color: #15161c }
+.zelf a:not(.knop) { color: #15161c }
+#ons-scherm { padding-bottom: 0 }
+.lijstje { display: grid; grid-template-columns: 1.15fr 1fr; gap: 2.5rem clamp(2rem, 6vw, 6rem); align-items: end }
+.lijstje h2 + p { margin-top: 1.6rem }
+.lijstje dl div { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding: .85rem 0; border-top: 1px solid #cfd0d7 }
+.lijstje dt { color: #55565f }
+.lijstje dd { margin: 0; font-weight: 600 }
 .zelf .knop { margin-top: 2.6rem; color: #fff }
 footer { background: #f1f1f4; color: #55565f; padding: 0 var(--rand) 4rem; font-size: 1rem }
 footer .binnen { border-top: 1px solid #cfd0d7; padding-top: 2rem }
@@ -70,6 +77,6 @@ footer p + p { margin-top: .7rem }
   .kop { position: relative; inset: auto; padding: calc(var(--h) - 3rem) var(--rand) 0 }
 }
 @media (max-width: 760px) {
-  .naast, .zelf .kolommen { grid-template-columns: minmax(0, 1fr) }
+  .naast, .lijstje, .zelf .kolommen { grid-template-columns: minmax(0, 1fr) }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }

@@ -34,6 +34,16 @@ Nodig: Node 22 of nieuwer, en `ffmpeg` voor camera's die geen WebRTC geven en om
 
 Testen: `npm test`. Het menu uitproberen zonder iets in huis te schakelen: `node --env-file=.env naspelen.js` (verzonnen huis, eigen foto's en weer) en open `http://localhost:8095`.
 
+## Het scherm
+
+Wij gebruiken de **Dxmart ZN-DP1002**, een digitale fotolijst met aanraakscherm: 10,1 inch, 1280 × 800, Rockchip RK3326, 1 GB geheugen, Android 8.1 en WebView 106. De Frameo-app gaat uit en een kiosk-app toont het paneel op volledig scherm, volgens de [gids van Wes Bos](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/akimart-zn-dp1002.md). Daarvoor heb je een USB-A-naar-USB-C-datakabel nodig.
+
+- Controleer eerst de firmware en maak een back-up: onder dezelfde naam worden verschillende lijstjes verkocht.
+- Gebruik het IP-adres van de server; `.local`-namen werken niet op dit lijstje.
+- Tot nu toe getest in Chrome op deze schermmaat, nog niet op het lijstje zelf.
+
+Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt. Zet het adres van het scherm in `TOEGESTANE_IPS`.
+
 ## Instellingen
 
 | Naam | Betekenis | Standaard |
