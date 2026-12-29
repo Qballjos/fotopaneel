@@ -2,6 +2,18 @@
 
 Een fotolijst voor in huis: foto's uit Immich, met grote glazen cijfers achter wie er op de foto staat, de datum en het weer uit Homey. 's Nachts een zwart scherm met een donkerrode klok. Na een tik verschijnt een menu voor lampen, zonwering, klimaat, camera's, muziek, stopcontacten, moods, flows en een timer. Immich mag ontbreken: dan staat de klok op een kleurverloop of heeft hij wijzers. Gemaakt voor elke Homey Pro; getest met één Homey Pro en Immich 3.4.3. De schermen zijn in het Nederlands.
 
+**[Bekijk de site](https://qballjos.github.io/fotopaneel/)**
+
+![Het paneel in rust: de tijd in glazen cijfers achter een hond](docs/beeld/rust.webp)
+
+| | |
+|---|---|
+| ![Beginscherm met lampen, thermostaat, camera en muziek](docs/beeld/thuis.webp) | ![Grafiek met verbruik en teruglevering](docs/beeld/energie.webp) |
+| ![Muziek met grote hoes en volumebalk](docs/beeld/muziek.webp) | ![Agenda in het lichte thema](docs/beeld/agenda.webp) |
+| ![Twee staande foto's naast elkaar](docs/beeld/paar.webp) | ![Nachtstand met donkerrode cijfers](docs/beeld/nacht.webp) |
+
+De beelden tonen een verzonnen huis.
+
 ## Starten
 
 Nodig: Node 22 of nieuwer, en `ffmpeg` voor camera's die geen WebRTC geven en om personen op foto's los te maken.
@@ -133,5 +145,7 @@ De code valt onder de [MIT-licentie](LICENSE). Het lettertype en het model hiero
 Kleuren en de meeste iconen komen uit [huispaneel](https://github.com/Qballjos/huispaneel). Lettertype: Inter, onder de [SIL Open Font License](public/inter-licentie.txt).
 
 Het model dat personen en dieren losmaakt is u2netp van [U-2-Net](https://github.com/xuebinqin/U-2-Net), onder de [Apache License 2.0](model/licentie.txt).
+
+De foto's in `docs/beeld` komen van Unsplash en vallen onder de [Unsplash-licentie](https://unsplash.com/license), niet onder MIT. Fotografen: [Jf Brou](https://unsplash.com/photos/915UJQaxtrk), [Andreas Conrad FrontRowSociety](https://unsplash.com/photos/106n31yd7uY), [William Bout](https://unsplash.com/photos/7cdFZmLlWOM), [Daniel J. Schwarz](https://unsplash.com/photos/XAfyShV-bAo), [Oscar Sutton](https://unsplash.com/photos/yihlaRCCvd4) en [Josh Lemmon](https://unsplash.com/photos/uzNUoanh8ok).
 
 Dit is een hobbyproject en geen product van Homey, Athom of Immich.

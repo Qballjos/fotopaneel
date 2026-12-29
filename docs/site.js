@@ -1,0 +1,27 @@
+// De cijfers zijn dezelfde hartlijnen als in public/klok.js. Kopie, want deze map staat los op GitHub Pages.
+const B = 188, R = 94, H = 538, kap = (x, y, om = 1) => `A${R} ${R} 0 0 ${om} ${x} ${y}`
+const VORM = [
+  `M0 ${R}${kap(B, R)}V${H - R}${kap(0, H - R)}Z`, `M44 58L124 0V${H}`, `M0 ${R}${kap(B, R)}V194C${B} 334 0 355 0 ${H}H${B}`,
+  `M0 ${R}${kap(B, R)}V159${kap(R, 253)}H70H${R}${kap(B, 347)}V${H - R}${kap(0, H - R)}`, `M144 ${H}V0L0 377H194`,
+  `M180 0H8V226C30 199 60 194 ${R} 194${kap(B, 288)}V${H - R}${kap(0, H - R)}`, `M${B} ${R}${kap(0, R, 0)}V${H - R}${kap(B, H - R, 0)}V309${kap(0, 309, 0)}`,
+  `M0 0H${B}C${B} 161 60 323 60 ${H}`, `M${R} 253A86 86 0 0 1 8 167V86A86 86 0 0 1 180 86V167A86 86 0 0 1 ${R} 253${kap(B, 347)}V${H - R}${kap(0, H - R)}V347${kap(R, 253)}Z`,
+  `M0 ${H - R}${kap(B, H - R, 0)}V${R}${kap(0, R, 0)}V229${kap(B, 229, 0)}`,
+]
+const klok = document.getElementById('klok')
+let vorige = ''
+function tik() {
+  const tijd = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })
+  if (tijd === vorige) return
+  vorige = tijd
+  const paden = [...tijd.replace(':', '')].map((c, i) => `<path transform="translate(${[33, 303, 689, 959][i]} 32)" d="${VORM[c]}"/>`).join('')
+  const lijn = (dik, kleur) => `<g fill="none" stroke="${kleur}" stroke-width="${dik}" stroke-linecap="round" stroke-linejoin="round">${paden}</g>`
+  const masker = (id, inhoud) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="1180" height="602">${inhoud}</mask>`
+  klok.innerHTML = `<svg viewBox="0 0 1180 602" aria-hidden="true"><defs><linearGradient id="rand" x2=".25" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity=".8"/></linearGradient>${masker('heel', lijn(62, '#fff'))}${masker('omtrek', lijn(62, '#fff') + lijn(57, '#000'))}</defs><rect width="1180" height="602" fill="#fff" fill-opacity=".3" mask="url(#heel)"/><rect width="1180" height="602" fill="url(#rand)" mask="url(#omtrek)"/></svg>`
+}
+tik(); setInterval(tik, 1000)
+
+const scherm = document.getElementById('scherm'), uitleg = document.getElementById('uitleg')
+for (const b of document.querySelectorAll('.dok button')) b.addEventListener('click', () => {
+  for (const x of document.querySelectorAll('.dok button')) x.setAttribute('aria-pressed', x === b)
+  scherm.src = `beeld/${b.dataset.beeld}.webp`; scherm.alt = b.dataset.alt; uitleg.textContent = b.dataset.uitleg
+})

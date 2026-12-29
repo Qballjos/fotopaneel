@@ -1,0 +1,75 @@
+@font-face { font-family: Inter; src: url(inter.ttf) format("truetype"); font-weight: 100 900; font-display: swap }
+:root { --rand: clamp(1.25rem, 5vw, 5rem); --los: clamp(5rem, 11vw, 9rem) }
+* { box-sizing: border-box; margin: 0 }
+html { scroll-behavior: smooth }
+body { background: #000; color: #fff; font: 450 1.15rem/1.6 Inter, system-ui, sans-serif; letter-spacing: -.012em; -webkit-font-smoothing: antialiased }
+a { color: inherit; text-underline-offset: .2em }
+img { display: block; max-width: 100% }
+:focus-visible { outline: 3px solid #fff; outline-offset: 4px }
+h1, h2, h3 { font-weight: 650; letter-spacing: -.035em; line-height: 1.08; text-wrap: balance }
+h2 { font-size: clamp(2.1rem, 4.6vw, 4rem) }
+h3 { font-size: 1.45rem; letter-spacing: -.025em; line-height: 1.25 }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+
+/* Bovenaan werkt de site zoals het paneel: foto, dan de tijd, dan de hond. */
+.lijst { position: relative; height: min(100svh, 62.5vw); min-height: 34rem; overflow: hidden }
+.lijst > img, .lijst > .verloop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 0 }
+.lijst .verloop { background: linear-gradient(transparent 62%, rgb(0 0 0 / .55) 82%, #000) }
+#klok { position: absolute; left: 0; right: 0; top: 4%; height: 74%; display: flex; justify-content: center }
+#klok svg { height: 100%; width: 100% }
+.lijst > .hond { pointer-events: none }
+.kop { position: absolute; inset: auto var(--rand) 2.6rem; display: flex; align-items: end; justify-content: space-between; gap: 2rem 4rem; flex-wrap: wrap }
+.kop h1 { font-size: clamp(2.6rem, 5vw, 4.4rem) }
+.kop p { max-width: 37rem; margin-top: .6rem; line-height: 1.5 }
+.knoppen { display: flex; gap: .8rem; flex-wrap: wrap }
+.knop { display: inline-flex; align-items: center; min-height: 3.5rem; padding: 0 1.7rem; border-radius: 1.75rem; font-weight: 600; text-decoration: none; background: rgb(255 255 255 / .16); box-shadow: inset .07rem .07rem .05rem rgb(255 255 255 / .4), inset -.06rem -.06rem .05rem rgb(255 255 255 / .2); backdrop-filter: blur(18px) }
+.knop.eerst { background: linear-gradient(30deg, #b801d4, #e0003e 65%); }
+.knop:hover { filter: brightness(1.15) }
+
+/* Elk moment van de dag heeft de vervaagde foto van dat moment als achtergrond, zoals het menu van het paneel. */
+.moment { position: relative; margin-top: -1px; padding: var(--los) var(--rand); overflow: hidden; isolation: isolate }
+.moment::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#000, transparent 22%, transparent 78%, #000), rgb(8 8 16 / .5) }
+.waas { position: absolute; z-index: -2; inset: -6rem; width: calc(100% + 12rem); max-width: none; height: calc(100% + 12rem); object-fit: cover; filter: blur(48px) saturate(1.15) }
+.binnen { max-width: 78rem; margin: 0 auto }
+.tekst { max-width: 40rem }
+.tekst p { margin-top: 1.1rem; color: rgb(255 255 255 / .86) }
+.rechts .tekst { margin-left: auto }
+.scherm { display: block; width: 100%; height: auto; border-radius: clamp(.7rem, 1.6vw, 1.4rem); border: clamp(.35rem, .8vw, .7rem) solid #0b0b0d; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 2.5rem 6rem rgb(0 0 0 / .5) }
+.groot { margin-top: clamp(2.2rem, 4vw, 3.5rem) }
+.naast { margin-top: clamp(2.2rem, 4vw, 3.5rem); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 2.4vw, 2rem) }
+figcaption { margin-top: .9rem; font-size: 1.05rem; color: rgb(255 255 255 / .8); line-height: 1.5 }
+
+.dok { margin-top: 1.8rem; display: flex; justify-content: center; gap: clamp(.9rem, 3vw, 2.4rem); flex-wrap: wrap }
+.dok button { font: 550 1rem Inter, sans-serif; color: rgb(255 255 255 / .8); background: none; border: 0; padding: 0; display: grid; justify-items: center; gap: .55rem; min-width: 4.5rem; cursor: pointer }
+.dok i { width: 4rem; height: 4rem; border-radius: 50%; display: grid; place-items: center; box-shadow: inset .07rem .07rem .05rem rgb(255 255 255 / .4), 0 .5rem 1.2rem rgb(0 0 0 / .3) }
+.dok img { width: 1.9rem; height: 1.9rem }
+.dok [aria-pressed=true] { color: #fff }
+.dok [aria-pressed=true] i { outline: 3px solid #fff; outline-offset: 4px }
+.thuis i { background: linear-gradient(#5b5c70, #37384a) } .lamp i { background: linear-gradient(#ffb12e, #f08400) } .speaker i { background: linear-gradient(#8a4be0, #5e2bb8) } .stroom i { background: linear-gradient(#f2b830, #d98a00) }
+#uitleg { min-height: 3.2em; margin: 1.4rem auto 0; max-width: 40rem; text-align: center }
+
+.nacht { position: relative; margin-top: -1px; background: #000; padding: var(--los) var(--rand) }
+.nacht .scherm { border-color: #000; box-shadow: 0 0 0 1px rgb(255 255 255 / .1) }
+
+.zelf { background: #f1f1f4; color: #15161c; padding: var(--los) var(--rand) }
+.zelf .kolommen { margin-top: 3rem; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem clamp(2rem, 6vw, 6rem) }
+.zelf p, .zelf li { color: #3d3e4a; margin-top: .7rem }
+.zelf ol, .zelf ul { padding-left: 1.3rem }
+.zelf pre { margin-top: .7rem; padding: 1rem 1.2rem; border-radius: .8rem; background: #15161c; color: #fff; font: 500 .95rem/1.7 ui-monospace, Menlo, monospace; overflow-x: auto }
+.zelf :focus-visible { outline-color: #15161c }
+.zelf .knop { margin-top: 2.6rem; color: #fff }
+footer { background: #f1f1f4; color: #55565f; padding: 0 var(--rand) 4rem; font-size: 1rem }
+footer .binnen { border-top: 1px solid #cfd0d7; padding-top: 2rem }
+footer p + p { margin-top: .7rem }
+
+@media (max-width: 1100px) {
+  .lijst { --h: max(27rem, 62vw); height: auto; min-height: 0; overflow: visible }
+  .lijst > img, .lijst > .verloop { height: var(--h) }
+  .lijst .verloop { background: linear-gradient(transparent 55%, #000) }
+  #klok { top: 1.5rem; height: calc(var(--h) * .66) }
+  .kop { position: relative; inset: auto; padding: calc(var(--h) - 3rem) var(--rand) 0 }
+}
+@media (max-width: 760px) {
+  .naast, .zelf .kolommen { grid-template-columns: minmax(0, 1fr) }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotopaneel: je foto's en je huis op één scherm</title>
+<meta name="description" content="Een digitale fotolijst met foto's uit Immich die na een tik je huis bedient via Homey. Open source, op je eigen netwerk.">
+<meta property="og:title" content="Fotopaneel">
+<meta property="og:description" content="Een fotolijst met je eigen foto's, die na een tik je huis bedient via Homey.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://qballjos.github.io/fotopaneel/">
+<meta property="og:image" content="https://qballjos.github.io/fotopaneel/beeld/delen.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="beeld/icoon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="stijl.css">
+<script src="site.js" type="module"></script>
+</head>
+<body>
+<header class="lijst">
+  <img src="beeld/meer.webp" alt="Witte hond op een rots bij een helderblauw bergmeer" fetchpriority="high">
+  <div id="klok"></div>
+  <img class="hond" src="beeld/hond.webp" alt="">
+  <div class="verloop"></div>
+  <div class="kop">
+    <div>
+      <h1>Fotopaneel</h1>
+      <p>Een fotolijst voor in huis, met je eigen foto's en de tijd erachter. Tik erop en je bedient je lampen, muziek, camera's en meer via Homey.</p>
+    </div>
+    <div class="knoppen"><a class="knop eerst" href="#zelf">Zelf installeren</a><a class="knop" href="https://github.com/Qballjos/fotopaneel">Bekijk de code</a></div>
+  </div>
+</header>
+
+<main>
+<section class="moment">
+  <img class="waas" src="beeld/meer-waas.webp" alt="">
+  <div class="binnen">
+    <div class="tekst">
+      <h2>Bij het ontbijt zie je wat de dag brengt</h2>
+      <p>De eerstvolgende afspraak staat al op de foto. Tik op de datum voor je agenda, of op het weer voor de komende dagen. Agenda's van Google, Apple en Outlook lees je samen op één scherm.</p>
+    </div>
+    <div class="naast">
+      <figure><img class="scherm" src="beeld/agenda.webp" width="1600" height="1000" loading="lazy" alt="Maandkalender met daarnaast de afspraken van vandaag en morgen"></figure>
+      <figure><img class="scherm" src="beeld/weer.webp" width="1600" height="1000" loading="lazy" alt="Weersvoorspelling per uur en voor zeven dagen"></figure>
+    </div>
+  </div>
+</section>
+
+<section class="moment rechts">
+  <img class="waas" src="beeld/paar-waas.webp" alt="" loading="lazy">
+  <div class="binnen">
+    <div class="tekst">
+      <h2>Overdag hangt er gewoon een mooie foto</h2>
+      <p>Kies een album in Immich en het paneel wisselt de foto's af. Twee staande foto's komen naast elkaar te staan. Staat er een mens of dier op een liggende foto, dan schuift de tijd er waar het kan achter.</p>
+    </div>
+    <img class="scherm groot" src="beeld/paar.webp" width="1600" height="1000" loading="lazy" alt="Twee staande foto's van honden naast elkaar, met de tijd 14:07 in grote glazen cijfers">
+  </div>
+</section>
+
+<section class="moment">
+  <img class="waas" src="beeld/rust-waas.webp" alt="" loading="lazy">
+  <div class="binnen">
+    <div class="tekst">
+      <h2>Kom je thuis, dan is alles één tik weg</h2>
+      <p>De eerste tik opent alleen het menu en schakelt niets. Daarna veeg je omhoog voor meer licht of volume en opzij voor het volgende scherm. Na dertig seconden komt je foto terug.</p>
+    </div>
+    <img id="scherm" class="scherm groot" src="beeld/thuis.webp" width="1600" height="1000" loading="lazy" alt="Beginscherm met lampen, thermostaat, camera en muziek">
+    <div class="dok">
+      <button type="button" class="thuis" aria-pressed="true" data-beeld="thuis" data-alt="Beginscherm met lampen, thermostaat, camera en muziek" data-uitleg="Thuis laat zien wat je het vaakst gebruikt. Wat er staat, kies je zelf."><i><img src="beeld/huis.svg" alt=""></i>Thuis</button>
+      <button type="button" class="lamp" aria-pressed="false" data-beeld="lampen" data-alt="Lampen van de keuken als hoge schuiven" data-uitleg="Kies een kamer en veeg per lamp, of zet de hele kamer in één keer aan of uit."><i><img src="beeld/lamp.svg" alt=""></i>Lampen</button>
+      <button type="button" class="speaker" aria-pressed="false" data-beeld="muziek" data-alt="Muziekscherm met grote hoes, knoppen en volumebalk" data-uitleg="Muziek krijgt de kleur van de hoes. Het volume staat altijd klaar."><i><img src="beeld/speaker.svg" alt=""></i>Muziek</button>
+      <button type="button" class="stroom" aria-pressed="false" data-beeld="energie" data-alt="Grafiek met stroom van het net en teruglevering per uur" data-uitleg="Met een slimme meter in Homey zie je verbruik, teruglevering en je zonnepanelen."><i><img src="beeld/stroom.svg" alt=""></i>Energie</button>
+    </div>
+    <p id="uitleg" aria-live="polite">Thuis laat zien wat je het vaakst gebruikt. Wat er staat, kies je zelf.</p>
+  </div>
+</section>
+
+<section class="moment rechts">
+  <img class="waas" src="beeld/avond-waas.webp" alt="" loading="lazy">
+  <div class="binnen">
+    <div class="tekst">
+      <h2>’s Avonds let het paneel met je mee</h2>
+      <p>Belt er iemand aan, dan komt de camera vanzelf in beeld. Staat er een deur open of raakt een batterij leeg, dan lees je dat op de foto. De kleuren worden rond zonsondergang rustig donker.</p>
+    </div>
+    <img class="scherm groot" src="beeld/avond.webp" width="1600" height="1000" loading="lazy" alt="Foto van een vuurtoren in de schemering met de tijd 21:36 en een melding dat de achterdeur openstaat">
+  </div>
+</section>
+
+<section class="nacht">
+  <div class="binnen">
+    <div class="tekst">
+      <h2>’s Nachts blijft alleen de tijd over</h2>
+      <p>Een zwart scherm met donkerrode cijfers, zodat het in de slaapkamer donker blijft.</p>
+    </div>
+    <img class="scherm groot" src="beeld/nacht.webp" width="1600" height="1000" loading="lazy" alt="Zwart scherm met de tijd 23:48 in donkerrode cijfers">
+  </div>
+</section>
+
+<section class="zelf" id="zelf">
+  <div class="binnen">
+    <h2>Zet het in je eigen huis</h2>
+    <div class="kolommen">
+      <div>
+        <h3>Wat waar draait</h3>
+        <p>Een kleine server in je thuisnetwerk praat met Homey en Immich en bewaart je sleutels. Het scherm aan de muur heeft alleen een browser nodig die de server opent.</p>
+      </div>
+      <div>
+        <h3>Wat je nodig hebt</h3>
+        <ul>
+          <li>Een Homey Pro</li>
+          <li>Een computer die aan blijft, met Node 22 of nieuwer en <code>ffmpeg</code></li>
+          <li>Een scherm met een recente Chrome-browser, liggend of staand</li>
+          <li>Immich voor je foto's. Zonder Immich krijg je een klok op een kleurverloop</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Installeren</h3>
+        <pre>git clone https://github.com/Qballjos/fotopaneel
+cd fotopaneel
+npm ci
+cp .env.voorbeeld .env
+npm start</pre>
+        <p>Open daarna <code>http://localhost:8090</code>. Homey, Immich en je agenda koppel je op het scherm, of met je telefoon via een QR-code. Voor een scherm op een ander apparaat zet je eerst het adres ervan in <code>.env</code>.</p>
+      </div>
+      <div>
+        <h3>Alleen op je eigen netwerk</h3>
+        <p>Alleen apparaten die jij toestaat krijgen antwoord. Sleutels gaan nooit naar het scherm, en sloten, garagedeuren en alarmsystemen kun je er niet mee bedienen. Zet de server niet open naar internet.</p>
+        <p>Dit is een hobbyproject in ontwikkeling, getest met één Homey Pro. Een kant-en-klare Docker-container is er nog niet.</p>
+      </div>
+    </div>
+    <a class="knop eerst" href="https://github.com/Qballjos/fotopaneel#readme">Lees de hele handleiding</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="binnen">
+    <p>De schermen tonen een verzonnen huis. Foto's van <a href="https://unsplash.com/photos/915UJQaxtrk">Jf Brou</a>, <a href="https://unsplash.com/photos/106n31yd7uY">Andreas Conrad FrontRowSociety</a>, <a href="https://unsplash.com/photos/7cdFZmLlWOM">William Bout</a>, <a href="https://unsplash.com/photos/XAfyShV-bAo">Daniel J. Schwarz</a>, <a href="https://unsplash.com/photos/yihlaRCCvd4">Oscar Sutton</a> en <a href="https://unsplash.com/photos/uzNUoanh8ok">Josh Lemmon</a> op <a href="https://unsplash.com">Unsplash</a>.</p>
+    <p>De code valt onder de <a href="https://github.com/Qballjos/fotopaneel/blob/main/LICENSE">MIT-licentie</a>. Geen product van Homey, Athom of Immich.</p>
+  </div>
+</footer>
+</body>
+</html>
