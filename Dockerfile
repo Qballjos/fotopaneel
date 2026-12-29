@@ -4,6 +4,7 @@ LABEL org.opencontainers.image.source=https://github.com/Qballjos/fotopaneel org
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg intel-media-va-driver mesa-va-drivers tini && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY parseuri ./parseuri
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY . .
 ENV NODE_ENV=production GEGEVENS=/gegevens

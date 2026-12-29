@@ -7,4 +7,5 @@
 !*.js
 !public
 !model
+!parseuri
 naspelen.js

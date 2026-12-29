@@ -8,6 +8,7 @@ on:
       - product.json
       - 'public/**'
       - 'model/**'
+      - 'parseuri/**'
       - Dockerfile
       - .dockerignore
       - test/container.sh
