@@ -1,0 +1,159 @@
+// Rekenregels zonder schermwerk: gebruikt door de server, de pagina en de testen.
+
+export const ipToegestaan = (adres, lijst) => Boolean(adres) && lijst.includes(adres.replace(/^::ffff:/, ''))
+
+/** Kiest een foto die deze ronde nog niet is geweest en onthoudt hem in `gezien` (een Set). */
+export function kiesFoto(fotos, gezien, willekeurig = Math.random) {
+  if (!fotos.length) return null
+  let over = fotos.filter(f => !gezien.has(f.id))
+  if (!over.length) {
+    const laatste = [...gezien].at(-1)
+    gezien.clear()
+    over = fotos.filter(f => f.id !== laatste)
+    if (!over.length) over = fotos
+  }
+  const foto = over[Math.floor(willekeurig() * over.length)]
+  gezien.add(foto.id)
+  return foto
+}
+
+/** Tijden als "HH:MM". Is `van` later dan `tot`, dan loopt de nacht over middernacht. */
+export const isNacht = (tijd, van, tot) => van <= tot ? tijd >= van && tijd < tot : tijd >= van || tijd < tot
+
+const datumNotatie = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+/** Immich geeft plaatselijke tijd met een Z erachter. Daarom UTC: omrekenen zou de datum verschuiven. */
+export function fotoDatum(localDateTime) {
+  const d = new Date(localDateTime ?? NaN)
+  return isNaN(d) ? '' : datumNotatie.format(d)
+}
+
+/** "vul": schermvullend. "pas": in zijn geheel, met een vervaagde achtergrond. */
+export function weergave(breedte, hoogte, staand) {
+  const verhouding = staand ? hoogte / breedte : breedte / hoogte
+  return verhouding >= 1.2 && verhouding <= 2 ? 'vul' : 'pas'
+}
+
+const staandeFoto = f => f.hoogte / f.breedte >= 1.2 && f.hoogte / f.breedte <= 2
+/** Een tweede staande foto voor naast `eerste`, liefst een die nog niet is geweest. Null als `eerste` niet staand is of er geen andere is. */
+export function kiesPaar(fotos, eerste, gezien, willekeurig = Math.random) {
+  if (!staandeFoto(eerste)) return null
+  const staande = fotos.filter(f => f.id !== eerste.id && staandeFoto(f)), nieuw = staande.filter(f => !gezien.has(f.id)), uit = nieuw.length ? nieuw : staande
+  const foto = uit[Math.floor(willekeurig() * uit.length)] ?? null
+  if (foto) gezien.add(foto.id)
+  return foto
+}
+
+/** Homey noemt het weer bijvoorbeeld "clouds_heavy_day". Zelfde regels als huispaneel; onbekend wordt een wolk. */
+export function weerbeeld(iconId = '') {
+  if (/snow|hail/.test(iconId)) return 'sneeuw'
+  if (/rain|thunder|drizzle/.test(iconId)) return 'regen'
+  if (/clear|sun/.test(iconId)) return iconId.includes('night') ? 'maan' : 'zon'
+  if (/light|partly/.test(iconId)) return 'half'
+  return 'wolk'
+}
+
+/** Waar de vier smalle cijfers staan, op een scherm van 1280 bij 800. De server kijkt hiermee of ze leesbaar blijven. */
+export const SCHERM = { b: 1280, h: 800 }
+export const CIJFER = { y: 53, b: 250, h: 600 }
+export const CIJFERS = [52, 322, 708, 978]
+
+/** Hoe ver een nummer is, in seconden. Null als Homey het niet weet: niet elke speaker houdt het bij. */
+export function speeltijd({ speaker_position: plaats, speaker_duration: duur, speaker_playing: speelt }, op, nu) {
+  if (!Number.isFinite(plaats) || !(duur > 0)) return null
+  const s = plaats + (speelt && op ? Math.max(0, nu - op) / 1000 : 0)
+  return s <= duur + 2 ? Math.min(s, duur) : null
+}
+
+/** Een stand van een apparaat als deel van 0 tot 1, wat zijn eigen bereik ook is. */
+export const alsDeel = ({ min, max }, waarde) => max > min ? Math.min(1, Math.max(0, (waarde - min) / (max - min))) : 0
+export const vanDeel = ({ min, max }, deel) => Math.min(max, Math.max(min, min + (max - min) * Math.round(deel * 100) / 100))
+
+/** Hoe fel een lamp brandt, van 0 (uit) tot 1. Een lamp zonder dimmer is 0 of 1. */
+export const lampDeel = (opties, { onoff, dim }) => !onoff ? 0 : opties.dim ? Math.max(.01, alsDeel(opties.dim, dim ?? opties.dim.max)) : 1
+
+export const restTijd = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+
+// Dagen zijn teksten als "2026-12-29". Rekenen gaat in UTC, zodat de zomertijd geen dag overslaat.
+export const schuifDag = (dag, n) => new Date(Date.parse(dag) + n * 86_400_000).toISOString().slice(0, 10)
+export const schuifMaand = (maand, n) => { const [j, m] = maand.split('-').map(Number); return new Date(Date.UTC(j, m - 1 + n, 1)).toISOString().slice(0, 7) }
+/** Hele weken, van maandag tot en met zondag, waar deze maand in valt. */
+export function maandrooster(maand) {
+  const eerste = `${maand}-01`, over = `${schuifMaand(maand, 1)}-01`, dagen = []
+  let d = schuifDag(eerste, -((new Date(eerste).getUTCDay() + 6) % 7))
+  while (d < over || dagen.length % 7) { dagen.push(d); d = schuifDag(d, 1) }
+  return dagen
+}
+/** Wanneer een afspraak op deze dag is; een afspraak kan over meer dagen lopen. */
+export function wanneer({ dag, totDag, van, tot }, op) {
+  if (!van || (op > dag && op < totDag)) return 'Hele dag'
+  if (dag === totDag) return van === tot ? van : `${van} – ${tot}`
+  return op === dag ? `Vanaf ${van}` : `Tot ${tot}`
+}
+
+/** Wanneer een afspraak begint, kort gezegd. `tijd` en `datum` zijn de notaties van het scherm. */
+export function straksTekst(begin, nu, tijd, datum) {
+  const min = Math.ceil((begin - nu) / 60_000), om = tijd.format(begin)
+  if (min <= 0) return `Nu, ${om}`
+  if (min <= 60) return `Over ${min} ${min === 1 ? 'minuut' : 'minuten'}, ${om}`
+  return datum.format(begin) === datum.format(nu) ? om : `Morgen, ${om}`
+}
+
+/** Korte regels voor op het rustscherm: deuren die al even open staan en batterijen die bijna leeg zijn. */
+export function berichten(deuren, leeg, nu) {
+  const open = deuren.filter(d => d.beschikbaar && d.waarden.alarm_contact && nu - d.op >= 10 * 60_000)
+  const duur = ms => { const m = Math.floor(ms / 60_000); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)} uur` : `${Math.floor(m / 1440)} dagen` }
+  return {
+    deuren: open.length > 2 ? [`${open.length} deuren of ramen open`] : open.map(d => `${d.naam} al ${duur(nu - d.op)} open`),
+    batterijen: leeg.length > 1 ? [`${leeg.length} batterijen bijna leeg`] : leeg.map(n => `Batterij ${n} bijna leeg`),
+  }
+}
+
+/** Hoeveel huisgenoten er passen, en hoeveel er dan in "+2" zitten. */
+export const pasMensen = (lijst, plaats) => lijst.length > plaats ? [lijst.slice(0, plaats - 1), lijst.length - plaats + 1] : [lijst, 0]
+
+const SCHEMER = 30 * 60_000
+/** Hoe donker het thema is, van 0 (licht) tot 1 (donker). Automatisch glijdt het van een half uur vóór tot een half uur na de zon. */
+export function duister(thema, zon, nu) {
+  if (thema === 'licht') return 0
+  if (thema !== 'automatisch' || !zon) return 1
+  const na = t => Math.min(1, Math.max(0, (nu - t + SCHEMER) / (2 * SCHEMER)))
+  return Math.max(1 - na(zon.op), na(zon.onder))
+}
+
+const LICHT = [203, 210, 222], DONKER = [10, 8, 18], GLOED = [196, 120, 92]
+/** Kleuren bij een stand van `duister`, als losse getallen voor rgb(). Halverwege wisselt de tekst; de achtergrond is daar voor allebei leesbaar. */
+export function themakleuren(n) {
+  const gloed = .35 * Math.sin(n * Math.PI), dag = n < .5
+  const waas = LICHT.map((l, i) => { const k = l + (DONKER[i] - l) * n; return Math.round(k + (GLOED[i] - k) * gloed) })
+  const dek = n <= .5 ? .82 + .2 * n : .92 - (n - .5)
+  return {
+    dag, waas: waas.join(' '), dek: dek.toFixed(3),
+    inkt: dag ? '21 22 28' : '255 255 255', glas: dag ? '232 236 243' : '20 18 32',
+    glasdek: (dag ? .55 - .8 * n : .15 + .7 * (n - .5)).toFixed(3),
+  }
+}
+
+let gekleurd = null
+/** Kleurt het menu of de instelpagina. Rond zonsondergang schuift dit in kleine stapjes op. */
+export function kleurPagina(thema, zon, nu) {
+  const n = Math.round(duister(thema, zon, nu) * 240) / 240
+  if (n === gekleurd) return
+  gekleurd = n
+  const { dag, ...kleuren } = themakleuren(n)
+  document.body.classList.toggle('dag', dag)
+  for (const [naam, k] of Object.entries(kleuren)) document.body.style.setProperty(`--${naam}`, k)
+}
+
+const minuten = t => t.slice(0, 2) * 60 + Number(t.slice(3))
+/** Schuift "HH:MM" een aantal minuten op, rond middernacht. */
+export function schuifTijd(tijd, erbij) {
+  const m = (minuten(tijd) + erbij + 1440) % 1440
+  return [Math.floor(m / 60), m % 60].map(x => String(x).padStart(2, '0')).join(':')
+}
+/** Moet de wekker nu af? Tot een uur te laat telt nog, want het scherm kan net herladen zijn; `klaar` is de dag waarop hij al geweest is.
+ * shortcut: wie rond middernacht net uit stond mist hem; ook de vorige dag bekijken als dat ooit voorkomt. */
+export function wekkerGaat({ aan, tijd, dagen, klaar }, dag, nu) {
+  const laat = minuten(nu) - minuten(tijd)
+  return aan && klaar !== dag && laat >= 0 && laat < 60 && (!dagen.length || dagen.includes(new Date(dag).getUTCDay()))
+}

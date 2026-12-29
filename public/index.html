@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotopaneel</title>
+<link rel="icon" href="/weer/half.svg">
+<link rel="stylesheet" href="/stijl.css">
+<link rel="stylesheet" href="/menu.css">
+<script type="module" src="/start.js"></script>
+</head>
+<body>
+<div class="laag"></div>
+<div class="laag"></div>
+<div id="kleur"></div>
+<div id="verloop"></div>
+<div id="wijzers"><i class="uur"></i><i class="minuut"></i><i class="seconde"></i><b></b></div>
+<div id="glas"></div>
+<div id="los"></div>
+<div id="zacht"></div>
+<time id="klok"></time>
+<div id="onder">
+  <p id="datum"></p>
+  <p id="weer" hidden><img id="weerbeeld" alt=""><span id="graden"></span> <span id="weertekst"></span></p>
+  <div id="mensen" class="mensen"></div>
+</div>
+<p id="straks" hidden><i></i><b></b><span></span></p>
+<div id="tips"></div>
+<div id="foto">
+  <p id="fotodatum"></p>
+  <p id="plaats"></p>
+</div>
+<div id="menu" inert>
+  <div id="links">
+    <button id="instellen" class="rond" type="button" aria-label="Instellingen"><img src="/iconen/instellen.svg" alt=""></button>
+    <button id="plek" type="button"><span id="pleknaam"></span><img src="/iconen/omlaag.svg" alt=""></button>
+    <p id="zin"></p>
+    <div id="wie" class="mensen"></div>
+  </div>
+  <button id="wekker" class="los" type="button" aria-label="Wekker"></button>
+  <button id="agenda" class="los" type="button" aria-label="Agenda"></button>
+  <button id="weerknop" class="los" type="button" aria-label="Weersvoorspelling"></button>
+  <main id="vel"></main>
+  <nav id="dok"></nav>
+</div>
+<p id="melding" role="status"></p>
+<div id="over" hidden></div>
+</body>
+</html>

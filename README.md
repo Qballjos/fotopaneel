@@ -1,0 +1,135 @@
+# Fotopaneel
+
+Een fotolijst voor in huis: foto's uit Immich, met grote glazen cijfers achter wie er op de foto staat, de datum en het weer uit Homey. 's Nachts een zwart scherm met een donkerrode klok. Na een tik verschijnt een menu voor lampen, zonwering, klimaat, camera's, muziek, stopcontacten, moods, flows en een timer. Immich mag ontbreken: dan staat de klok op een kleurverloop of heeft hij wijzers. Gemaakt voor elke Homey Pro; getest met één Homey Pro en Immich 3.4.3. De schermen zijn in het Nederlands.
+
+## Starten
+
+Nodig: Node 22 of nieuwer, en `ffmpeg` voor camera's die geen WebRTC geven en om personen op foto's los te maken.
+
+1. Kopieer `.env.voorbeeld` naar `.env` en vul `TOEGESTANE_IPS` in. Homey en Immich mogen leeg blijven: die koppel je ook op het scherm.
+2. Installeer en start:
+
+   ```bash
+   npm ci
+   ```
+
+   ```bash
+   npm start
+   ```
+
+3. Open `http://localhost:8090`, tik op het scherm en kies waar het staat: het hele huis, een verdieping of een kamer.
+4. Kies op `http://localhost:8090/instellingen` de klok, albums, camera's, flows en wat er per plek op staat.
+
+Testen: `npm test`. Het menu uitproberen zonder iets in huis te schakelen: `node --env-file=.env naspelen.js` (verzonnen huis, eigen foto's en weer) en open `http://localhost:8095`.
+
+## Instellingen
+
+| Naam | Betekenis | Standaard |
+|---|---|---|
+| `HOMEY_URL`, `IMMICH_URL` | Adressen in het thuisnetwerk. Gebruik IP-adressen, geen `.local`-namen. Koppelen kan ook op het scherm | geen |
+| `IMMICH_API_KEY` | Rechten: `album.read`, `asset.read`, `asset.view`. Laat dit en `IMMICH_URL` weg als je geen Immich hebt | geen |
+| `HOMEY_TOKEN` | Leesrecht op zones, apparaten, moods, flows en locatie (weer en zonsondergang); leesrecht op gebruikers als je huisgenoten wilt tonen; recht om apparaten te bedienen en om moods en flows te starten. Ontbreekt een recht voor moods of flows, dan werkt de rest gewoon | geen |
+| `TOEGESTANE_IPS` | Alleen deze adressen krijgen antwoord, met komma's ertussen | verplicht |
+| `BEHEER_IPS` | Alleen deze adressen kunnen de instelpagina openen | `127.0.0.1,::1` |
+| `GEGEVENS` | Map voor wat je op de instelpagina kiest, voor koppelingen (`sleutels.json`) en voor de uitsneden van foto's | `gegevens` |
+| `AGENDAS` | iCal-links van agenda's, met komma's ertussen. Een geheime link werkt als een sleutel: hij blijft op de server | geen |
+| `VIDEO_HARDWARE` | Camerabeeld omzetten met `geen` (processor), `vaapi` (Intel/AMD), `nvidia` of `apple`. Lukt het niet, dan neemt de processor het over | `geen` |
+| `TZ` | Tijdzone van klok en nachtstand, bijvoorbeeld `Europe/Amsterdam` | die van de server |
+| `ALBUMS` | Namen van albums om mee te beginnen, met komma's ertussen. Kiezen kan ook op de instelpagina | `Fotopaneel` |
+| `FOTO_SECONDEN` | Tijd per foto, minstens 5 | `30` |
+| `NACHT_VAN`, `NACHT_TOT` | Nachtstand als `UU:MM`. Gelijke tijden zetten hem uit | `23:00`, `07:00` |
+| `POORT` | Poort van de server | `8090` |
+
+Albums, fototijd en nachtstand uit `.env` gelden tot je op de instelpagina voor het eerst opslaat. Na een wijziging in `.env` start je de server opnieuw.
+
+## Koppelen met een QR-code
+
+Homey, Immich en agenda's kun je toevoegen zonder `.env`: kies Instellingen, Koppelen, typ de pincode en scan de code met een telefoon op het eigen netwerk. Een paneel zonder koppelingen opent deze pagina zelf. `TOEGESTANE_IPS` blijft nodig in `.env`.
+
+Op een adres uit `BEHEER_IPS` hoeft geen pincode: tik bij Koppelen op wat je wilt toevoegen.
+- De server probeert een koppeling eerst. Werkt hij niet, dan verandert er niets.
+- Homey en Immich van hier gaan vóór `.env`; agenda's komen erbij. Ontkoppel je, dan geldt `.env` weer.
+- De eerste pincode kies je op een adres uit `BEHEER_IPS`. Alleen op een leeg paneel mag het op elk toegestaan scherm. Vergeten: kies op een beheeradres een nieuwe.
+- Opent het scherm het paneel op `localhost`, dan zoekt de server zelf zijn adres. In een container kan dat niet: open het paneel daar met het IP-adres van de server.
+
+## Agenda's
+
+Kies bij Koppelen Google, Apple, Outlook of Anders. Het paneel leest alleen.
+
+- **Apple** zonder openbare link: gebruikt een app-wachtwoord, nooit je gewone wachtwoord. Je maakt het op account.apple.com en kunt het daar weer intrekken.
+- Kies je agenda, open hem met de knop, kopieer de link en plak hem. Dat kan op de telefoon waarmee je de QR-code scant.
+- **Google** en **Outlook**: gewoon inloggen in plaats van een link kan zodra het product bij Google en Microsoft is aangemeld (zie hieronder).
+- Het scherm kent afspraken van een jaar terug tot twee jaar vooruit.
+
+### Voor de maker: het product aanmelden
+
+Dit gebeurt één keer voor alle panelen samen, met een account van het product. Gebruikers merken er niets van.
+
+1. **Google**: maak een project met een app van het type External en een client van het type Web application. Zet de Google Calendar API aan en geef als terugkeeradres `https://<adres>/terug` op. Zonder keuring door Google kunnen hoogstens 100 mensen inloggen, na een waarschuwing.
+2. Zet `inlogdienst/server.js` online achter https, met `GOOGLE_ID`, `GOOGLE_SECRET` en `ADRES=https://<adres>`. De dienst bewaart en logt niets. Inlogsleutels gaan er wel doorheen, bij het inloggen en daarna ongeveer elk uur; afspraken nooit.
+3. **Microsoft**: maak een app voor werk- en persoonlijke accounts, sta public client flows toe en geef het recht `Calendars.ReadBasic`.
+4. Vul `product.json` in: `inlogdienst` met het adres van stap 2 en `microsoft` met het nummer van de app. Geen van beide is geheim.
+
+## Deurbel in beeld
+
+Als er wordt aangebeld, komt de camera een halve minuut in beeld op alle schermen, ook 's nachts. Raak je het beeld aan, dan blijft het langer staan.
+
+1. Vink de camera aan bij Instellingen, Hele huis, en sla op.
+2. Kies daar bij Deurbel Toon de links en kopieer de link van die camera.
+3. Maak in Homey een flow. Als: het aanbellen van je deurbel. Dan: "Maak een HTTP-verzoek", met POST en de link.
+
+De link bevat een sleutel. Wordt het adres van de server anders, maak dan de link opnieuw.
+
+## Hoe het zich gedraagt
+
+- Nieuwe en verwijderde foto's in het album komen binnen ongeveer 20 minuten door.
+- Liggende foto's vullen het scherm. Staande foto's staan op een liggend scherm twee aan twee naast elkaar. Vierkante en heel brede foto's staan er in hun geheel op, met een vervaagde achtergrond. Filmpjes worden overgeslagen.
+- De server zoekt per foto één keer wie of wat erop staat, met een klein model dat op de server zelf draait. Dat duurt een paar seconden en gebeurt één foto tegelijk. Loopt het onderwerp niet door tot onder de cijfers, of maakt het een cijfer onleesbaar, dan staan de cijfers over de foto heen.
+- Een andere klok komt binnen ongeveer een minuut op het scherm.
+- De speelduur van een nummer staat er alleen als de speaker die doorgeeft.
+- Valt Immich, Homey of de server weg, dan lopen klok en nachtstand door en blijft de laatste foto staan. Daarna herstelt alles vanzelf.
+- Lampen, zonwering, schakelaars, camera's en speakers krijgen het icoon dat ze in Homey hebben. Verander je het daar, dan verandert het hier mee.
+- Omhoog en omlaag vegen is meer en minder: helderheid, volume, zonwering en temperatuur (behalve in Eco).
+- Tik op de naam van de plek om een andere plek te kiezen, of om het beeld liggend of staand te zetten. Dat geldt per scherm. Staand komen personen op een foto niet vóór de cijfers.
+- Veeg opzij voor het volgende menu, of in de agenda voor een andere maand.
+- De eerste tik opent alleen het menu en schakelt niets. Na 30 seconden zonder aanraking komt de foto terug; bij een camera na 5 minuten.
+- Een nieuw apparaat van een plek verschijnt vanzelf. Camera's, flows, stopcontacten en zonneschermen pas na een vinkje.
+- Op een huis of verdieping heeft elke soort (lampen, zonwering, klimaat, schakelaars, moods, flows) een rij kamerknoppen. Daaronder staat wat er in de gekozen kamer is. Met Aan/Uit en Open/Dicht rechtsboven bedien je de hele kamer. Let op bij schakelaars: Uit zet elk aangevinkt stopcontact in die kamer uit.
+- Wat er op Thuis te zien is (lampen, klimaat, camera, muziek, moods) kies je in de instellingen bij Thuis, net als welke camera daar staat. Per plek kun je ook zelf apparaten kiezen: hoogstens 4 kaarten (lampen, thermostaat, camera, muziek) en 4 knoppen (moods, flows, schakelaars). Zonder keuze kiest het scherm zelf.
+- Kleuren van het menu: donker, licht of automatisch. Automatisch glijdt rond zonsopkomst en zonsondergang in een uur over. De tijden rekent de server uit met de locatie uit Homey; die locatie gaat niet naar het scherm.
+- In rust toont het scherm de eerstvolgende afspraak binnen een dag, deuren en ramen die 10 minuten openstaan en batterijen tot 10%. Uitzetten kan per scherm: tik op de naam van de plek en kies Dit scherm. Afspraken van een hele dag staan alleen in de agenda. 's Nachts blijft alleen de klok staan.
+- Welke speakers bij Muziek staan kies je in de instellingen bij Muziek. Dat geldt voor elk scherm; per plek kun je er daarna nog meer weghalen.
+- Huisgenoten uit Homey (thuis, weg of slaapt) staan alleen op schermen waar je ze aanzet, bij Dit scherm. Wie er te zien is kies je in de instellingen, bij Hele huis. Homey geeft geen plek op de kaart. Hun foto komt van Athom, via de server.
+- Energie verschijnt vanzelf zodra Homey een bereikbare meter van het hele huis (P1) of zonnepanelen heeft. Je ziet wat er nu van of naar het net gaat, en per dag, week of maand hoeveel. Tik op een staaf voor de cijfers. Het paneel leest elke minuut de tellers en bewaart ze in `energie.json` in `GEGEVENS`, tot 30 dagen terug. De grafiek begint dus op de dag dat de meter erbij komt, en uren waarin de server uit stond hebben geen staaf.
+- Tijd, datum en weer zijn elk een knop: wekker, agenda en weersvoorspelling (van Homey). Een tik op de datum of het weer werkt ook in rust; bij de klok in de hoek ook een tik op de tijd. De agenda leest alleen, en ververst elke 10 minuten.
+- Eén wekker per scherm, eenmalig of op vaste dagen. Hij gaat hoogstens 10 minuten. Een browser geeft pas geluid na een tik: is het scherm opnieuw opgestart, dan vraagt het daar zelf om.
+- Vink een flow, stopcontact of zonnescherm aan bij de kamer waar het hoort. Het staat dan ook op de verdieping en het huis erboven, onder die kamer. Weghalen kan per plek.
+- Staat een Nest-thermostaat op Eco, dan weigert hij een andere temperatuur. Het scherm toont dan Eco en een knop om dat uit te zetten.
+- Camera's, deuren en alarmen gelden voor het hele huis. Een alarm van een rook-, CO-, hitte- of watermelder komt over de foto heen, maar is een extraatje: vertrouw op de melder zelf. Een lamp of stekker met zo'n alarm meldt niets.
+- Is de verbinding met Homey of de server weg, dan staat dat na één tot ruim twee minuten op het rustscherm, ook 's nachts. Alarmen en de deurbel komen dan niet door.
+- Na een update van de server laden schermen zich binnen een minuut of twee zelf opnieuw, zodra niemand ze gebruikt en er geen timer loopt.
+- De camerakaart op Thuis speelt live beeld zolang het menu open is. Camera's met WebRTC, zoals een deurbel op batterij, starten pas na een tik.
+- Camera's met een los beeld in Homey tonen op het scherm Camera's een voorbeeld, elke 10 seconden ververst.
+- Hoogstens 3 camera's worden tegelijk omgezet. Schermen die dezelfde camera bekijken delen één beeld, elk ten hoogste 10 minuten.
+- Een foto zonder opnamedatum toont de vervangende datum die Immich eraan geeft.
+
+## Beveiliging
+
+- Alleen voor het thuisnetwerk. Zet de server niet open naar internet en niet achter een tunnel of proxy: de IP-lijst ziet dan alleen het adres van de proxy.
+- De sleutels blijven op de server. Zet `.env` en de map `gegevens` nooit in git.
+- Een telefoon die niet op de lijst staat, komt er alleen in met een lopende koppelcode, alleen vanuit het eigen netwerk en alleen bij de koppelpagina. Een code werkt één keer en 5 minuten; de telefoon heeft daarna 15 minuten. Na 5 foute pincodes is koppelen een kwartier dicht.
+- De deurbellink werkt alleen met de juiste sleutel en alleen vanaf het adres van Homey. Staat Homey als naam in de instellingen, dan mag elk adres in het eigen netwerk met die sleutel. De link kan alleen een aangevinkte camera tonen, niets schakelen.
+- Koppelen gaat over `http`, zonder versleuteling. Wie je netwerk kan afluisteren, kan een sleutel dan lezen.
+- De server geeft alleen foto's uit de ingestelde albums door en wijzigt niets in Immich.
+- Het paneel bedient alleen wat op de gekozen plek staat, met een geldige waarde. Sloten, garagedeuren en alarmen bestaan niet voor het paneel. Wie een toegestaan scherm kan aanraken, kan wel elke plek kiezen.
+- Maak `BEHEER_IPS` niet gelijk aan het adres van een scherm: dan kan iedereen in huis de instellingen wijzigen. De knop Instellingen op een ander scherm legt alleen uit waar het wel kan.
+
+Een lek gevonden? Meld het besloten, zie [SECURITY.md](SECURITY.md).
+
+## Herkomst
+
+Kleuren en de meeste iconen komen uit [huispaneel](https://github.com/Qballjos/huispaneel). Lettertype: Inter, onder de [SIL Open Font License](public/inter-licentie.txt).
+
+Het model dat personen en dieren losmaakt is u2netp van [U-2-Net](https://github.com/xuebinqin/U-2-Net), onder de [Apache License 2.0](model/licentie.txt).
+
+Dit is een hobbyproject en geen product van Homey, Athom of Immich.

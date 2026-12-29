@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Koppelen met je scherm</title>
+<link rel="icon" href="/weer/half.svg">
+<link rel="stylesheet" href="/koppel.css">
+<script type="module" src="/telefoon.js"></script>
+</head>
+<body>
+<main>
+  <h1>Koppelen</h1>
+  <p id="uitleg" role="status">Laden…</p>
+  <div id="alles" hidden>
+    <section id="agenda">
+      <h2>Agenda</h2>
+      <ul id="agendas"></ul>
+      <div id="accounts"></div>
+      <div id="kies">
+        <button type="button" class="stil" value="google" aria-expanded="false">Google</button>
+        <button type="button" class="stil" value="apple" aria-expanded="false">Apple</button>
+        <button type="button" class="stil" value="microsoft" aria-expanded="false">Outlook</button>
+        <button type="button" class="stil" value="anders" aria-expanded="false">Anders</button>
+      </div>
+      <form data-soort="agenda" hidden>
+        <a id="open" class="knop" target="_blank" rel="noreferrer"></a>
+        <p id="tip"></p>
+        <label><span id="plak"></span> <input name="adres" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+        <button>Toevoegen</button>
+      </form>
+      <div id="microsoft" hidden>
+        <input id="mscode" readonly aria-label="Code voor Microsoft">
+        <a class="knop" target="_blank" rel="noreferrer">Kopieer code en log in</a>
+      </div>
+      <p class="uitslag" role="status"></p>
+      <details id="besloten" hidden><summary>Liever niet openbaar? Log in bij Apple</summary>
+      <form data-soort="apple">
+        <a class="knop" href="https://account.apple.com/account/manage" target="_blank" rel="noreferrer">1. Maak een app-wachtwoord</a>
+        <p>Daar: Login en beveiliging, App-specifieke wachtwoorden.</p>
+        <label>2. E-mailadres van je Apple-account <input name="adres" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+        <label>3. App-wachtwoord <input name="sleutel" type="text" placeholder="abcd-efgh-ijkl-mnop" pattern="\s*[a-z]{4}(-[a-z]{4}){3}\s*" title="Vier keer vier letters met streepjes ertussen. Niet je gewone wachtwoord." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+        <button>Inloggen</button>
+      </form>
+      </details>
+    </section>
+    <form data-soort="homey">
+      <h2>Homey <small></small></h2>
+      <label>Adres <input name="adres" type="text" inputmode="url" placeholder="192.168.1.20" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <label>API-sleutel <input name="sleutel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <details><summary>Waar vind ik die sleutel?</summary>
+        <p>Op my.homey.app bij Instellingen, API-sleutels. Geef leesrecht op zones, apparaten, moods, flows en locatie, en recht om apparaten te bedienen en moods en flows te starten.</p>
+      </details>
+      <button>Controleren en koppelen</button><button type="button" class="stil weg" hidden>Ontkoppelen</button><p class="uitslag" role="status"></p>
+    </form>
+    <form data-soort="immich">
+      <h2>Immich <small></small></h2>
+      <label>Adres <input name="adres" type="text" inputmode="url" placeholder="192.168.1.30:2283" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <label>API-sleutel <input name="sleutel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <details><summary>Waar vind ik die sleutel?</summary>
+        <p>In Immich bij Accountinstellingen, API-sleutels. Kies alleen de rechten album.read, asset.read en asset.view.</p>
+      </details>
+      <button>Controleren en koppelen</button><button type="button" class="stil weg" hidden>Ontkoppelen</button><p class="uitslag" role="status"></p>
+    </form>
+    <button id="klaar" class="stil" type="button">Klaar</button>
+  </div>
+</main>
+</body>
+</html>

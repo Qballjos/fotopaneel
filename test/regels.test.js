@@ -1,0 +1,139 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
+
+test('IP-lijst laat alleen exacte adressen door', () => {
+  assert.equal(ipToegestaan('::ffff:192.168.1.29', ['192.168.1.29']), true)
+  assert.equal(ipToegestaan('::1', ['127.0.0.1', '::1']), true)
+  assert.equal(ipToegestaan('192.168.1.2', ['192.168.1.29']), false)
+  assert.equal(ipToegestaan('192.168.1.29', []), false)
+  assert.equal(ipToegestaan(undefined, ['192.168.1.29']), false)
+  assert.equal(ipToegestaan('', ['']), false)
+})
+
+const fotos = (...ids) => ids.map(id => ({ id }))
+
+test('elke foto komt per ronde precies één keer', () => {
+  const gezien = new Set(), lijst = fotos('a', 'b', 'c')
+  assert.deepEqual([1, 2, 3].map(() => kiesFoto(lijst, gezien).id).sort(), ['a', 'b', 'c'])
+})
+
+test('nooit twee keer dezelfde foto achter elkaar, ook niet bij een nieuwe ronde', () => {
+  for (const vast of [0, 0.5, 0.999]) {
+    const gezien = new Set(), lijst = fotos('a', 'b', 'c')
+    let vorige
+    for (let i = 0; i < 30; i++) {
+      const { id } = kiesFoto(lijst, gezien, () => vast)
+      assert.notEqual(id, vorige)
+      vorige = id
+    }
+  }
+})
+
+test('één foto blijft gewoon staan, een lege lijst geeft niets', () => {
+  const gezien = new Set()
+  assert.equal(kiesFoto(fotos('a'), gezien).id, 'a')
+  assert.equal(kiesFoto(fotos('a'), gezien).id, 'a')
+  assert.equal(kiesFoto([], gezien), null)
+})
+
+test('toegevoegde en verwijderde foto tijdens een ronde', () => {
+  const gezien = new Set()
+  kiesFoto(fotos('a'), gezien)
+  assert.equal(kiesFoto(fotos('a', 'nieuw'), gezien).id, 'nieuw')
+  assert.equal(kiesFoto(fotos('b'), gezien).id, 'b')
+})
+
+test('nacht over middernacht, overdag en uitgeschakeld', () => {
+  const nacht = t => isNacht(t, '23:00', '07:00')
+  assert.deepEqual(['22:59', '23:00', '00:00', '06:59', '07:00'].map(nacht), [false, true, true, true, false])
+  assert.equal(isNacht('13:30', '13:00', '14:00'), true)
+  assert.equal(isNacht('14:00', '13:00', '14:00'), false)
+  assert.equal(isNacht('08:00', '08:00', '08:00'), false)
+})
+
+test('fotodatum wordt niet naar een andere tijdzone omgerekend', () => {
+  assert.equal(fotoDatum('2016-12-31T23:59:00.000Z'), '31 december 2016')
+  assert.equal(fotoDatum('kapot'), '')
+  assert.equal(fotoDatum(null), '')
+})
+
+test('alleen gewone liggende foto\'s vullen het scherm', () => {
+  for (const [b, h] of [[3840, 2160], [1600, 1200]]) assert.equal(weergave(b, h), 'vul')
+  assert.deepEqual([weergave(1200, 1600, true), weergave(1600, 1200, true)], ['vul', 'pas'])
+  for (const [b, h] of [[1620, 2160], [1000, 1000], [5000, 1000], [null, null], [100, 0]]) assert.equal(weergave(b, h), 'pas')
+})
+
+test('weerbeeld volgt huispaneel', () => {
+  const gevallen = { rain_light_night: 'regen', thunder_day: 'regen', snow_day: 'sneeuw', clear_night: 'maan', clear_day: 'zon', clouds_heavy_day: 'wolk', clouds_light_day: 'half', iets_nieuws: 'wolk' }
+  for (const [id, beeld] of Object.entries(gevallen)) assert.equal(weerbeeld(id), beeld)
+  assert.equal(weerbeeld(undefined), 'wolk')
+})
+
+test('schuiven rekenen in het bereik van het apparaat zelf', () => {
+  const o = { min: 5, max: 30 }
+  assert.equal(alsDeel(o, 17.5), .5)
+  assert.equal(vanDeel(o, .5), 17.5)
+  assert.equal(vanDeel({ min: 0, max: 1 }, .333), .33)
+  assert.equal(alsDeel({ min: 1, max: 1 }, 1), 0)
+})
+
+test('lamp: uit is 0, zonder dimmer is aan 1, en aan is nooit 0', () => {
+  const o = { onoff: {}, dim: { min: 0, max: 1 } }
+  assert.equal(lampDeel(o, { onoff: false, dim: .8 }), 0)
+  assert.equal(lampDeel({ onoff: {} }, { onoff: true }), 1)
+  assert.equal(lampDeel(o, { onoff: true, dim: 0 }), .01)
+  assert.equal(lampDeel(o, { onoff: true, dim: null }), 1)
+})
+
+test('resttijd van de timer', () => {
+  assert.deepEqual([61_000, 59_001, 0, -5].map(restTijd), ['1:01', '1:00', '0:00', '0:00'])
+})
+
+test('speeltijd: telt door tijdens het spelen, staat stil bij pauze en verdwijnt als hij niet te vertrouwen is', () => {
+  const nummer = { speaker_position: 60, speaker_duration: 200, speaker_playing: true }
+  assert.equal(speeltijd(nummer, 1000, 11_000), 70)
+  assert.equal(speeltijd({ ...nummer, speaker_playing: false }, 1000, 11_000), 60)
+  assert.equal(speeltijd(nummer, 5000, 1000), 60) // klok van het scherm loopt achter
+  assert.equal(speeltijd(nummer, 1000, 400_000), null)
+  assert.equal(speeltijd({ ...nummer, speaker_position: null }, 1000, 2000), null)
+  assert.equal(speeltijd({ ...nummer, speaker_duration: null }, 1000, 2000), null)
+})
+
+test('rustscherm: een deur pas na tien minuten, veel deuren samengevat, en batterijen', () => {
+  const nu = 1e12, deur = (naam, min, open = true) => ({ naam, beschikbaar: true, waarden: { alarm_contact: open }, op: nu - min * 60_000 })
+  assert.deepEqual(berichten([deur('Voordeur', 9), deur('Raam', 700, false)], [], nu), { deuren: [], batterijen: [] })
+  assert.deepEqual(berichten([deur('Voordeur', 12), deur('Raam', 130)], ['Knop'], nu), { deuren: ['Voordeur al 12 min open', 'Raam al 2 uur open'], batterijen: ['Batterij Knop bijna leeg'] })
+  assert.deepEqual(berichten([1, 2, 3].map(n => deur(`Raam ${n}`, 5000)), ['a', 'b'], nu), { deuren: ['3 deuren of ramen open'], batterijen: ['2 batterijen bijna leeg'] })
+})
+
+test('afspraak bij de klok: aftellen in het laatste uur, en morgen heet morgen', () => {
+  const f = o => new Intl.DateTimeFormat('nl-NL', { timeZone: 'Europe/Amsterdam', ...o }), t = f({ hour: '2-digit', minute: '2-digit' }), d = f({ day: 'numeric', month: 'long' })
+  const nu = Date.parse('2026-12-29T14:05:00+01:00'), over = min => straksTekst(nu + min * 60_000, nu, t, d)
+  assert.deepEqual([-2, 1, 25, 61, 900].map(over), ['Nu, 14:03', 'Over 1 minuut, 14:06', 'Over 25 minuten, 14:30', '15:06', 'Morgen, 05:05'])
+})
+
+test('huisgenoten: past het niet, dan is de laatste plaats voor de rest', () => {
+  assert.deepEqual([pasMensen([1, 2], 2), pasMensen([1, 2, 3, 4], 3), pasMensen([], 3)], [[[1, 2], 0], [[1, 2], 2], [[], 0]])
+})
+
+test('wekker: gaat één keer per dag af, ook iets te laat, en alleen op de gekozen dagen', () => {
+  const w = { aan: true, tijd: '07:00', dagen: [], klaar: '' }, di = '2026-12-29'
+  assert.deepEqual(['06:59', '07:00', '07:59', '08:00'].map(t => wekkerGaat(w, di, t)), [false, true, true, false])
+  assert.equal(wekkerGaat({ ...w, aan: false }, di, '07:00'), false)
+  assert.equal(wekkerGaat({ ...w, klaar: di }, di, '07:00'), false)
+  assert.equal(wekkerGaat({ ...w, klaar: '2026-12-28' }, di, '07:00'), true)
+  assert.deepEqual([[2], [0, 1]].map(dagen => wekkerGaat({ ...w, dagen }, di, '07:00')), [true, false])
+  assert.equal(wekkerGaat({ ...w, tijd: '00:00' }, di, '00:00'), true)
+  assert.deepEqual([schuifTijd('23:55', 5), schuifTijd('00:00', -5), schuifTijd('00:30', -60)], ['00:00', '23:55', '23:30'])
+})
+
+test('paar: een staande foto krijgt een andere staande naast zich, liefst een nieuwe', () => {
+  const f = (id, breedte, hoogte) => ({ id, breedte, hoogte }), a = f('a', 3, 4), b = f('b', 3, 4), c = f('c', 3, 4), land = f('l', 4, 3), gezien = new Set(['a', 'b'])
+  assert.equal(kiesPaar([a, b, land], land, gezien), null)
+  assert.equal(kiesPaar([a, land, f('x', null, null), f('smal', 1, 5)], a, gezien), null)
+  assert.equal(kiesPaar([a, b, c, land], a, gezien), c)
+  assert.ok(gezien.has('c'))
+  assert.equal(kiesPaar([a, b, land], a, gezien), b) // alles al geweest: dan een oude, en de ronde begint niet opnieuw
+  assert.equal(gezien.size, 3)
+})

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koppelen</title>
+<link rel="icon" href="/weer/half.svg">
+<link rel="stylesheet" href="/koppel.css">
+<script type="module" src="/koppelen.js"></script>
+</head>
+<body class="scherm">
+<main>
+  <section>
+    <a class="terug" href="/">‹ Terug</a>
+    <h1 id="titel">Koppelen</h1>
+    <p id="uitleg" role="status">Laden…</p>
+    <ul id="stand"></ul>
+  </section>
+  <section id="pin" hidden>
+    <p id="stippen" role="img" aria-label="Nog niets ingevuld"></p>
+    <div id="cijfers"></div>
+    <button id="vergeten" class="stil" type="button" hidden>Pincode vergeten</button>
+  </section>
+  <section id="code" hidden>
+    <div id="qr"></div>
+    <div id="vink" aria-hidden="true">✓</div>
+    <p id="over"></p>
+    <p id="link"></p>
+  </section>
+</main>
+</body>
+</html>

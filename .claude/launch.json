@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "fotopaneel", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 8090 },
+    { "name": "fotopaneel-test", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 8091, "env": { "POORT": "8091", "FOTO_SECONDEN": "5" } }
+  ]
+}

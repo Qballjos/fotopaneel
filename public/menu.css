@@ -1,0 +1,435 @@
+/* Kleuren van het menu; app.js zet ze bij elke stand tussen licht en donker. */
+body { --inkt: 255 255 255; --glas: 20 18 32; --glasdek: .5; --waas: 10 8 18; --dek: .42; --icoon: none; --eigen: invert(1); --rustig: rgb(var(--inkt) / .76); --lamp: linear-gradient(#ffb12e, #f08400 60%, #c96100); --doek: linear-gradient(#1b5fa8, #2f94e0); --nu: #ff6961; --ring: #fff }
+.dag { --icoon: brightness(0) opacity(.85); --eigen: opacity(.85); --lamp: linear-gradient(#ffc866, #f5a93a 60%, #e8952a); --doek: linear-gradient(#7db9ea, #9fd0f5); --nu: #b3261e; --ring: #15161c }
+/* Helder glas: het licht loopt langs de randen (--rim), en alles ligt los van de achtergrond (--rand panelen, --bol knoppen). Het wit loopt met --glasdek mee, zodat de overgang bij zonsondergang vloeiend blijft. */
+body { --vlak: radial-gradient(120% 90% at 0 0, rgb(255 255 255 / calc(var(--glasdek) * .16)), transparent 55%), rgb(var(--glas) / var(--glasdek)); --knop: rgb(255 255 255 / calc(.06 + var(--glasdek) * .14)); --sch: 0 0 0; --rim: inset .07rem .07rem .05rem rgb(255 255 255 / calc(var(--glasdek) * .52)), inset -.06rem -.06rem .05rem rgb(255 255 255 / calc(var(--glasdek) * .2)); --rand: var(--rim), 0 .7rem 1.6rem rgb(var(--sch) / .18); --bol: var(--rim), 0 .3rem .7rem rgb(var(--sch) / .16) }
+.dag { --vlak: radial-gradient(120% 90% at 0 0, rgb(255 255 255 / calc(var(--glasdek) * .24)), transparent 55%), rgb(var(--glas) / var(--glasdek)); --knop: rgb(255 255 255 / calc(.06 + var(--glasdek) * .18)); --sch: 30 30 60; --rim: inset .07rem .07rem .05rem rgb(255 255 255 / calc(var(--glasdek) * .95)), inset -.06rem -.06rem .05rem rgb(255 255 255 / calc(var(--glasdek) * .45)); --rand: var(--rim), 0 .7rem 1.5rem rgb(var(--sch) / .1); --bol: var(--rim), 0 .25rem .6rem rgb(var(--sch) / .1) }
+.open { color: rgb(var(--inkt)) }
+/* Wat zelf een donkere of felle kleur heeft, houdt witte tekst en iconen. */
+#dok i, .pil i, .hoes, .speler, .camera, #melding, .muziek, .kamers [aria-pressed=true], .rooster .vandaag span, .portal, #over, .met-agenda [aria-current=true]#agenda { --inkt: 255 255 255; --icoon: none; --eigen: invert(1); --rustig: rgb(255 255 255 / .76); color: #fff }
+/* shortcut: alleen de iconen in een gekleurd rondje krijgen een schaduw, want een filter op alle iconen maakt vegen zwaar; uitbreiden als het lijstje dat aankan. */
+#dok i, .pil i, .camera i { --icoon: drop-shadow(0 .12rem .16rem rgb(0 0 0 / .22)); --glans: linear-gradient(145deg, rgb(255 255 255 / .16), transparent 50%) }
+button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left }
+:focus-visible { outline: 3px solid rgb(var(--inkt)); outline-offset: 3px }
+#menu img, #over img { display: block; pointer-events: none }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+
+#zacht { position: absolute; z-index: 3; inset: 0; opacity: 0; pointer-events: none; transition: opacity .35s; background: #0b0a12 }
+#zacht canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+#zacht::after { content: ""; position: absolute; inset: 0; background: rgb(var(--waas) / var(--dek)) }
+.open #zacht { opacity: 1 }
+.kleur #zacht, .wijzers #zacht { background: radial-gradient(70% 90% at 0 0, #5a12b0, transparent 70%), radial-gradient(70% 90% at 100% 100%, #c9581a, transparent 70%), #a3143f }
+.open #onder { z-index: 6; flex-direction: column; justify-content: flex-start; gap: .4rem; left: 3.6rem; right: auto; width: 17.8rem; bottom: auto; top: 8.8rem; font-size: 1.3rem; font-weight: 500; color: rgb(var(--inkt) / .86) }
+.open #klok { z-index: 6; top: 2.5rem }
+.open :is(#datum, #weer) { height: 4rem; display: flex; align-items: center; white-space: nowrap }
+.open #weertekst { overflow: hidden; text-overflow: ellipsis }
+.open #weerbeeld { width: 1.6rem; height: 1.6rem; flex: none }
+
+#menu { position: absolute; z-index: 5; inset: 0; opacity: 0; transition: opacity .25s }
+.open #menu { opacity: 1 }
+#links { position: absolute; left: 3.6rem; bottom: 2.1rem; width: 18.8rem; display: flex; flex-direction: column }
+#plek { display: flex; align-items: center; gap: .7rem; min-height: 4rem; font-size: 2.6rem; font-weight: 650; letter-spacing: -.035em; line-height: 1.05 }
+#pleknaam { overflow-wrap: anywhere }
+#plek img { width: 1.6rem; flex: none; opacity: .7 }
+#zin { font-size: 1.25rem; line-height: 1.5; color: rgb(var(--inkt) / .8); white-space: pre-line }
+
+#vel { position: absolute; left: 24.5rem; right: 2.75rem; top: 2.75rem; bottom: 9.1rem; display: flex; flex-direction: column }
+#vel > .portal { align-self: flex-start; margin-top: 1.5rem }
+.kop { flex: none; display: flex; justify-content: space-between; align-items: center; height: 4rem; margin-bottom: 1.5rem }
+.kop h1 { font-size: 1.9rem; font-weight: 650; letter-spacing: -.03em }
+.portal { height: 4rem; padding: 0 2.1rem; border-radius: 2rem; font-size: 1.2rem; font-weight: 650; background: var(--portal); box-shadow: var(--bol) }
+.leeg { font-size: 1.3rem; line-height: 1.5; color: var(--rustig); max-width: 34rem }
+
+#dok { position: absolute; left: 24.5rem; right: 2.75rem; bottom: 1.7rem; display: flex; justify-content: space-around }
+#dok button { display: grid; justify-items: center; gap: .5rem; min-width: 5.2rem; font-size: .95rem; font-weight: 550; color: rgb(var(--inkt) / .76) }
+#dok:has(button:nth-child(11)) button { flex: 1 1 0; min-width: 0; font-size: .85rem } /* met elf knoppen past de rij anders niet */
+#dok i { width: 4rem; height: 4rem; border-radius: 50%; display: grid; place-items: center; background: var(--glans), var(--k); box-shadow: var(--bol) }
+#dok img { width: 1.9rem; height: 1.9rem }
+#dok [aria-current=true] { color: inherit }
+#dok [aria-current=true] i { box-shadow: var(--bol), 0 0 0 .19rem rgb(var(--glas) / .5), 0 0 0 .38rem var(--ring) }
+
+.kaart { position: relative; border-radius: 2.1rem; background: var(--vlak); box-shadow: var(--rand); overflow: hidden }
+.kaart h2 { font-size: 1.2rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.stil { color: var(--rustig) }
+.weg { opacity: .45 }
+
+.thuis { height: 100%; display: flex; flex-direction: column; gap: 1.25rem }
+.kaarten { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1.75fr 1fr; grid-auto-flow: dense; gap: 1.25rem }
+/* Zonder knoppen eronder is er ruimte: dan is elke kaart even groot. */
+.kaarten:last-child { grid-template-rows: 1fr 1fr }
+.kaarten.weinig, .kaarten.weinig:last-child { grid-template-rows: 1fr }
+.kaarten .breed { grid-column: 1 / -1 }
+.rij { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; flex: none }
+
+.lampkaart { touch-action: none }
+.lampkaart .vul { position: absolute; inset: auto 0 0; background: var(--lamp) }
+.vul::after { content: ""; position: absolute; border-radius: .2rem; background: rgb(var(--inkt) / .8); box-shadow: 0 .08rem .16rem rgb(0 0 0 / .18) }
+.lampkaart .vul, .kolom .vul { box-shadow: inset 0 .07rem .05rem rgb(255 255 255 / .32), 0 -.3rem .8rem rgb(0 0 0 / .12) }
+/* Een schuivende lijst snijdt een lange schaduw zichtbaar af. */
+.lijst, .plekken { --rand: var(--bol) }
+/* De vulling of het camerabeeld bedekt de rand van het glas, dus die ligt er nog eens overheen. */
+.lampkaart::before, .kolom::before, .camera::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--rim) }
+.lampkaart .vul::after { left: 50%; margin-left: -1.7rem; top: .75rem; width: 3.4rem; height: .38rem }
+.lampkaart .in { position: absolute; inset: 1.7rem 1.9rem; pointer-events: none; display: flex; flex-direction: column }
+.lampkaart .groot { margin-top: auto; font-size: 4.7rem; font-weight: 600; letter-spacing: -.055em; line-height: 1 }
+
+.klimaat .naam { position: absolute; left: 1.9rem; top: 1.7rem; right: 1.9rem }
+.klimaat h2 { max-width: 8.2rem; white-space: normal; line-height: 1.2; max-height: 2.4em }
+.klimaat svg { position: absolute; right: 1.4rem; top: 1.5rem; height: min(15.6rem, 88%) }
+.klimaat text { font: 600 58px Inter, sans-serif; letter-spacing: -3px; fill: rgb(var(--inkt)) }
+.klimaat .pm { position: absolute; left: 1.5rem; bottom: 1.5rem; display: flex; gap: .6rem }
+.rond { width: 4.25rem; height: 4.25rem; border-radius: 50%; background: var(--knop); box-shadow: var(--bol); display: grid; place-items: center; font-size: 2.1rem; font-weight: 400; flex: none }
+.rond img { width: 1.9rem; height: 1.9rem }
+.klein .rond { width: 4rem; height: 4rem }
+
+/* Op Thuis: de hoes vult de kaart, met titel en bediening eroverheen. */
+.speler { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; gap: .2rem 1rem; padding: 1rem }
+.speler .hoes { position: absolute; inset: 0; background: linear-gradient(160deg, #6a3fb0, #2a1b4d); display: grid; justify-items: center; align-items: start; padding-top: 1.4rem }
+.speler .hoes > img:first-child { width: 3.2rem; height: 3.2rem; opacity: .8 }
+.speler .hoes .plaat { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.speler .hoes::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / .04) 25%, rgb(0 0 0 / .74) 78%); box-shadow: var(--rim); border-radius: inherit }
+.speler .volume { grid-column: 2; grid-row: 1 / 3; z-index: 1; width: 4rem; min-height: 0; height: 100%; padding-bottom: .9rem; border-radius: 1.2rem; background: rgb(20 18 28 / .5) }
+.speler .volume .vul { background: rgb(255 255 255 / .5) }
+.speler .in { position: relative; min-width: 0; align-self: end; padding-left: .6rem; text-shadow: 0 .1rem .6rem rgb(0 0 0 / .5) }
+.speler .in h2 { font-size: 1.5rem }
+.speler .naar { position: absolute; inset: 0 }
+.speler p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.speler .knoppen { position: relative; z-index: 1; grid-column: 1; display: flex; justify-content: space-around }
+.speler .knoppen button { width: 4rem; height: 4rem; display: grid; place-items: center }
+.speler .knoppen img { width: 2.4rem; height: 2.4rem }
+
+.lijst { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; min-height: 0; padding-bottom: 2rem; overflow-y: auto; border-radius: 2.1rem; scrollbar-width: none }
+.lijst::-webkit-scrollbar, .kolommen::-webkit-scrollbar { display: none }
+.lijst .klimaat { height: 18.9rem }
+.lijst .klimaat svg { height: 12.4rem }
+.lijst .stand { position: absolute; left: 1.5rem; bottom: 6.6rem; display: grid; gap: .5rem }
+
+/* Muziek: --h en --s komen uit de hoes. */
+.muziek { --h: 265; --s: 55%; position: absolute; inset: 0 }
+.muziek > * { position: absolute }
+.muziek .vlak { inset: 0; border-radius: 2.1rem; background: linear-gradient(hsl(var(--h) var(--s) 31%), hsl(var(--h) var(--s) 23%)); box-shadow: var(--rand) }
+/* Zoals op een HomeView: de hoes groot in het midden, onderaan opgelost in de kleur, met de titel over de hoek. */
+.muziek > .hoes { left: calc(50% - 12.5rem); top: 1.8rem; width: 25rem; height: 25rem; border-radius: 1.6rem; -webkit-mask-image: linear-gradient(#000 55%, rgb(0 0 0 / .12)) }
+.muziek .hoes { background: hsl(var(--h) var(--s) 42%); display: grid; place-items: center; overflow: hidden }
+.muziek > .hoes > img:first-child { width: 6rem; height: 6rem; opacity: .85 }
+.muziek .plaat { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.muziek > .glas { left: 1.6rem; top: 1.6rem; height: 4rem; max-width: 12rem; padding: 0 1.1rem; font-size: 1.1rem; border-radius: 2rem; background: rgb(var(--inkt) / .16); box-shadow: var(--bol); display: flex; align-items: center; gap: .7rem; font-weight: 600 }
+.muziek > .volume { position: absolute; right: 1.6rem; top: 1.6rem; bottom: 11.3rem }
+.muziek > .glas img { width: 1.5rem; height: 1.5rem; flex: none }
+.muziek > .glas span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.muziek .titel { left: calc(50% - 17rem); right: calc(50% - 17rem); bottom: 10.6rem; text-shadow: 0 .1rem .7rem hsl(var(--h) var(--s) 12% / .7) }
+.muziek .titel h2 { font-size: 2.5rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.muziek .titel p { margin-top: .2rem; font-size: 1.45rem; min-height: 1.3em; color: rgb(var(--inkt) / .86); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.lijn, .tijden, .onderaan { left: calc(50% - 17rem); right: calc(50% - 17rem) }
+.lijn { bottom: 9.2rem; height: .62rem; border-radius: .31rem; background: rgb(var(--inkt) / .28); overflow: hidden }
+.lijn i { display: block; height: 100%; border-radius: .31rem; background: #fff }
+.tijden { bottom: 7rem; display: flex; justify-content: space-between; font-size: 1.15rem; color: rgb(var(--inkt) / .78); font-variant-numeric: tabular-nums }
+.onderaan { bottom: .8rem; height: 6rem; display: flex; justify-content: space-between; align-items: center }
+.onderaan > span { width: 5rem }
+.onderaan .knoppen { display: flex; gap: 3.4rem }
+.onderaan button { width: 6rem; height: 6rem; display: grid; place-items: center; border-radius: 50% }
+.onderaan .knoppen img { width: 4.1rem; height: 4.1rem }
+.onderaan .extra { width: 5rem; height: 5rem; margin: 0 -1.2rem }
+.extra img { width: 2.4rem; height: 2.4rem; opacity: .75 }
+.extra[aria-pressed=true] { background: rgb(var(--inkt) / .22) }
+.extra[aria-pressed=true] img { opacity: 1 }
+.muziek button:active { transform: scale(.94) }
+.stuk > .hoes, .stuk .titel, .stuk .onderaan { opacity: .45 }
+
+.muziek > .blad { left: .8rem; top: .8rem; width: 25rem; padding: .9rem; display: flex; gap: .9rem; align-items: stretch; border-radius: 2.25rem; background: hsl(var(--h) var(--s) 15%); box-shadow: var(--rim), 0 1.9rem 5rem rgb(0 0 0 / .5) }
+.speakers { flex: 1; min-width: 0; max-height: 22rem; overflow-y: auto; border-radius: 1.5rem; scrollbar-width: none }
+.speakers::-webkit-scrollbar { display: none }
+.rij-speaker { width: 100%; height: 5.25rem; border-radius: 1.5rem; display: flex; align-items: center; gap: 1rem; padding: 0 1.1rem }
+.rij-speaker .hoes { position: relative; width: 3rem; height: 3rem; border-radius: .8rem; flex: none; background: rgb(var(--inkt) / .14) }
+.rij-speaker .hoes img:first-child { width: 1.7rem; height: 1.7rem }
+.rij-speaker span { min-width: 0 }
+.rij-speaker b, .rij-speaker small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.rij-speaker b { font-size: 1.3rem; font-weight: 600 }
+.rij-speaker small { font-size: 1.06rem; color: rgb(var(--inkt) / .68) }
+.rij-speaker[aria-current=true] { background: rgb(var(--inkt) / .16) }
+.volume { position: relative; width: 5.5rem; min-height: 16rem; flex: none; border-radius: 1.5rem; background: rgb(var(--inkt) / .14); overflow: hidden; touch-action: none; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 1.4rem }
+.volume .vul { position: absolute; inset: auto 0 0; background: rgb(var(--inkt) / .38) }
+.volume .vul::after { display: none }
+.volume img { position: relative; width: 2rem; height: 2rem }
+
+.kolommen { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 5rem) / 6); gap: 1rem; flex: 1; min-height: 0; overflow-x: auto; scrollbar-width: none }
+.kolommen.meer { grid-auto-columns: calc((100% - 6rem) / 6.5) }
+.kolomvak { display: flex; flex-direction: column; min-width: 0; text-align: center }
+.kolom { position: relative; flex: 1; min-height: 0; border-radius: 2rem; background: var(--vlak); box-shadow: var(--rand); overflow: hidden; cursor: pointer }
+.kolom .vul { position: absolute; inset: auto 0 0; transition: height .2s; background: var(--lamp) }
+.kolom .vul::after { left: 50%; margin-left: -1.4rem; top: .75rem; width: 2.8rem; height: .38rem }
+.kolom.vast .vul::after { display: none }
+.kolom.scherm .vul { inset: 0 0 auto; background: var(--doek); box-shadow: inset 0 -.07rem .05rem rgb(255 255 255 / .32), 0 .3rem .8rem rgb(0 0 0 / .12) }
+.kolom.scherm .vul::after { top: auto; bottom: .75rem }
+.kolom.sleep .vul { transition: none }
+.kolom b { position: absolute; top: 1.3rem; left: 0; right: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: -.03em; pointer-events: none }
+.kolom img { position: absolute; bottom: 1.5rem; left: 50%; width: 2.1rem; height: 2.1rem; margin-left: -1.05rem }
+.kolom .knoppen { position: absolute; inset: 4rem 0 4.6rem; display: grid; justify-items: center; align-content: space-evenly }
+.kolom .knoppen img { position: static; margin: 0 }
+.kolomvak p { height: 5.2rem; padding-top: .7rem; font-weight: 600; line-height: 1.25 }
+.kolomvak span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.kolomvak p span:first-child { white-space: normal; max-height: 2.5em }
+.kolomvak .stil { font-size: 1rem; font-weight: 500 }
+
+.pil { height: 5.5rem; width: 100%; border-radius: 2.75rem; display: flex; align-items: center; gap: .9rem; padding: 0 1.4rem 0 .8rem; background: var(--vlak); box-shadow: var(--rand); font-weight: 600; min-width: 0 }
+.pil i { width: 3.9rem; height: 3.9rem; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--glans), var(--k); box-shadow: var(--bol) }
+.pil i img { width: 1.8rem; height: 1.8rem }
+.pil span span { display: block }
+.pil > span { min-width: 0; line-height: 1.25; max-height: 2.6em; overflow: hidden }
+.pil small { font-size: 1rem; font-weight: 500; color: var(--rustig) }
+.pil[aria-pressed=true] { box-shadow: inset 0 0 0 .16rem rgb(var(--inkt) / .85), var(--rand) }
+.pil[aria-pressed=false] i { background: var(--knop) }
+.dag .pil[aria-pressed=false] i { --icoon: brightness(0) opacity(.85); --eigen: opacity(.85) }
+
+.camera { height: 12rem; width: 100%; padding: 1.5rem 1.7rem; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; background: linear-gradient(160deg, rgb(36 123 210 / .5), rgb(20 18 32 / .85) 70%) }
+.camera i { width: 4rem; height: 4rem; border-radius: 50%; display: grid; place-items: center; background: var(--glans), linear-gradient(#247bd2, #25ace8); box-shadow: var(--bol) }
+.camera img { width: 1.9rem; height: 1.9rem }
+.kaarten .camera { height: auto }
+.camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s }
+.camera.live video { opacity: 1 }
+.camera .plaatje { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.camera.beeld i { visibility: hidden }
+.camera.beeld::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / .7)) }
+.camera > span { position: relative; z-index: 1 }
+
+
+.energie { --van: #3d8fe0; --naar: #d98a00; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.25rem }
+.dag .energie { --van: #1f6fc0; --naar: #b06a00 }
+.energie .van { background: var(--van) }
+.energie .naar { background: var(--naar) }
+.tegels { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.25rem }
+.tegel { padding: 1rem 1.3rem }
+.tegel p { font-size: 1.05rem; color: var(--rustig); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.tegel strong { display: block; font-size: 2.7rem; font-weight: 600; letter-spacing: -.04em; line-height: 1.25; white-space: nowrap }
+.tegel small { font-size: 1.2rem; letter-spacing: 0; margin-left: .35rem }
+.tegel i, .verloop p i { display: inline-block; width: .8rem; height: .8rem; border-radius: .25rem; margin-right: .5rem }
+.verloop { flex: 1; min-height: 0; padding: 1rem 1.5rem 1rem; display: flex; flex-direction: column }
+.verloop .balk { justify-content: space-between; align-items: center }
+.verloop p { font-size: 1.15rem; font-weight: 600; min-width: 0 }
+.verloop p i:not(:first-child) { margin-left: 1.4rem }
+.verloop [aria-pressed=true] { background: rgb(var(--inkt) / .28) }
+.grafiek { position: relative; flex: 1; min-height: 0; margin-left: 4.6rem; cursor: pointer }
+.grafiek u { position: absolute; left: 0; right: 0; height: 1px; background: rgb(var(--inkt) / .14); text-decoration: none }
+.grafiek .nul { background: rgb(var(--inkt) / .5) }
+.grafiek u span { position: absolute; right: calc(100% + .7rem); top: -.65rem; font-size: 1rem; line-height: 1.3rem; color: var(--rustig); white-space: nowrap }
+.staven, .as { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr) }
+.staven { position: absolute; inset: 0 }
+.staven div { position: relative; border-radius: .5rem }
+.staven .gekozen { background: rgb(var(--inkt) / .14) }
+.staven i { position: absolute; left: 14%; right: 14%; min-height: 2px }
+.staven .op { border-radius: .4rem .4rem 0 0 }
+.staven .neer { border-radius: 0 0 .4rem .4rem }
+.as { flex: none; height: 1.4rem; margin: .5rem 0 0 4.6rem; font-size: 1rem; color: var(--rustig); text-align: center }
+.as span { white-space: nowrap; display: flex; justify-content: center }
+.timer, .wek { margin: auto 0 }
+.timer { display: grid; justify-items: center; gap: 2rem }
+.timer .portal[hidden] { display: block; visibility: hidden } /* houdt zijn plaats, zodat de cijfers niet verspringen */
+.timer strong { font-size: 9rem; font-weight: 500; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums }
+.timer div { display: flex; gap: 1rem }
+.timer .tijd { min-width: 6.4rem; height: 4.25rem; border-radius: 2.1rem; background: var(--knop); box-shadow: var(--bol); text-align: center; font-weight: 600; font-size: 1.25rem }
+
+/* Wekker */
+.wek { display: grid; justify-items: center; gap: 1.6rem }
+.cijfers { display: flex; align-items: center; gap: 1rem; font-size: 8.4rem; font-weight: 500; line-height: 1 }
+.cijfers b { font-weight: 500; padding-bottom: 1rem }
+.cijfers div { display: grid; justify-items: center; gap: .5rem }
+.cijfers strong { width: 11.5rem; text-align: center; font-weight: 500; letter-spacing: -.05em; font-variant-numeric: tabular-nums }
+.weekdagen { display: flex; gap: .8rem }
+.weekdagen button { width: 4.6rem; height: 4rem; border-radius: 1.4rem; background: var(--knop); box-shadow: var(--bol); text-align: center; font-size: 1.2rem; font-weight: 600 }
+.weekdagen [aria-pressed=true] { --inkt: 255 255 255; color: #fff; background: var(--portal) }
+.wek p { font-size: 1.25rem }
+
+/* Weer */
+.weerblad { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr) auto; gap: 1.25rem }
+.weerblad .nu { display: grid; place-content: center; justify-items: center; text-align: center }
+.nu img { width: 8rem; height: 8rem }
+.nu strong { font-size: 7rem; font-weight: 500; line-height: 1.05; letter-spacing: -.05em; margin-left: 1.6rem }
+.nu p { font-size: 1.5rem; font-weight: 600; padding: 0 1rem }
+.uren { display: flex; justify-content: space-around; padding: 1.4rem .8rem }
+.uren p { display: grid; justify-items: center; gap: .6rem }
+.uren small { font-size: 1rem; color: var(--rustig) }
+.uren img { width: 2.2rem; height: 2.2rem }
+.uren b { font-size: 1.3rem; font-weight: 650 }
+.week { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; justify-content: space-evenly; padding: .6rem 1.6rem }
+.week p { display: grid; grid-template-columns: 8.2rem 2.2rem 3rem minmax(0, 1fr) 3rem; align-items: center; gap: .6rem; font-size: 1.25rem; text-align: right }
+.week b { font-weight: 600; text-align: left }
+.week b::first-letter { text-transform: uppercase }
+.week img { width: 2.2rem; height: 2.2rem }
+.reeks { position: relative; height: .5rem; border-radius: .25rem; background: rgb(var(--inkt) / .16) }
+.reeks i { position: absolute; inset: 0; min-width: .5rem; border-radius: inherit; background: linear-gradient(90deg, #2f94e0, #ffb020) }
+
+#melding { position: absolute; z-index: 8; left: 50%; bottom: 9rem; transform: translate(-50%, 1rem); padding: 1.1rem 1.9rem; border-radius: 2rem; background: #1f2029; box-shadow: var(--rand); font-size: 1.2rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s }
+#melding.toon { opacity: 1; transform: translate(-50%, 0) }
+
+#over { position: absolute; z-index: 9; inset: 0; background: #000 }
+#over video { width: 100%; height: 100%; object-fit: contain }
+#over .titel { position: absolute; left: 3.25rem; bottom: 3rem; font-size: 1.9rem; font-weight: 650; text-shadow: 0 1px 8px rgb(0 0 0 / .8) }
+#over .titel b { display: inline-block; vertical-align: .15rem; margin-left: 1rem; padding: .25rem .8rem; border-radius: 1rem; background: #d3122a; font-size: 1.05rem; text-shadow: none }
+#over .belt { position: absolute; left: 3.25rem; top: 2.5rem; display: flex; align-items: center; gap: .9rem; height: 4.5rem; padding: 0 1.8rem 0 1.4rem; border-radius: 2.25rem; background: rgb(20 18 32 / .85); font-size: 1.6rem; font-weight: 650 }
+#over .belt img { width: 2rem; height: 2rem }
+#over .uitleg { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 1.5rem }
+#over .sluit { position: absolute; right: 2.5rem; top: 2.5rem; background: rgb(20 18 32 / .8) }
+#over.alarm { display: grid; place-content: center; justify-items: center; gap: 1.6rem; text-align: center; background: linear-gradient(#ff2a2a, #b80010) }
+#over.klaar, #over.wekker { display: grid; place-content: center; justify-items: center; gap: 1.6rem; text-align: center; background: #0b0a12 }
+#over strong { font-size: 6rem; font-weight: 650; letter-spacing: -.045em; line-height: 1 }
+#over p { font-size: 2rem }
+#over .weg-ermee { justify-self: center; margin-top: 1rem; height: 4.5rem; padding: 0 2.6rem; border-radius: 2.25rem; background: rgb(var(--inkt) / .18); font-size: 1.3rem; font-weight: 650 }
+#over.alarm .weg-ermee { background: rgb(0 0 0 / .4) }
+
+.lampkaart .kop { height: auto; margin: 0 }
+.lampkaart .kop img { width: 2.1rem; height: 2.1rem }
+select { font: inherit; font-weight: 600; color: inherit; height: 4rem; max-width: 9.6rem; padding: 0 1.2rem; border: 0; border-radius: 2rem; background: var(--knop); box-shadow: var(--bol); appearance: none; text-overflow: ellipsis }
+option { background: #1f2029 }
+
+#instellen { margin-bottom: .8rem }
+.glasknop { height: 4rem; padding: 0 1.5rem; border-radius: 2rem; background: var(--knop); box-shadow: var(--bol); font-size: 1.2rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+.balk { flex: none; display: flex; justify-content: flex-end; gap: 1.6rem; margin-bottom: 1.2rem }
+.balk:has(.kamers) { margin-bottom: 0 }
+.kamers { flex: 1; min-width: 0; display: flex; gap: .8rem; padding-bottom: 1.4rem; margin-bottom: -.2rem; overflow-x: auto; border-radius: 2rem; scrollbar-width: none }
+/* Vervaagt rechts zolang er nog kamers volgen; de ruimte erachter houdt de laatste kamer helder. */
+.kamers { padding-right: 3.5rem; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 3.5rem), transparent) }
+.kamers::-webkit-scrollbar { display: none }
+.kamers button { flex: none; height: 4rem; min-width: 5.5rem; padding: 0 1.6rem; border-radius: 2rem; background: var(--knop); box-shadow: var(--bol); font-size: 1.2rem; font-weight: 600; line-height: 1.2; text-align: center }
+.kamers [aria-pressed=true] { background: linear-gradient(145deg, rgb(255 255 255 / .12), transparent 50%), var(--k) }
+.acties { flex: none; display: flex; gap: .8rem }
+.acties .glasknop { min-width: 6rem; text-align: center }
+.kamers small { display: block; font-size: .95rem; font-weight: 500; color: rgb(var(--inkt) / .8) }
+.balk:has(.een) ~ .kolommen .kolomvak .stil { display: none }
+
+/* Tijd, datum en weer links: elk een eigen knop onder de tekst. */
+.los { position: absolute; left: 2.6rem; top: 8.8rem; width: 19.8rem; height: 4rem; border-radius: 1.4rem; background: var(--knop); box-shadow: var(--bol) }
+#wekker { top: 1.9rem; height: 6.5rem }
+#weerknop { top: 13.2rem }
+#onder:has(#weer[hidden]) ~ #menu #weerknop { display: none }
+.los[aria-pressed=true] { background: rgb(var(--inkt) / .18) }
+.agenda { height: 100%; display: grid; grid-template-columns: 30.4rem minmax(0, 1fr); gap: 1.25rem }
+.maand { padding: 1.2rem }
+.maand h1 { flex: 1; font-size: 1.9rem; font-weight: 650; letter-spacing: -.03em; padding-left: .8rem }
+.maand h1 b, .dagen .nu { color: var(--nu) }
+.maand h1 b { font-weight: inherit; text-transform: capitalize }
+.bladeren { display: flex; height: 4rem; align-items: center }
+.bladeren button { width: 4rem; height: 4rem; display: grid; place-items: center }
+.bladeren img { width: 1.9rem; height: 1.9rem }
+.bladeren .verder img { transform: scaleX(-1) }
+.rooster { display: grid; grid-template-columns: repeat(7, 4rem); justify-content: center; margin-top: .8rem; text-align: center }
+.rooster small { height: 2rem; font-size: 1rem; color: var(--rustig) }
+.rooster button { position: relative; height: 4.3rem; display: grid; place-items: center; font-size: 1.3rem; font-weight: 550 }
+.rooster span { width: 3.1rem; height: 3.1rem; border-radius: 50%; display: grid; place-items: center }
+.rooster .buiten { opacity: .45 }
+.rooster [aria-pressed=true] span { background: rgb(var(--inkt) / .2) }
+.rooster .vandaag span { background: #ff453a }
+.rooster .vandaag[aria-pressed=true] span { box-shadow: 0 0 0 .19rem rgb(var(--inkt) / .75) }
+.rooster .bezet::after { content: ""; position: absolute; bottom: .1rem; left: 50%; width: .4rem; height: .4rem; margin-left: -.2rem; border-radius: 50%; background: rgb(var(--inkt) / .7) }
+.dagen { padding: 1.5rem; overflow-y: auto; scrollbar-width: none }
+.dagen::-webkit-scrollbar { display: none }
+.dagen h2 { margin: 1.5rem 0 .7rem; font-size: 1.2rem; font-weight: 650; white-space: normal }
+.dagen h2::first-letter { text-transform: uppercase }
+.dagen h2:first-child { margin-top: 0 }
+.dagen p { font-size: 1.15rem }
+.dagen > p + p { margin-top: 1rem }
+.afspraak { position: relative; margin-top: .6rem; padding: .8rem 1rem .8rem 1.6rem; border-radius: 1rem; line-height: 1.3 }
+.afspraak::before { content: ""; position: absolute; left: .6rem; top: .8rem; bottom: .8rem; width: .35rem; border-radius: .2rem; background: var(--a) }
+.afspraak b { display: block; font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere }
+.afspraak span { font-size: 1.08rem; color: rgb(var(--inkt) / .8); overflow-wrap: anywhere }
+
+.klimaat .ecoaan { position: absolute; right: 1.5rem; bottom: 1.5rem }
+.klimaat .ecouit { display: none; position: absolute; left: 1.5rem; bottom: 1.5rem }
+.klimaat.eco .ecouit { display: block }
+.klimaat.eco .pm, .klimaat.eco .ecoaan { display: none }
+.klimaat.eco .boog { stroke: #36b37e }
+
+/* Wat de browser zelf laat schuiven. De rest van een beweging opzij is een veeg naar het volgende scherm. */
+body { touch-action: none }
+#vel * { touch-action: pan-y }
+#vel .kolom, #vel .kolom *, #vel .lampkaart, #vel .volume, #vel .cijfers strong, #vel .klimaat svg { touch-action: none }
+#vel .kamers, #vel .kamers *, #vel .meer, #vel .meer * { touch-action: pan-x }
+/* Een kwartslag gedraaid schuift de browser niet betrouwbaar; dan doet menu.js het (zelfSchuiven). */
+body.kwart, .kwart #vel, .kwart #vel * { touch-action: none !important }
+
+/* Iconen uit Homey zijn zwart of gekleurd en hebben elke verhouding. */
+#menu img, .open #weerbeeld { filter: var(--icoon) }
+#menu .plaat, #menu .plaatje { filter: none }
+#menu .eigen { filter: brightness(0) var(--eigen); object-fit: contain }
+
+.kolom .eigen { width: 3.2rem; height: 3.2rem; margin-left: -1.6rem; bottom: 1.1rem }
+.pil .eigen { width: 2.3rem; height: 2.3rem }
+
+.plekken { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: .8rem; padding-bottom: 2.5rem; border-radius: 1.9rem; -webkit-mask-image: linear-gradient(#000 calc(100% - 3rem), transparent) }
+.plekken::-webkit-scrollbar { display: none }
+.laag2 { flex: none; display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: .8rem; padding: .8rem; border-radius: 1.9rem; background: var(--vlak); box-shadow: var(--rand) }
+.laag2 > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .6rem }
+.laag2 button { min-height: 4rem; padding: .4rem 1.1rem; border-radius: 1.3rem; background: var(--knop); box-shadow: var(--bol); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere }
+.laag2 button span { display: block }
+.laag2 .stil { font-size: .95rem; font-weight: 500 }
+.laag2 .etage { font-size: 1.3rem; font-weight: 650 }
+.laag2 button.etage { background: rgb(var(--inkt) / .2) }
+.laag2 h2 { align-self: center; padding: 0 1.1rem }
+.laag2 [aria-current=true], .laag2 [aria-pressed=true] { box-shadow: inset 0 0 0 .16rem rgb(var(--inkt) / .9), var(--bol) }
+.laag2.hier > div { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.laag2.hier { background: none; box-shadow: none }
+
+/* Huisgenoten: in rust kleine rondjes naast het weer, in het menu met naam onder de datum. */
+/* Via --icoon, want #menu img zou een gezicht anders als icoon kleuren. */
+.mensen { display: flex; --icoon: none }
+.mensen [data-stand=Weg], .mensen [data-stand=Onbekend] { --icoon: grayscale(1) brightness(.55) }
+.mensen:empty { display: none }
+.mensen p { position: relative; text-align: center; line-height: 1.2; min-width: 0 }
+.mensen i { position: relative; display: grid; place-items: center; width: 2.8rem; height: 2.8rem; margin: 0 auto; border-radius: 50%; overflow: hidden; background: var(--k, #3b3d4a); color: #fff; font-size: 1.2rem; font-weight: 650; font-style: normal; border: .14rem solid #fff }
+.mensen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #3b3d4a; filter: var(--icoon) }
+.mensen [data-stand=Weg] i, .mensen [data-stand=Onbekend] i, .mensen .meer i { background: #3b3d4a; border-color: #8b8d99 }
+.mensen [data-stand=Slaapt] i { filter: brightness(.68) saturate(.6) }
+.mensen [data-stand=Slaapt]::after { content: ""; position: absolute; left: calc(50% + .35rem); top: 1.55rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #6a5cff url(/iconen/slaapt.svg) center/.95rem no-repeat }
+#mensen { align-self: center; margin: -1rem 0; order: 1 }
+#mensen p + p { margin-left: -.35rem }
+#mensen b, #mensen small, .open #mensen { display: none }
+body:not(.met-foto) #mensen { order: 0; margin-left: auto }
+#wie { position: fixed; left: 3.4rem; top: 18rem; width: 19.2rem; flex-wrap: wrap; gap: .8rem 0 }
+#wie p { width: 25% }
+#wie i { width: 3.5rem; height: 3.5rem; margin-bottom: .35rem; font-size: 1.4rem }
+#wie [data-stand=Slaapt]::after { left: calc(50% + .6rem); top: 2.1rem }
+#wie b, #wie small { display: block; padding: 0 .15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#wie b { font-size: .98rem; font-weight: 650 }
+#wie small { font-size: .86rem; color: rgb(var(--inkt) / .76) }
+
+/* Staand: klok en plek naast elkaar bovenaan, de rest eronder over de volle breedte. */
+@media (orientation: portrait) {
+  :root { font-size: min(2vw, 1.25vh) }
+  #links { left: auto; right: 2.75rem; bottom: auto; top: 3.6rem; width: 20.5rem; padding-right: 4.8rem }
+  #instellen { position: absolute; right: 0; top: 0 }
+  #vel { left: 2.75rem; top: 18.5rem }
+  #mensen i { width: 2.3rem; height: 2.3rem; font-size: 1rem }
+  #mensen p + p { margin-left: -.45rem }
+  #mensen [data-stand=Slaapt]::after { left: calc(50% + .2rem); top: 1.2rem; width: 1.15rem; height: 1.15rem; background-size: .8rem }
+  #onder:has(#mensen p) ~ #foto p { max-width: 8.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  #wie { position: static; width: auto; margin-top: .7rem; flex-wrap: nowrap }
+  #wie p { width: auto }
+  #wie p + p { margin-left: -.3rem }
+  #wie i { width: 2.6rem; height: 2.6rem; margin: 0; font-size: 1.1rem }
+  #wie [data-stand=Slaapt]::after { left: calc(50% + .3rem); top: 1.4rem }
+  #wie b, #wie small { display: none }
+  #dok { left: 1.5rem; right: 1.5rem; flex-wrap: wrap; justify-content: center; gap: 1.1rem 0 }
+  #dok button { flex: 0 0 20% }
+  #menu:has(#dok button:nth-child(6)) #vel { bottom: 16.3rem }
+  #dok:has(button:nth-child(11)) button { flex: 0 0 16.66%; font-size: .95rem } /* zes op een rij, zodat het er nooit drie worden */
+  .tegels { grid-auto-flow: row; grid-template-columns: 1fr 1fr }
+  .tegel:nth-child(odd):last-child { grid-column: 1 / -1 }
+  #verloop { inset: 86% 0 0 }
+  .rij { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .kolommen { grid-auto-columns: calc((100% - 4rem) / 5) }
+  .kolommen.meer { grid-auto-columns: calc((100% - 5rem) / 5.5) }
+  .muziek > .hoes { left: calc(50% - 13.5rem); top: 6.6rem; width: 27rem; height: 27rem }
+  .weerblad { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto auto }
+  .weerblad .nu { grid-template-columns: auto auto; align-items: center }
+  .weerblad .nu p { grid-column: 1 / 3 }
+  .week { grid-column: 1; grid-row: 3 }
+  .week p { height: 3rem }
+  .agenda { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) }
+  .kaarten .klimaat svg { height: 11rem; top: 5.2rem }
+  .lijst:has(.klimaat) { grid-template-columns: 1fr }
+}
+
+.klimaat path:first-of-type { stroke: rgb(var(--inkt)) }
+.dag .klimaat.eco .boog { stroke: #1f7a55 }
+/* Uit: overdag een grijs rondje met een donker icoon. */
+.dag .pil[aria-pressed=false] i { --inkt: 21 22 28; --icoon: brightness(0) opacity(.85); --eigen: opacity(.85) }

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instellingen fotopaneel</title>
+<link rel="icon" href="/weer/half.svg">
+<link rel="stylesheet" href="/instellingen.css">
+<script type="module" src="/instellingen.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <a class="terug" href="/">‹ Terug</a>
+    <h1>Instellingen</h1>
+    <p id="stand" role="status">Laden…</p>
+  </header>
+  <form id="form" hidden>
+    <nav id="delen">
+      <button type="button" value="rust">Scherm</button>
+      <button type="button" value="opthuis">Thuis</button>
+      <button type="button" value="muziekdeel">Muziek</button>
+      <button type="button" value="overal">Hele huis</button>
+      <button type="button" value="perplek">Per plek</button>
+      <a href="/koppelen">Koppelen</a>
+    </nav>
+    <section id="rust">
+      <h2>Scherm</h2>
+      <fieldset id="klok" class="beeldkeuze"><legend>Klok</legend></fieldset>
+      <div class="velden">
+        <label>Kleuren <select id="thema"><option value="donker">Donker</option><option value="licht">Licht</option><option value="automatisch">Automatisch, met de zon mee</option></select></label>
+      </div>
+      <p id="themauitleg" hidden>Homey geeft geen locatie, dus de zonsondergang is niet bekend. Tot die er is, blijft automatisch donker.</p>
+      <p id="fotouitleg"></p>
+      <div id="albums" class="lijst"></div>
+      <div class="velden">
+        <label id="perFoto">Seconden per foto <input id="fotoSeconden" type="number" min="5" max="3600" required></label>
+        <label>Nachtklok van <input id="nachtVan" type="time" required></label>
+        <label>tot <input id="nachtTot" type="time" required></label>
+      </div>
+    </section>
+    <section id="opthuis" hidden>
+      <h2>Thuis</h2>
+      <p>Dit staat op het eerste scherm van het menu. Zet uit wat je daar niet wilt zien; onderaan het menu blijft het te vinden.</p>
+      <div id="thuisSoorten" class="lijst"></div>
+      <div id="thuisCamera">
+        <h3>Welke camera</h3>
+        <p id="geenCamera">Vink eerst een camera aan bij Hele huis.</p>
+        <fieldset id="cameras" class="beeldkeuze" aria-label="Welke camera"></fieldset>
+      </div>
+      <p>Wil je op één plek zelf de apparaten kiezen? Dat kan bij Per plek, Op Thuis. Die keuze gaat daar voor.</p>
+    </section>
+    <section id="muziekdeel" hidden>
+      <h2>Muziek</h2>
+      <p>Kies welke speakers je bij Muziek ziet. Wat je uitzet verdwijnt van elk scherm; in Homey blijft de speaker gewoon werken.</p>
+      <p id="geenSpeakers">Homey geeft nu geen speakers door.</p>
+      <div id="speakers" class="lijst"></div>
+    </section>
+    <section id="overal" hidden>
+      <h2>Hele huis</h2>
+      <p>Camera's, deuren en ramen staan op elk scherm, waar het ook hangt. Een alarm van een rook-, CO-, hitte- of watermelder verschijnt altijd en is niet uit te zetten. Huisgenoten staan alleen op een scherm waar je ze aanzet: tik daar op de naam van de plek en kies Dit scherm.</p>
+      <div id="huis"></div>
+      <h3>Deurbel</h3>
+      <p>Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart "Maak een HTTP-verzoek" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets.</p>
+      <button id="bel" type="button" class="stil">Toon de links</button>
+      <div id="bellen" class="velden"></div>
+    </section>
+    <section id="perplek" hidden>
+      <h2>Per plek</h2>
+      <div class="velden">
+        <label>Plek <select id="plek"></select></label>
+        <label>Zoeken <input id="zoek" type="search"></label>
+      </div>
+      <div id="soorten"></div>
+      <p id="uitleg">Lampen, zonwering, thermostaten, muziek en moods staan er vanzelf op. Flows, stopcontacten en zonneschermen vink je aan bij de kamer waar ze horen; ze staan dan ook op de verdieping en het huis erboven.</p>
+      <p id="thuisuitleg">Kies wat op het eerste scherm van deze plek staat: hoogstens 4 kaarten en 4 knoppen. Vink je niets aan, dan kiest het scherm zelf.</p>
+      <div id="thuis"></div>
+      <div id="dingen"></div>
+    </section>
+    <footer><span id="bewaard" role="status"></span><button id="knop">Opslaan</button></footer>
+  </form>
+</main>
+</body>
+</html>

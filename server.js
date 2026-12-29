@@ -1,0 +1,597 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { isIP } from 'node:net'
+import { dirname } from 'node:path'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import { fileURLToPath } from 'node:url'
+import { ipToegestaan, weerbeeld } from './public/regels.js'
+import { zontijden } from './zon.js'
+import { SOORTEN, opPlek, stroomNu, toegestaan, vanzelfOp } from './huis.js'
+import { maakEnergie } from './energie.js'
+import { maakHomey } from './homey.js'
+import { eerstvolgende, leesAgenda, maandAgenda } from './agenda.js'
+import { APPWACHTWOORD, Melding, maakAccounts } from './accounts.js'
+import { maakLosser } from './los.js'
+import { MAX_AGENDAS, maakKoppel, qrTekening, telefoonAdres, thuisadres } from './koppel.js'
+import { HARDWARE, stuurVideo } from './video.js'
+
+const VERVERS = 10 * 60_000, OPNIEUW = 30_000, WEER_GELDIG = 2 * 60 * 60_000, WACHTTIJD = 10_000, MAX_ACCOUNTS = 10, BELTIJD = 30_000
+
+// Eén aanmelding bij Google en Microsoft voor het hele product; leeg zolang die er niet is.
+const PRODUCT = JSON.parse(readFileSync(new URL('product.json', import.meta.url)))
+
+const SOORT = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', svg: 'image/svg+xml', ttf: 'font/ttf' }
+const KLOKKEN = ['foto', 'hoek', 'kleur', 'wijzers'], OP_THUIS = ['lamp', 'klimaat', 'camera', 'speaker', 'mood'], THEMAS = ['donker', 'licht', 'automatisch']
+const BESTANDEN = Object.fromEntries([
+  ['/', 'index.html'],
+  ['/instellingen', 'instellingen.html'],
+  ['/koppelen', 'koppelen.html'],
+  ['/telefoon', 'telefoon.html'],
+  ...['stijl.css', 'start.js', 'app.js', 'klok.js', 'regels.js', 'menu.js', 'menu.css', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'telefoon.js', 'koppel.css', 'inter.ttf',
+    ...['lamp', 'zonwering', 'klimaat', 'mood', 'flow', 'speaker', 'schakelaar', 'camera', 'timer', 'huis', 'kruis', 'omhoog', 'omlaag', 'stop', 'vorig', 'volgend', 'speel', 'pauze', 'schudden', 'herhaal', 'herhaal-een', 'volume', 'kast', 'instellen', 'terug', 'deur', 'batterij', 'bel', 'los', 'slaapt', 'stroom'].map(b => `iconen/${b}.svg`), ...['zon', 'maan', 'half', 'wolk', 'regen', 'sneeuw'].map(b => `weer/${b}.svg`)].map(b => ['/' + b, b]),
+])
+
+/** Verandert als de pagina's veranderen: open schermen laden zich dan zelf opnieuw. */
+const VERSIE = Object.values(BESTANDEN).reduce((h, b) => h.update(readFileSync(new URL(`public/${b}`, import.meta.url))), createHash('sha256')).digest('hex').slice(0, 12)
+
+// Wat een onbekende telefoon mag openen, en alleen zolang er een koppelcode loopt.
+const VOOR_TELEFOON = ['/telefoon', '/inloggen/google', '/telefoon.js', '/koppel.css', '/regels.js', '/inter.ttf', '/weer/half.svg']
+const MAX_ICAL = 10_000_000
+/** Een ingevuld adres. Bij Homey en Immich mag http:// ontbreken en /api erachter staan. */
+const bronAdres = (t, agenda) => {
+  let a = typeof t === 'string' && t.length <= 2000 ? t.trim().replace(/^webcal:/i, 'https:') : ''
+  if (!agenda && a) a = (/^[a-z]+:\/\//i.test(a) ? a : `http://${a}`).replace(/\/+$/, '').replace(/\/api$/, '')
+  return URL.canParse(a) && /^https?:$/.test(new URL(a).protocol) ? a : null
+}
+
+const tijd = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t)
+const namen = l => Array.isArray(l) && l.length <= 500 && l.every(x => typeof x === 'string' && x.length > 0 && x.length <= 200)
+
+/** Neemt alleen bekende velden over van de instelpagina. Geeft null als er iets niet klopt. */
+export function controleerKeuzes(k) {
+  const vink = v => v && namen(v.erbij) && namen(v.weg) ? { erbij: v.erbij, weg: v.weg } : null
+  if (!k || !namen(k.albums) || !(Number.isInteger(k.fotoSeconden) && k.fotoSeconden >= 5 && k.fotoSeconden <= 3600)) return null
+  if (!tijd(k.nachtVan) || !tijd(k.nachtTot) || !vink(k.huis) || typeof k.plaatsen !== 'object' || !k.plaatsen) return null
+  // `thuis`: wat iemand zelf op het scherm Thuis van deze plek zet. Leeg of weg: het scherm kiest.
+  const metThuis = v => { const goed = vink(v); return goed && v.thuis ? namen(v.thuis) ? { ...goed, thuis: v.thuis } : null : goed }
+  const plaatsen = Object.entries(k.plaatsen).map(([id, v]) => [id, metThuis(v)])
+  if (plaatsen.length > 500 || plaatsen.some(([id, v]) => !v || !/^[\w-]{1,64}$/.test(id) || id === '__proto__')) return null
+  const klok = k.klok ?? 'foto' // bestanden van vóór de klokkeuze
+  const thema = k.thema ?? 'donker', thuisUit = k.thuisUit ?? []
+  if (!KLOKKEN.includes(klok) || !THEMAS.includes(thema) || !Array.isArray(thuisUit) || !thuisUit.every(s => OP_THUIS.includes(s))) return null
+  if (k.thuisCamera !== undefined && !(typeof k.thuisCamera === 'string' && /^[\w-]{1,64}$/.test(k.thuisCamera))) return null
+  return { albums: k.albums, klok, thema, fotoSeconden: k.fotoSeconden, nachtVan: k.nachtVan, nachtTot: k.nachtTot, huis: vink(k.huis), thuisUit, thuisCamera: k.thuisCamera, plaatsen: Object.fromEntries(plaatsen) }
+}
+
+export function leesInstellingen(env) {
+  const lijst = tekst => (tekst ?? '').split(',').map(s => s.trim()).filter(Boolean)
+  const i = {
+    immichUrl: env.IMMICH_URL?.replace(/\/+$/, ''), immichSleutel: env.IMMICH_API_KEY,
+    homeyUrl: env.HOMEY_URL?.replace(/\/+$/, ''), homeySleutel: env.HOMEY_TOKEN,
+    ips: lijst(env.TOEGESTANE_IPS), beheerIps: lijst(env.BEHEER_IPS ?? '127.0.0.1,::1'), gegevens: env.GEGEVENS || 'gegevens', videoHardware: env.VIDEO_HARDWARE || 'geen', albums: lijst(env.ALBUMS || 'Fotopaneel'),
+    fotoSeconden: Number(env.FOTO_SECONDEN || 30), nachtVan: env.NACHT_VAN || '23:00', nachtTot: env.NACHT_TOT || '07:00',
+    poort: Number(env.POORT || 8090), agendas: lijst(env.AGENDAS).map(a => a.replace(/^webcal:/i, 'https:')),
+    ...PRODUCT,
+  }
+  const fout = Object.entries({
+    // Homey en Immich mogen ontbreken (koppelen kan ook op het scherm), maar niet half ingevuld zijn.
+    IMMICH_URL: i.immichUrl || !i.immichSleutel, IMMICH_API_KEY: i.immichSleutel || !i.immichUrl, HOMEY_URL: i.homeyUrl || !i.homeySleutel, HOMEY_TOKEN: i.homeySleutel || !i.homeyUrl,
+    TOEGESTANE_IPS: i.ips.length, FOTO_SECONDEN: i.fotoSeconden >= 5, NACHT_VAN: tijd(i.nachtVan), NACHT_TOT: tijd(i.nachtTot), POORT: i.poort > 0, VIDEO_HARDWARE: Object.hasOwn(HARDWARE, i.videoHardware), AGENDAS: i.agendas.every(a => /^https?:$/.test(URL.canParse(a) && new URL(a).protocol)),
+  }).filter(([, goed]) => !goed).map(([naam]) => naam)
+  if (fout.length) throw new Error(`Ontbrekende of verkeerde instelling: ${fout.join(', ')}`)
+  return i
+}
+
+/** Met het nummer van Homey erachter: een ander icoon in Homey is dan ook hier meteen anders. */
+const icoonAdres = d => d.icoon && `/icoon/${d.id}?${d.icoon.split('/').at(-1)}`
+
+export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
+  const uitEnv = { ...inst, agendas: inst.agendas ?? [] }, koppel = maakKoppel(inst.gegevens, nu)
+  /** Wat op het scherm gekoppeld is gaat vóór .env; agenda's komen erbij. */
+  function zetBronnen() {
+    const { homey: h, immich: i, agendas: a } = koppel.data
+    Object.assign(inst, {
+      homeyUrl: h?.adres ?? uitEnv.homeyUrl, homeySleutel: h?.sleutel ?? uitEnv.homeySleutel,
+      immichUrl: i?.adres ?? uitEnv.immichUrl, immichSleutel: i?.sleutel ?? uitEnv.immichSleutel,
+      agendas: [...uitEnv.agendas, ...a.map(x => x.adres)],
+    })
+  }
+  zetBronnen()
+  const bestand = `${inst.gegevens}/keuzes.json`
+  const standaard = { albums: inst.albums, klok: 'foto', thema: 'donker', fotoSeconden: inst.fotoSeconden, nachtVan: inst.nachtVan, nachtTot: inst.nachtTot, huis: { erbij: [], weg: [] }, thuisUit: [], plaatsen: {} }
+  let keuzes = standaard
+  try {
+    keuzes = controleerKeuzes(JSON.parse(readFileSync(bestand, 'utf8')))
+    if (!keuzes) throw new Error('onbekende inhoud')
+  } catch (e) {
+    // Een kapot bestand niet stil overschrijven bij de volgende keer opslaan.
+    if (e.code !== 'ENOENT') throw new Error(`${bestand} is niet te lezen: ${e.message}`)
+  }
+  async function bewaar(nieuw) {
+    await mkdir(dirname(bestand), { recursive: true })
+    await writeFile(bestand + '.nieuw', JSON.stringify(nieuw, null, 2))
+    await rename(bestand + '.nieuw', bestand)
+    if (String(nieuw.albums) !== String(keuzes.albums)) fotos.vergeet()
+    keuzes = nieuw
+  }
+
+  async function vraag(url, opties) {
+    const r = await haal(url, { ...opties, signal: AbortSignal.timeout(WACHTTIJD) })
+      .catch(e => { throw new Error(`${new URL(url).host} niet bereikt (${e.cause?.code ?? e.message})`) })
+    if (!r.ok) throw new Error(`${new URL(url).pathname} gaf ${r.status}`)
+    return r
+  }
+  const immich = (pad, inhoud) => vraag(inst.immichUrl + '/api' + pad, {
+    headers: { 'x-api-key': inst.immichSleutel, 'content-type': 'application/json' },
+    ...(inhoud && { method: 'POST', body: JSON.stringify(inhoud) }),
+  })
+
+  /** Onthoudt het laatste goede antwoord. Tegelijke vragen delen één poging. */
+  function onthoud(naam, ophalen) {
+    let laatste = null, volgende = 0, bezig = null
+    const vraagOp = async () => {
+      if (!bezig && nu() >= volgende) {
+        bezig = ophalen()
+          .then(waarde => { laatste = { waarde, tijd: nu() }; volgende = nu() + VERVERS })
+          .catch(e => { volgende = nu() + OPNIEUW; console.error(`${naam} ophalen mislukt:`, e.message) })
+          .finally(() => { bezig = null })
+      }
+      await bezig
+      return laatste
+    }
+    vraagOp.vergeet = () => { volgende = 0 }
+    vraagOp.nu = () => laatste?.waarde
+    return vraagOp
+  }
+
+  const maakFotos = () => onthoud('Foto\'s', async () => {
+    if (!inst.immichUrl) return new Map()
+    const alle = await (await immich('/albums')).json()
+    const ids = keuzes.albums.flatMap(naam => {
+      const gevonden = alle.filter(a => a.albumName === naam).map(a => a.id)
+      if (!gevonden.length) console.error(`Album "${naam}" niet gevonden in Immich`)
+      return gevonden
+    })
+    const lijst = new Map()
+    if (!ids.length) return lijst
+    let cursor
+    do {
+      const { assets } = await (await immich('/search/metadata', {
+        filter: { albumIds: { any: ids }, type: { eq: 'IMAGE' } }, withExif: true, size: 1000, ...(cursor && { cursor }),
+      })).json()
+      for (const a of assets.items) {
+        const { city, state, country } = a.exifInfo ?? {}
+        lijst.set(a.id, { id: a.id, breedte: a.width, hoogte: a.height, datum: a.localDateTime, plaats: city || state || country || '' })
+      }
+      cursor = assets.nextCursor
+    } while (cursor)
+    return lijst
+  })
+
+  const los = maakLosser({
+    map: `${inst.gegevens}/los`, ffmpeg: inst.ffmpeg,
+    haalFoto: async id => Buffer.from(await (await immich(`/assets/${id}/thumbnail?size=preview`)).arrayBuffer()),
+  })
+
+  const maakWeer = () => onthoud('Weer', async () => {
+    const w = await (await vraag(inst.homeyUrl + '/api/manager/weather/weather', { headers: { authorization: `Bearer ${inst.homeySleutel}` } })).json()
+    if (!Number.isFinite(w.temperatureCelsius)) throw new Error('geen temperatuur in het antwoord')
+    // De voorspelling zelf staat in de eenheid van de gebruiker, en noemt ook 's avonds vaak een dagicoon.
+    const l = (await locatie())?.waarde, graden = g => Math.round(/F/.test(w.temperatureUnits) ? (g - 32) / 1.8 : g), dag = t => new Date(t).toLocaleDateString('sv')
+    const beeld = (id, t) => { const b = weerbeeld(id), z = b === 'zon' && l && zontijden(l, t); return z && (t < z.op || t > z.onder) ? 'maan' : b }
+    const lijst = (x, ...velden) => (Array.isArray(x) ? x : []).filter(f => ['time', ...velden].every(v => Number.isFinite(f?.[v])))
+    return {
+      graden: Math.round(w.temperatureCelsius), tekst: w.state ?? '', beeld: weerbeeld(w.iconId),
+      uren: lijst(w.forecastHourly, 'temperature').map(f => ({ tijd: f.time * 1000, uur: new Date(f.time * 1000).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), graden: graden(f.temperature), beeld: beeld(f.iconId, f.time * 1000) })),
+      dagen: lijst([{ ...w, time: nu() / 1000 }, ...lijst(w.forecast).filter(f => dag(f.time * 1000) > dag(nu()))], 'temperatureMin', 'temperatureMax')
+        .map(f => ({ dag: dag(f.time * 1000), min: graden(f.temperatureMin), max: graden(f.temperatureMax), beeld: weerbeeld(f.iconId) })),
+    }
+  })
+  const maakLocatie = () => onthoud('Locatie', async () => {
+    const { value } = await (await vraag(inst.homeyUrl + '/api/manager/geolocation/option/location', { headers: { authorization: `Bearer ${inst.homeySleutel}` } })).json()
+    if (!Number.isFinite(value?.latitude) || !Number.isFinite(value?.longitude)) throw new Error('geen locatie in het antwoord')
+    return value
+  })
+  /** Alleen de tijden gaan naar het scherm; de locatie blijft hier. Null als het thema ze niet nodig heeft of Homey ze niet geeft. */
+  const zon = async () => { const l = inst.homeyUrl && await locatie(); return l && zontijden(l.waarde, nu()) }
+
+  // Een iCal-link is zelf een sleutel: hij mag nooit in een foutmelding of antwoord staan.
+  const maakAgendas = () => [...inst.agendas.map((adres, i) => onthoud(`Agenda ${i + 1}`, async () => {
+    const r = await haal(adres, { signal: AbortSignal.timeout(WACHTTIJD) }).catch(e => { throw new Error(`niet bereikt (${e.cause?.code ?? e.name})`) })
+    if (!r.ok) throw new Error(`gaf ${r.status}`)
+    return leesAgenda(await leesHooguit(r, MAX_ICAL))
+  })), ...koppel.data.accounts.flatMap(({ id, soort, agendas }) => agendas.filter(g => g.aan).map(g => onthoud(`Agenda van ${soort}`, () =>
+    accounts.afspraken(koppel.data.accounts.find(a => a.id === id), g))))]
+  const accounts = maakAccounts({
+    haal, nu, lees: r => leesHooguit(r, MAX_ICAL), inlogdienst: inst.inlogdienst, microsoft: inst.microsoft,
+    bewaar: (id, sleutel) => koppel.bewaar({ ...koppel.data, accounts: koppel.data.accounts.map(a => a.id === id ? { ...a, sleutel } : a) }),
+  })
+  // Na een andere koppeling opnieuw gemaakt: zo kan een antwoord dat nog onderweg is niet bij de nieuwe terechtkomen.
+  let fotos = maakFotos(), weer = maakWeer(), locatie = maakLocatie(), agendas = maakAgendas()
+
+  async function leesHooguit(r, max) {
+    let tekst = ''
+    const lezer = new TextDecoder()
+    for await (const deel of r.body) if ((tekst += lezer.decode(deel, { stream: true })).length > max) throw new Error('te groot')
+    return tekst
+  }
+
+  /** Probeert een koppeling en zet de naam van een agenda in `uit`. Geeft een melding als hij niet werkt; adres, sleutel en antwoord blijven hier. */
+  async function probeer(soort, adres, sleutel, uit) {
+    const wat = { homey: 'Homey', immich: 'Immich', agenda: 'De agenda' }[soort]
+    // Nooit een omleiding volgen met een sleutel erbij: die kan naar een ander adres gaan.
+    const haalOp = pad => haal(adres + pad, soort === 'agenda' ? { signal: AbortSignal.timeout(WACHTTIJD) } : {
+      redirect: 'error', signal: AbortSignal.timeout(WACHTTIJD), headers: soort === 'homey' ? { authorization: `Bearer ${sleutel}` } : { 'x-api-key': sleutel },
+    })
+    for (const pad of { homey: ['/api/manager/zones/zone', '/api/manager/devices/device'], immich: ['/api/albums'], agenda: [''] }[soort]) {
+      let r
+      try { r = await haalOp(pad) } catch { return `${wat} is niet bereikt. Controleer het adres.` }
+      if (r.status === 401 || r.status === 403) return soort === 'agenda' ? 'Deze link vraagt om inloggen. Gebruik de geheime iCal-link.' : `${wat} weigert deze sleutel. Controleer de sleutel en zijn rechten.`
+      try {
+        if (!r.ok) throw new Error()
+        const tekst = await leesHooguit(r, MAX_ICAL * 2)
+        const goed = soort === 'agenda' ? leesAgenda(tekst) : JSON.parse(tekst)
+        if (soort !== 'agenda' && (soort === 'immich') !== Array.isArray(goed)) throw new Error()
+        uit.naam = goed.naam
+      } catch { return soort === 'agenda' ? 'Achter deze link zit geen agenda.' : `Op dit adres antwoordt geen ${wat}.` }
+    }
+    return null
+  }
+
+  async function neemOver(soort, nieuw) {
+    koppel.bewaar(nieuw)
+    zetBronnen()
+    if (soort === 'immich') fotos = maakFotos()
+    if (soort === 'agenda') agendas = maakAgendas()
+    if (soort === 'homey') { weer = maakWeer(); locatie = maakLocatie(); await homey?.opnieuw(Boolean(inst.homeyUrl)) }
+  }
+
+  const magPin = beheer => beheer || !(koppel.data.pin || inst.homeyUrl || inst.immichUrl || inst.agendas.length || koppel.data.accounts.length)
+  const koppelStand = beheer => ({ pin: Boolean(koppel.data.pin), magPin: magPin(beheer), beheer, homey: Boolean(inst.homeyUrl), immich: Boolean(inst.immichUrl), agendas: agendas.length, ...koppel.stand })
+
+  /** Het scherm vraagt met de pincode een QR-code. */
+  function maakCode(req, { pin, nieuw }, beheer, { stop, json }) {
+    if (typeof pin !== 'string' || !/^\d{4,8}$/.test(pin)) return stop(400, 'Een pincode heeft 4 tot 8 cijfers')
+    if (nieuw || !koppel.data.pin) {
+      if (!magPin(beheer)) return stop(403, 'De eerste pincode kies je op een beheeradres (BEHEER_IPS)')
+      koppel.zetPin(pin)
+    } else {
+      const uitslag = koppel.pinKlopt(pin)
+      if (uitslag !== 'goed') return stop(uitslag === 'dicht' ? 429 : 403, uitslag === 'dicht' ? 'Te vaak fout. Probeer het over een kwartier opnieuw.' : 'Deze pincode klopt niet')
+    }
+    const adres = telefoonAdres(req.headers.host)
+    if (!adres) return stop(500, 'Deze server heeft geen adres in het thuisnetwerk')
+    const link = `http://${adres}/telefoon`
+    return json({ qr: qrTekening(`${link}#${koppel.nieuweCode().waarde}`), link, ...koppelStand(beheer) })
+  }
+
+  /** Opnieuw inloggen bij hetzelfde account vervangt het, met behoud van wat er aan en uit stond. */
+  async function zetAccount(nieuw) {
+    const oud = koppel.data.accounts.find(a => a.soort === nieuw.soort && a.naam === nieuw.naam)
+    if (!oud && koppel.data.accounts.length >= MAX_ACCOUNTS) throw new Melding(`Er passen hoogstens ${MAX_ACCOUNTS} accounts op`)
+    if (oud) { accounts.vergeet(oud.id); nieuw.agendas = nieuw.agendas.map(g => ({ ...g, aan: oud.agendas.find(o => o.id === g.id)?.aan ?? g.aan })) }
+    await neemOver('agenda', { ...koppel.data, accounts: [...koppel.data.accounts.filter(a => a !== oud), nieuw] })
+  }
+
+  /** Alles wat de telefoon kan: beginnen, toevoegen, weghalen en klaar. Een beheeradres mag dit zonder code: daar kun je ook een nieuwe pincode kiezen. Een bewaarde sleutel komt nooit terug. */
+  async function telefoon(req, pad, v, beheer, { stop, json }) {
+    const ip = req.socket.remoteAddress
+    const lijst = async extra => {
+      const { homey: h, immich: i, agendas: a } = koppel.data
+      return json({
+        ...extra, thema: keuzes.thema, zon: keuzes.thema === 'automatisch' ? await zon() : null,
+        homey: h ? 'hier' : inst.homeyUrl ? 'env' : null, immich: i ? 'hier' : inst.immichUrl ? 'env' : null,
+        google: Boolean(inst.inlogdienst), microsoft: Boolean(inst.microsoft),
+        accounts: koppel.data.accounts.map(({ id, soort, naam, agendas }) => ({ id, soort, naam, verlopen: accounts.verlopen.has(id), agendas: agendas.map(({ id, naam, aan }) => ({ id, naam, aan })) })),
+        agendas: [...uitEnv.agendas.map((_, n) => ({ naam: `Agenda ${n + 1}` })), ...a.map(({ id, naam }) => ({ id, naam }))],
+      })
+    }
+    if (pad === '/api/koppel/begin') {
+      const s = koppel.begin(v.code, ip)
+      return s ? lijst({ sleutel: s.sleutel }) : stop(403, 'Deze code is verlopen of al gebruikt. Maak op het scherm een nieuwe.')
+    }
+    const mag = () => beheer || koppel.magKoppelen(v.sessie, ip)
+    const verlopen = () => stop(401, 'De tijd is om. Maak op het scherm een nieuwe code.')
+    if (!mag()) return verlopen()
+    if (pad === '/api/koppel/lijst') return lijst()
+    if (pad === '/api/koppel/klaar') { koppel.klaar(); return json({ klaar: true }) }
+    if (pad === '/api/koppel/login') {
+      const { soort } = v
+      if (soort === 'google' && inst.inlogdienst) return json({ link: accounts.googleLink(req.headers.host) })
+      try {
+        let nieuw
+        if (soort === 'apple') {
+          const naam = typeof v.adres === 'string' ? v.adres.trim() : '', sleutel = typeof v.sleutel === 'string' ? v.sleutel.trim() : ''
+          if (!/^[^\s:@]+@[^\s:@]+$/.test(naam) || naam.length > 200) return stop(400, 'Vul het e-mailadres van je Apple-account in')
+          if (!APPWACHTWOORD.test(sleutel)) return stop(400, 'Dit is geen app-wachtwoord. Het ziet eruit als abcd-efgh-ijkl-mnop.')
+          nieuw = await accounts.apple(naam, sleutel)
+        } else if (soort === 'microsoft' && inst.microsoft) {
+          if (!v.klaar) return json(await accounts.microsoftBegin())
+          nieuw = await accounts.microsoftKlaar()
+          if (!nieuw) return json({ wacht: true })
+        } else return stop(400, 'Onbekende koppeling')
+        if (!mag()) return verlopen()
+        await zetAccount(nieuw)
+        return lijst()
+      } catch (e) {
+        if (!(e instanceof Melding)) console.error(`Inloggen bij ${soort} mislukt:`, e.message)
+        return stop(422, e instanceof Melding ? e.message : 'Dat is niet gelukt. Probeer het zo nog eens.')
+      }
+    }
+    if (pad === '/api/koppel/vink' || (pad === '/api/koppel/weg' && v.soort === 'account')) {
+      const a = koppel.data.accounts.find(a => a.id === v.id), rest = koppel.data.accounts.filter(x => x !== a)
+      if (!a) return stop(404, 'Dit account staat er niet meer')
+      if (pad.endsWith('weg')) accounts.vergeet(a.id)
+      await neemOver('agenda', { ...koppel.data, accounts: pad.endsWith('weg') ? rest : koppel.data.accounts.map(x => x === a ? { ...a, agendas: a.agendas.map(g => g.id === v.agenda ? { ...g, aan: v.aan === true } : g) } : x) })
+      return lijst()
+    }
+    if (!['homey', 'immich', 'agenda'].includes(v.soort)) return stop(400, 'Onbekende koppeling')
+    if (pad === '/api/koppel/weg') {
+      await neemOver(v.soort, v.soort === 'agenda' ? { ...koppel.data, agendas: koppel.data.agendas.filter(a => a.id !== v.id) } : { ...koppel.data, [v.soort]: null })
+      return lijst()
+    }
+    if (pad !== '/api/koppel/bewaar') return stop(404, 'Niet gevonden')
+    const agenda = v.soort === 'agenda', adres = bronAdres(v.adres, agenda), sleutel = typeof v.sleutel === 'string' ? v.sleutel.trim() : '', uit = {}
+    if (!adres) return stop(400, agenda ? 'Dit is geen link. Hij begint met https:// of webcal://' : 'Dit is geen adres, bijvoorbeeld 192.168.1.20')
+    if (!agenda && !/^[\x21-\x7e]{1,4000}$/.test(sleutel)) return stop(400, 'Plak de hele sleutel, zonder spaties')
+    const vol = () => agenda && (inst.agendas.includes(adres) ? 'Deze agenda staat er al' : koppel.data.agendas.length >= MAX_AGENDAS ? `Er passen hoogstens ${MAX_AGENDAS} agenda's op` : null)
+    const melding = vol() || await probeer(v.soort, adres, sleutel, uit) || vol()
+    if (melding) return stop(422, melding)
+    if (!mag()) return verlopen() // de proef kan langer duren dan de tijd die er nog was
+    await neemOver(v.soort, agenda ? { ...koppel.data, agendas: [...koppel.data.agendas, { id: randomUUID(), naam: uit.naam || `Agenda ${inst.agendas.length + 1}`, adres }] } : { ...koppel.data, [v.soort]: { adres, sleutel } })
+    return lijst()
+  }
+
+  const kaart = (d, plek, zones) => ({
+    id: d.id, soort: d.soort, naam: d.naam, zone: d.zone ?? undefined, waar: d.zone && d.zone !== plek ? zones.get(d.zone) ?? '' : '',
+    beschikbaar: d.beschikbaar, opties: d.opties, waarden: d.waarden, live: d.video ? d.video.type === 'webrtc' : undefined, op: d.op, hoes: d.hoes ? true : undefined, plaatje: d.plaatje ? true : undefined, scherm: d.scherm || undefined, icoon: icoonAdres(d),
+  })
+  // De tellers worden elke minuut gelezen, ook als niemand kijkt: Homey geeft geen verbruik per uur door.
+  const energie = maakEnergie(inst.gegevens, nu), meet = () => { if (homey?.bereikt) energie.meet(stroomNu(homey.huis).meters) }
+  const meting = setInterval(meet, 60_000).unref()
+  const plekNamen = () => new Map(homey.huis.plaatsen.map(p => [p.id, p.naam]))
+
+  const teZien = () => homey.huis.mensen.filter(m => !keuzes.huis.weg.includes(m.id))
+  /** Stuurt steeds het hele beeld van een plek: klein genoeg, en na een onderbreking klopt alles vanzelf weer. */
+  function volg(plek, metMensen, res) {
+    let wacht = null, vorige = ''
+    const stuur = () => {
+      wacht = null
+      const zones = plekNamen()
+      const tekst = JSON.stringify({
+        gekoppeld: Boolean(inst.homeyUrl), bereikt: homey.bereikt, fouten: homey.fouten, leeg: homey.huis.leeg, bel,
+        // Wie er thuis is gaat alleen naar een scherm dat het toont.
+        kanMensen: teZien().length > 0, mensen: metMensen ? teZien().map(({ foto, ...m }) => ({ ...m, foto: Boolean(foto) })) : undefined, thuis: (Object.hasOwn(keuzes.plaatsen, plek ?? '') && keuzes.plaatsen[plek].thuis) || [], thuisUit: keuzes.thuisUit, thuisCamera: keuzes.thuisCamera, plek: homey.huis.plaatsen.find(p => p.id === plek) ?? null,
+        plaatsen: homey.huis.plaatsen, // Een meter die even weg is houdt zijn scherm zolang er een grafiek is.
+        dingen: opPlek(homey.huis, plek, keuzes).filter(d => d.soort !== 'stroom' || d.beschikbaar || energie.heeft()).map(d => d.soort === 'stroom' ? { id: d.id, soort: d.soort, naam: d.naam, waar: '', beschikbaar: d.beschikbaar, waarden: {}, opties: {} } : kaart(d, plek, zones)),
+      })
+      if (tekst !== vorige) res.write(`data: {"nu":${Date.now()},${(vorige = tekst).slice(1)}\n\n`) // `nu`: de klok van een lijstje loopt vaak niet gelijk
+    }
+    const straks = () => { wacht ??= setTimeout(stuur, 50) }
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
+    stuur()
+    volgers.add(straks)
+    const weg = homey.luister(straks), hartslag = setInterval(() => res.write('event: hart\ndata:\n\n'), 20_000)
+    res.on('close', () => { weg(); volgers.delete(straks); clearInterval(hartslag); clearTimeout(wacht) })
+  }
+  const volgers = new Set()
+
+  let bel = null, belKlaar = null
+  /** Een flow in Homey zegt dat er wordt aangebeld. Kan alleen een aangevinkte camera op de schermen tonen, verder niets. */
+  function aanbellen(req, sleutel, camera, stop) {
+    const ip = req.socket.remoteAddress ?? '', thuis = inst.homeyUrl && new URL(inst.homeyUrl).hostname
+    // Heeft Homey een naam in plaats van een IP-adres, dan is de sleutel samen met het eigen netwerk de grens.
+    if (!thuis || !(isIP(thuis) ? ipToegestaan(ip, [thuis]) : thuisadres(ip))) { console.error('Aanbellen geweigerd: komt niet van het adres van Homey'); return stop(403, 'Geen toegang') }
+    if (!koppel.data.bel || sleutel !== koppel.data.bel) { console.error('Aanbellen geweigerd: verkeerde sleutel'); return stop(403, 'Geen toegang') }
+    if (req.method !== 'POST') return stop(405, 'Kies POST')
+    if (!opPlek(homey.huis, null, keuzes).some(d => d.id === camera && d.video)) return stop(404, 'Deze camera staat niet aan')
+    const zet = b => { bel = b; for (const straks of volgers) straks() }
+    clearTimeout(belKlaar)
+    belKlaar = setTimeout(zet, BELTIJD, null).unref()
+    zet({ id: camera, nr: (bel?.nr ?? nu()) + 1 })
+    return stop(200, 'Er wordt aangebeld')
+  }
+
+  async function leesJson(req) {
+    let tekst = ''
+    for await (const deel of req.setEncoding('utf8')) if ((tekst += deel).length > 200_000) return null
+    try { return JSON.parse(tekst) } catch { return null }
+  }
+
+  async function verander(req, pad, beheer, { stop, json }) {
+    // Een andere website in de browser van een toegestaan apparaat mag hier niets kunnen.
+    if (req.headers.origin !== `http://${req.headers.host}` || req.headers['content-type'] !== 'application/json') return stop(403, 'Geen toegang')
+    const vraag = await leesJson(req)
+    if (!vraag || typeof vraag !== 'object') return stop(400, 'Onleesbaar verzoek')
+    if (pad === '/api/instellingen') {
+      if (!beheer) return stop(403, 'Geen toegang')
+      const nieuw = controleerKeuzes(vraag)
+      if (!nieuw) return stop(400, 'Ongeldige instelling')
+      await bewaar(nieuw)
+      for (const straks of volgers) straks()
+      return json({ klaar: true })
+    }
+    if (pad === '/api/koppelen') return maakCode(req, vraag, beheer, { stop, json })
+    if (pad.startsWith('/api/koppel/')) return telefoon(req, pad, vraag, beheer, { stop, json })
+    if (pad === '/api/bel') {
+      if (!beheer) return stop(403, 'Geen toegang')
+      const adres = telefoonAdres(req.headers.host)
+      return adres ? json({ link: `http://${adres}/aanbellen/${koppel.belSleutel()}/` }) : stop(500, 'Deze server heeft geen adres in het thuisnetwerk')
+    }
+    if (!homey?.bereikt) return stop(503, 'Homey is niet bereikbaar')
+    const dingen = opPlek(homey.huis, vraag.plek, keuzes)
+    try {
+      if (pad === '/api/opdracht') {
+        const ding = toegestaan(dingen, vraag)
+        if (!ding) return stop(403, 'Dit kan niet op deze plek')
+        await homey.doe(ding, vraag.stand, vraag.waarde)
+        return json({ klaar: true })
+      }
+      if (pad === '/api/video') {
+        const ding = dingen.find(d => d.id === vraag.id && d.video?.type === 'webrtc')
+        if (!ding || typeof vraag.offer !== 'string') return stop(403, 'Deze camera staat niet aan')
+        return json({ antwoord: await homey.videoAntwoord(ding, vraag.offer) })
+      }
+    } catch (e) {
+      console.error('Opdracht aan Homey mislukt:', e.message)
+      return stop(502, 'Homey kon dit niet uitvoeren')
+    }
+    return stop(404, 'Niet gevonden')
+  }
+
+  async function antwoord(req, res) {
+    const stop = (code, tekst) => { res.writeHead(code, { 'content-type': 'text/plain; charset=utf-8' }).end(tekst) }
+    const json = inhoud => { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(inhoud)) }
+
+    const stuurPlaatje = async (adres, bewaren) => {
+      if (!/^\/api\/image\/[\w-]+$/.test(adres || '')) return stop(404, 'Geen plaatje')
+      const r = await vraag(inst.homeyUrl + adres, { headers: { authorization: `Bearer ${inst.homeySleutel}` } }).catch(() => null)
+      if (!r?.headers.get('content-type')?.startsWith('image/')) return stop(404, 'Geen plaatje')
+      res.writeHead(200, { 'content-type': r.headers.get('content-type'), 'cache-control': bewaren })
+      return pipeline(Readable.fromWeb(r.body), res)
+    }
+
+    /** Het icoon dat een apparaat in Homey heeft. Tekeningen met veel details zijn op het scherm een zware vlek: dan het gewone icoon. */
+    const stuurIcoon = async adres => {
+      if (!/^\/api\/icon\/[\w-]+$/.test(adres || '')) return stop(404, 'Geen icoon')
+      const r = await vraag(inst.homeyUrl + adres, { headers: { authorization: `Bearer ${inst.homeySleutel}` } }).catch(() => null)
+      const svg = r?.headers.get('content-type')?.startsWith('image/svg+xml') ? Buffer.from(await r.arrayBuffer().catch(() => [])) : null
+      if (!svg?.length || svg.length > 100_000) return stop(404, 'Geen icoon')
+      // Een SVG kan code bevatten; los geopend mag die niets.
+      res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'private, max-age=86400', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" }).end(svg)
+    }
+
+    /** Profielfoto's staan bij Athom, de maker van Homey. Alleen daar halen we ze op, en zonder sleutel. */
+    const stuurGezicht = async adres => {
+      const u = URL.canParse(adres) ? new URL(adres) : null
+      if (u?.protocol !== 'https:' || !/(^|\.)athom\.com$/.test(u.hostname)) return stop(404, 'Geen foto')
+      const r = await vraag(adres).catch(() => null), soort = r?.headers.get('content-type') ?? ''
+      if (!/^image\/(png|jpeg|webp)$/.test(soort)) return stop(404, 'Geen foto')
+      res.writeHead(200, { 'content-type': soort, 'cache-control': 'private, max-age=3600' })
+      return pipeline(Readable.fromWeb(r.body), res)
+    }
+
+    // Alleen het echte adres van de verbinding telt; X-Forwarded-For kan iedereen invullen.
+    const beheer = ipToegestaan(req.socket.remoteAddress, inst.beheerIps ?? [])
+    const pad = req.url.split('?')[0]
+    // Een telefoon staat niet op de lijst. Alleen zolang er een koppelcode loopt, en alleen voor het koppelen, mag hij erbij.
+    const alsTelefoon = () => koppel.stand.code && thuisadres(req.socket.remoteAddress) && (req.method === 'GET' ? VOOR_TELEFOON.includes(pad) : req.method === 'POST' && pad.startsWith('/api/koppel/'))
+    const [, belSleutel, belCamera] = pad.match(/^\/aanbellen\/([\w-]+)\/([\w-]+)$/) ?? []
+    if (belCamera && homey) return aanbellen(req, belSleutel, belCamera, stop)
+    if (!beheer && !ipToegestaan(req.socket.remoteAddress, inst.ips) && !alsTelefoon()) return stop(403, 'Geen toegang')
+    // Alleen via een IP-adres: zo kan een website niet onder een eigen naam bij deze server komen (DNS-rebinding).
+    const naam = (req.headers.host ?? '').replace(/:\d+$/, '').replace(/^\[(.*)\]$/, '$1')
+    if (naam !== 'localhost' && !isIP(naam)) return stop(403, 'Open deze pagina met het IP-adres van de server')
+    res.setHeader('x-content-type-options', 'nosniff')
+    res.setHeader('content-security-policy', "default-src 'self'")
+    res.setHeader('x-frame-options', 'SAMEORIGIN')
+    if (req.method === 'POST') return verander(req, pad, beheer, { stop, json })
+    if (req.method !== 'GET') return stop(405, 'Kan niet')
+    if (/^\/(api\/)?instellingen$/.test(pad) && !beheer) return stop(403, 'De instellingen openen alleen op een beheeradres (BEHEER_IPS)')
+
+    if (pad === '/inloggen/google' && inst.inlogdienst) {
+      const q = new URL(req.url, 'http://x').searchParams
+      let mis = ''
+      // Alleen wie hier net op Google tikte heeft de juiste state.
+      try { await zetAccount(await accounts.googleKlaar(q.get('state'), q.get('code'))) } catch (e) { console.error('Inloggen bij google mislukt:', e.message); mis = '?mis' }
+      return res.writeHead(303, { location: `/telefoon${mis}`, 'referrer-policy': 'no-referrer' }).end()
+    }
+    if (Object.hasOwn(BESTANDEN, pad)) {
+      const naam = BESTANDEN[pad]
+      const inhoud = await readFile(new URL(`public/${naam}`, import.meta.url))
+      return res.writeHead(200, { 'content-type': SOORT[naam.split('.').pop()], 'cache-control': 'no-cache' }).end(inhoud)
+    }
+    if (pad === '/api/status') {
+      const w = inst.homeyUrl ? await weer() : null
+      for (const a of agendas) a() // alvast bijwerken, zodat het agendascherm meteen opent
+      return json({ versie: VERSIE, leeg: !inst.homeyUrl && !inst.immichUrl && !agendas.length, agenda: agendas.length > 0, straks: eerstvolgende(agendas.map(a => a.nu()), nu()), klok: keuzes.klok, thema: keuzes.thema, zon: keuzes.thema === 'automatisch' ? await zon() : null, fotoSeconden: keuzes.fotoSeconden, nachtVan: keuzes.nachtVan, nachtTot: keuzes.nachtTot, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone, weer: w && nu() - w.tijd < WEER_GELDIG ? w.waarde : null })
+    }
+    if (pad === '/api/agenda') {
+      const maand = new URL(req.url, 'http://x').searchParams.get('maand') ?? undefined
+      if (!agendas.length || (maand && !/^20\d\d-(0[1-9]|1[0-2])$/.test(maand))) return stop(404, 'Niet gevonden')
+      return json({ ...maandAgenda((await Promise.all(agendas.map(a => a()))).map(a => a?.waarde), maand, nu()), inloggen: accounts.verlopen.size > 0 })
+    }
+    if (pad === '/api/energie') {
+      if (!homey) return stop(404, 'Niet gevonden')
+      meet()
+      const { meters, ...stand } = stroomNu(homey.huis)
+      return json({ ...energie.overzicht(), ...stand, ...(!homey.bereikt && { w: null, zonW: null }), uur: new Date(nu()).getHours() })
+    }
+    if (pad === '/api/koppelen') return json(koppelStand(beheer))
+    if (pad === '/api/huis') { const q = new URL(req.url, 'http://x').searchParams; return homey ? volg(q.get('plek'), q.has('mensen'), res) : stop(503, 'Homey is niet ingesteld') }
+    if (pad === '/api/instellingen') {
+      if (inst.homeyUrl) await homey?.werkBij() // een net gemaakte flow moet meteen in de lijst staan
+      const albums = inst.immichUrl ? await immich('/albums').then(r => r.json()).then(l => l.map(a => ({ naam: a.albumName, aantal: a.assetCount })).sort((a, b) => a.naam.localeCompare(b.naam)), () => null) : []
+      const zones = homey && plekNamen()
+      return json({
+        zon: await zon(),
+        keuzes, immich: Boolean(inst.immichUrl), albums, mensen: (homey?.huis.mensen ?? []).map(({ id, naam }) => ({ id, naam })), bereikt: Boolean(homey?.bereikt), fouten: homey?.fouten ?? [], plaatsen: homey?.huis.plaatsen ?? [],
+        vanzelf: Object.fromEntries((homey?.huis.plaatsen ?? []).map(p => [p.id, [...vanzelfOp(homey.huis, p.id)]])),
+        dingen: [...(homey?.huis.dingen.values() ?? [])].map(d => ({ id: d.id, soort: d.soort, naam: d.naam, waar: zones.get(d.zone) ?? '', huis: Boolean(SOORTEN[d.soort].huis), vast: Boolean(SOORTEN[d.soort].vast), vanzelf: d.vanzelf, beschikbaar: d.beschikbaar, icoon: icoonAdres(d) })),
+      })
+    }
+    const [, speaker] = pad.match(/^\/hoes\/([\w-]+)$/) ?? []
+    if (speaker) {
+      return stuurPlaatje(homey?.huis.dingen.get(speaker)?.hoes, 'private, max-age=3600')
+    }
+    const [, wie] = pad.match(/^\/wie\/([\w-]+)$/) ?? []
+    if (wie) return stuurGezicht(homey && teZien().find(m => m.id === wie)?.foto)
+    const [, getekend] = pad.match(/^\/icoon\/([\w-]+)$/) ?? []
+    if (getekend) return stuurIcoon(homey?.huis.dingen.get(getekend)?.icoon)
+    const [, bekeken] = pad.match(/^\/camera\/([\w-]+)\/plaatje$/) ?? []
+    if (bekeken) return stuurPlaatje(homey?.bereikt && opPlek(homey.huis, null, keuzes).find(d => d.id === bekeken)?.plaatje, 'no-store')
+    const [, camera] = pad.match(/^\/camera\/([\w-]+)$/) ?? []
+    if (camera) {
+      const ding = homey?.bereikt && opPlek(homey.huis, null, keuzes).find(d => d.id === camera && d.video && d.video.type !== 'webrtc')
+      if (!ding) return stop(404, 'Deze camera staat niet aan')
+      try {
+        await stuurVideo(ding.id, await homey.videoAdres(ding), res, { programma: inst.ffmpeg, hardware: inst.videoHardware, stilte: inst.stilte })
+      } catch (e) {
+        console.error('Camera mislukt:', e.message)
+        stop(502, 'Geen beeld van deze camera')
+      }
+      return
+    }
+    const [, id, soort] = pad.match(/^\/foto\/([\w-]+)\/?(klein|los)?$/) ?? []
+    if (pad !== '/api/fotos' && !id) return stop(404, 'Niet gevonden')
+    const lijst = await fotos()
+    if (!lijst) return stop(503, 'Immich is nog niet bereikt')
+    if (!id) return json([...lijst.waarde.values()])
+    if (!lijst.waarde.has(id)) return stop(404, 'Niet gevonden')
+    if (soort === 'los') {
+      const png = await los(lijst.waarde.get(id)).catch(e => { console.error('Losmaken mislukt:', e.message); return null })
+      if (!png?.length) return res.writeHead(204, { 'cache-control': png ? 'private, max-age=86400' : 'no-store' }).end()
+      return res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'private, max-age=86400' }).end(png)
+    }
+    let r
+    try {
+      r = await immich(`/assets/${id}/thumbnail?size=${soort === 'klein' ? 'thumbnail' : 'preview'}`)
+    } catch (e) {
+      console.error('Foto ophalen mislukt:', e.message)
+      return stop(502, 'Foto niet beschikbaar')
+    }
+    res.writeHead(200, { 'content-type': r.headers.get('content-type'), 'cache-control': 'private, max-age=86400' })
+    await pipeline(Readable.fromWeb(r.body), res)
+  }
+
+  const server = createServer((req, res) => antwoord(req, res).catch(e => {
+    console.error('Verzoek mislukt:', e.message)
+    if (res.headersSent) res.destroy()
+    else res.writeHead(500).end()
+  }))
+  return server.on('close', () => clearInterval(meting))
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  let inst
+  try { inst = leesInstellingen(process.env) } catch (e) { console.error(e.message); process.exit(1) }
+  const { default: { HomeyAPI } } = await import('homey-api')
+  const homey = maakHomey(() => HomeyAPI.createLocalAPI({ address: inst.homeyUrl, token: inst.homeySleutel }))
+  let server
+  try { server = maakServer(inst, fetch, Date.now, homey) } catch (e) { console.error(e.message); process.exit(1) }
+  if (inst.homeyUrl) homey.werkBij()
+  server.listen(inst.poort, () => console.log(`Fotopaneel draait op poort ${inst.poort}`))
+}
