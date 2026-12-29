@@ -1,0 +1,10 @@
+# Alleen wat de server nodig heeft. Zo komen .env en gegevens/ nooit in het beeld.
+*
+!package.json
+!package-lock.json
+!product.json
+!LICENSE
+!*.js
+!public
+!model
+naspelen.js

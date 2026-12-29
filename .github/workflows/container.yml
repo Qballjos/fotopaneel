@@ -1,0 +1,46 @@
+name: container
+on:
+  push:
+    branches: [main]
+    paths: &paden
+      - '*.js'
+      - 'package*.json'
+      - product.json
+      - 'public/**'
+      - 'model/**'
+      - Dockerfile
+      - .dockerignore
+      - test/container.sh
+      - .github/workflows/container.yml
+  pull_request:
+    paths: *paden
+permissions:
+  contents: read
+concurrency:
+  group: container-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+  container:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      BEELD: ghcr.io/qballjos/fotopaneel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --pull -t "$BEELD:latest" -t "$BEELD:${GITHUB_SHA::7}" .
+      - run: bash test/container.sh "$BEELD:latest"
+      - name: publiceren
+        if: github.event_name == 'push'
+        env:
+          SLEUTEL: ${{ github.token }}
+        run: |
+          echo "$SLEUTEL" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push --all-tags "$BEELD"
