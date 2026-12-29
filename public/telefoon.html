@@ -45,6 +45,14 @@
       </form>
       </details>
     </section>
+    <section id="fotos">
+      <h2>Foto's <small></small></h2>
+      <p>Kies foto's van dit apparaat. Ze komen op je scherm, ook zonder Immich.</p>
+      <input id="kiesfotos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      <button type="button">Foto's kiezen</button>
+      <p class="uitslag" role="status"></p>
+      <ul id="eigen"></ul>
+    </section>
     <form data-soort="homey">
       <h2>Homey <small></small></h2>
       <label>Adres <input name="adres" type="text" inputmode="url" placeholder="192.168.1.20" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>

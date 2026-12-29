@@ -1,8 +1,10 @@
 # Fotopaneel
 
-Een fotolijst voor in huis: foto's uit Immich, met grote glazen cijfers achter wie er op de foto staat, de datum en het weer uit Homey. 's Nachts een zwart scherm met een donkerrode klok. Na een tik verschijnt een menu voor lampen, zonwering, klimaat, camera's, muziek, stopcontacten, moods, flows en een timer. Immich mag ontbreken: dan staat de klok op een kleurverloop of heeft hij wijzers. Gemaakt voor elke Homey Pro; getest met één Homey Pro en Immich 3.4.3. De schermen zijn in het Nederlands.
+Een fotolijst voor in huis: foto's uit Immich of van je eigen telefoon of computer, met grote glazen cijfers achter wie er op de foto staat, de datum en het weer uit Homey. 's Nachts een zwart scherm met een donkerrode klok. Na een tik verschijnt een menu voor lampen, zonwering, klimaat, camera's, muziek, stopcontacten, moods, flows en een timer. Immich mag ontbreken: dan staat de klok op een kleurverloop of heeft hij wijzers. Gemaakt voor elke Homey Pro; getest met één Homey Pro en Immich 3.4.3. De schermen zijn in het Nederlands.
 
-**[Bekijk de site](https://qballjos.github.io/fotopaneel/)**
+[![Container](https://github.com/Qballjos/fotopaneel/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/Qballjos/fotopaneel/actions/workflows/container.yml) [![Testen](https://github.com/Qballjos/fotopaneel/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Qballjos/fotopaneel/actions/workflows/test.yml)
+
+**[Bekijk de site](https://qballjos.github.io/fotopaneel/)** · **[Bekijk de container](https://github.com/Qballjos/fotopaneel/pkgs/container/fotopaneel)**
 
 ![Het paneel in rust: de tijd in glazen cijfers achter een hond](docs/beeld/rust.webp)
 
@@ -16,7 +18,7 @@ De beelden tonen een verzonnen huis.
 
 ## Installeren met Docker
 
-De container bevat alles wat de server nodig heeft. Op het scherm zelf installeer je niets van het paneel: dat opent alleen de pagina van de server. GitHub bouwt en test het beeld bij elke wijziging en zet het klaar als `ghcr.io/qballjos/fotopaneel:latest`, voor computers met een Intel- of AMD-processor (`amd64`).
+De container bevat alles wat de server nodig heeft. Op het scherm zelf installeer je niets van het paneel: dat opent alleen de pagina van de server. GitHub Actions bouwt en test het beeld bij elke wijziging aan de code en zet het [openbaar klaar](https://github.com/Qballjos/fotopaneel/pkgs/container/fotopaneel) als `ghcr.io/qballjos/fotopaneel:latest`, voor computers met een Intel- of AMD-processor (`amd64`).
 
 ### Unraid
 
@@ -53,7 +55,7 @@ docker run -d --name fotopaneel --restart unless-stopped \
 - Zie je "Geen toegang", controleer dan het adres van het apparaat. Zet nooit een adres van Docker zelf op de lijst (zoals `172.17.0.1`): dan kan soms iedereen in huis erbij.
 - Docker Desktop op Mac en Windows verbergt van welk apparaat een verzoek komt. De IP-lijst werkt daar niet: gebruik een Linux-computer, of start zonder Docker.
 - Open het paneel met het IP-adres van de server, niet met `localhost`. Anders klopt de QR-code voor je telefoon niet.
-- Je keuzes en koppelingen staan in `/gegevens` en blijven bij een update bewaard. Maak daar een back-up van en deel de map niet: er staan sleutels in. Gebruik je een eigen map, maak die dan eigendom van gebruiker `99` en groep `100`.
+- Je keuzes, koppelingen en eigen foto's staan in `/gegevens` en blijven bij een update bewaard. Maak daar een back-up van en deel de map niet: er staan sleutels in. Gebruik je een eigen map, maak die dan eigendom van gebruiker `99` en groep `100`.
 - De andere instellingen hieronder kun je ook als variabele aan de container meegeven.
 
 ## Starten zonder Docker
@@ -95,7 +97,7 @@ Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt. Zet het adres
 | `HOMEY_TOKEN` | Leesrecht op zones, apparaten, moods, flows en locatie (weer en zonsondergang); leesrecht op gebruikers als je huisgenoten wilt tonen; recht om apparaten te bedienen en om moods en flows te starten. Ontbreekt een recht voor moods of flows, dan werkt de rest gewoon | geen |
 | `TOEGESTANE_IPS` | Alleen deze adressen krijgen antwoord, met komma's ertussen | verplicht |
 | `BEHEER_IPS` | Alleen deze adressen kunnen de instelpagina openen. In een container altijd invullen | `127.0.0.1,::1` |
-| `GEGEVENS` | Map voor wat je op de instelpagina kiest, voor koppelingen (`sleutels.json`) en voor de uitsneden van foto's | `gegevens`, in de container `/gegevens` |
+| `GEGEVENS` | Map voor wat je op de instelpagina kiest, voor koppelingen (`sleutels.json`), voor foto's die je zelf toevoegt (`fotos`) en voor de uitsneden van foto's | `gegevens`, in de container `/gegevens` |
 | `AGENDAS` | iCal-links van agenda's, met komma's ertussen. Een geheime link werkt als een sleutel: hij blijft op de server | geen |
 | `VIDEO_HARDWARE` | Camerabeeld omzetten met `geen` (processor), `vaapi` (Intel/AMD), `nvidia` of `apple`. Lukt het niet, dan neemt de processor het over | `geen` |
 | `TZ` | Tijdzone van klok en nachtstand, bijvoorbeeld `Europe/Amsterdam` | die van de server |
@@ -115,6 +117,15 @@ Op een adres uit `BEHEER_IPS` hoeft geen pincode: tik bij Koppelen op wat je wil
 - Homey en Immich van hier gaan vóór `.env`; agenda's komen erbij. Ontkoppel je, dan geldt `.env` weer.
 - De eerste pincode kies je op een adres uit `BEHEER_IPS`. Alleen op een leeg paneel mag het op elk toegestaan scherm. Vergeten: kies op een beheeradres een nieuwe.
 - Opent het scherm het paneel op `localhost`, dan zoekt de server zelf zijn adres. In een container kan dat niet: open het paneel daar met het IP-adres van de server.
+
+## Eigen foto's
+
+Zonder Immich, of ernaast: voeg foto's toe vanaf je telefoon of computer.
+
+1. Op een adres uit `BEHEER_IPS`: kies Instellingen, Foto's toevoegen. Met een telefoon: kies Koppelen op het scherm, typ de pincode en scan de QR-code.
+2. Tik bij Foto's op Foto's kiezen. Je kunt er meer tegelijk kiezen: JPEG, PNG of WebP. Er passen er hoogstens 500 op.
+
+Ze staan binnen ongeveer een minuut op het scherm, bij de klokken met foto's. Weghalen doe je op dezelfde pagina. Je telefoon of computer verkleint ze eerst tot hoogstens 1920 beeldpunten breed of hoog; datum en plaats gaan niet mee en staan dus ook niet op het scherm. Aan Immich verandert niets.
 
 ## Agenda's
 
@@ -146,7 +157,7 @@ De link bevat een sleutel. Wordt het adres van de server anders, maak dan de lin
 
 ## Hoe het zich gedraagt
 
-- Nieuwe en verwijderde foto's in het album komen binnen ongeveer 20 minuten door.
+- Nieuwe en verwijderde foto's in een album van Immich komen binnen ongeveer 20 minuten door.
 - Liggende foto's vullen het scherm. Met cijfers op je foto's toont een liggend scherm alleen liggende foto's; zijn die er niet, dan staat de klok op een kleurverloop. Met de tijd in de hoek staan staande foto's er twee aan twee naast elkaar. Vierkante en heel brede foto's staan er in hun geheel op, met een vervaagde achtergrond. Filmpjes worden overgeslagen.
 - De server zoekt per foto één keer wie of wat erop staat, met een klein model dat op de server zelf draait. Dat duurt een paar seconden en gebeurt één foto tegelijk. Loopt het onderwerp niet door tot onder de cijfers, of maakt het een cijfer onleesbaar, dan staan de cijfers over de foto heen.
 - Een andere klok komt binnen ongeveer een minuut op het scherm.
@@ -181,10 +192,10 @@ De link bevat een sleutel. Wordt het adres van de server anders, maak dan de lin
 
 - Alleen voor het thuisnetwerk. Zet de server niet open naar internet en niet achter een tunnel of proxy: de IP-lijst ziet dan alleen het adres van de proxy.
 - De sleutels blijven op de server. Zet `.env` en de map `gegevens` nooit in git.
-- Een telefoon die niet op de lijst staat, komt er alleen in met een lopende koppelcode, alleen vanuit het eigen netwerk en alleen bij de koppelpagina. Een code werkt één keer en 5 minuten; de telefoon heeft daarna 15 minuten. Na 5 foute pincodes is koppelen een kwartier dicht.
+- Een telefoon die niet op de lijst staat, komt er alleen in met een lopende koppelcode, alleen vanuit het eigen netwerk en alleen bij de koppelpagina, waar ook je eigen foto's staan. Een code werkt één keer en 5 minuten; de telefoon heeft daarna 15 minuten. Na 5 foute pincodes is koppelen een kwartier dicht.
 - De deurbellink werkt alleen met de juiste sleutel en alleen vanaf het adres van Homey. Staat Homey als naam in de instellingen, dan mag elk adres in het eigen netwerk met die sleutel. De link kan alleen een aangevinkte camera tonen, niets schakelen.
 - Koppelen gaat over `http`, zonder versleuteling. Wie je netwerk kan afluisteren, kan een sleutel dan lezen.
-- De server geeft alleen foto's uit de ingestelde albums door en wijzigt niets in Immich.
+- De server geeft alleen foto's uit de ingestelde albums en je eigen toegevoegde foto's door, en wijzigt niets in Immich.
 - Het paneel bedient alleen wat op de gekozen plek staat, met een geldige waarde. Sloten, garagedeuren en alarmen bestaan niet voor het paneel. Wie een toegestaan scherm kan aanraken, kan wel elke plek kiezen.
 - Maak `BEHEER_IPS` niet gelijk aan het adres van een scherm: dan kan iedereen in huis de instellingen wijzigen. De knop Instellingen op een ander scherm legt alleen uit waar het wel kan.
 

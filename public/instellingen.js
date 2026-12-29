@@ -109,26 +109,29 @@ function thuisCameras() {
 }
 
 function toon() {
+  const metFotoklok = alles.immich || alles.eigenFotos > 0
+  $('eigen').textContent = alles.eigenFotos ? `Eigen foto's (${alles.eigenFotos}) ›` : 'Foto\'s toevoegen ›'
+  if (location.search === '?scherm') $('eigen').href = '/koppelen' // kiezen doe je op je telefoon, na de QR-code
   const bekend = new Map((alles.albums ?? []).map(a => [a.naam, a.aantal]))
   $('albums').replaceChildren(...[...new Set([...bekend.keys(), ...keuzes.albums])].map(a => vink(a, bekend.has(a) ? `${bekend.get(a) ?? 0} foto's en video's` : alles.albums ? 'Niet gevonden in Immich' : '', keuzes.albums.includes(a), ja => {
     keuzes.albums = keuzes.albums.filter(x => x !== a).concat(ja ? a : [])
   })))
-  $('fotouitleg').textContent = !alles.immich ? 'Immich is niet ingesteld. Het scherm toont dan de klok. Kies Koppelen om je foto\'s toe te voegen.'
-    : bekend.size ? 'Kies welke albums op het scherm komen. Zonder keuze toont het scherm alleen de klok.' : 'Er zijn nog geen albums. Maak er een in Immich.'
+  $('fotouitleg').textContent = !alles.immich ? alles.eigenFotos ? 'Het scherm toont de foto\'s die je zelf hebt toegevoegd.' : 'Er zijn nog geen foto\'s, dus het scherm toont alleen de klok. Voeg ze hieronder zelf toe, of koppel Immich.'
+    : bekend.size ? 'Kies welke albums op het scherm komen. Je eigen foto\'s staan er altijd bij.' : 'Er zijn nog geen albums. Maak er een in Immich.'
   const gekozenKlok = () => document.querySelector('[name=klok]:checked')?.value
   const staand = location.search === '?scherm' && matchMedia('(orientation: portrait)').matches, cijfers = cijferklok('10:09', 'glas', staand)
-  const klokken = [...(alles.immich ? [['foto', 'Cijfers op je foto\'s', cijfers], ['hoek', 'Tijd in de hoek', hoekvoorbeeld(staand)]] : []), ['kleur', 'Cijfers op kleur', cijfers], ['wijzers', 'Wijzers', wijzervoorbeeld(10, 9, 36, staand)]]
+  const klokken = [...(metFotoklok ? [['foto', 'Cijfers op je foto\'s', cijfers], ['hoek', 'Tijd in de hoek', hoekvoorbeeld(staand)]] : []), ['kleur', 'Cijfers op kleur', cijfers], ['wijzers', 'Wijzers', wijzervoorbeeld(10, 9, 36, staand)]]
   $('klok').append(...klokken.map(([id, naam, tekening]) => {
     const l = document.createElement('label'), v = document.createElement('input'), beeld = document.createElement('span')
     v.type = 'radio'; v.name = 'klok'; v.value = id
-    v.checked = id === (!alles.immich && ['foto', 'hoek'].includes(keuzes.klok) ? 'kleur' : keuzes.klok)
+    v.checked = id === (!metFotoklok && ['foto', 'hoek'].includes(keuzes.klok) ? 'kleur' : keuzes.klok)
     beeld.className = `voorbeeld ${id}`; beeld.innerHTML = tekening
     l.append(v, beeld, naam)
     return l
   }))
   $('klok').classList.toggle('staand', staand)
   // Een eigen foto in het voorbeeld; lukt dat niet, dan blijft de getekende achtergrond.
-  if (alles.immich) fetch('/api/fotos').then(r => r.json()).then(l => {
+  if (metFotoklok) fetch('/api/fotos').then(r => r.json()).then(l => {
     for (const soort of ['foto', 'hoek']) {
       const vak = document.querySelector(`.voorbeeld.${soort}`), [f] = fotosBijKlok(l, soort, staand)
       if (!f) continue
@@ -139,8 +142,9 @@ function toon() {
   }).catch(() => {})
   const bijKlok = () => {
     const metFotos = ['foto', 'hoek'].includes(gekozenKlok())
-    $('albums').hidden = $('perFoto').hidden = !alles.immich || !metFotos
-    $('fotouitleg').hidden = alles.immich && !metFotos
+    $('albums').hidden = !alles.immich || !metFotos
+    $('perFoto').hidden = !metFotoklok || !metFotos
+    $('fotouitleg').hidden = $('eigen').hidden = metFotoklok && !metFotos
     $('liggend').hidden = gekozenKlok() !== 'foto'
   }
   const bijThema = () => {

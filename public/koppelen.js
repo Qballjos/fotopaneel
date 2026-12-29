@@ -17,9 +17,9 @@ function toon() {
     : melding || (!vraagPin ? 'Er is nog geen pincode. Die kies je de eerste keer op een beheeradres: open deze pagina op de server zelf, of op een apparaat dat in BEHEER_IPS staat.'
       : eerste ? 'Typ dezelfde pincode nog een keer.' : (stand.beheer ? 'Tik hieronder op wat je wilt toevoegen. Liever met je telefoon? ' : '') + (kiest() ? 'Kies een pincode van 4 tot 8 cijfers. Die is hierna nodig om iets te koppelen.' : 'Typ de pincode voor een QR-code.'))
   const agendas = `${stand.agendas} agenda${stand.agendas === 1 ? '' : '\'s'}`
-  $('stand').replaceChildren(...[['Homey', stand.homey], ['Immich', stand.immich], [stand.agendas ? agendas : 'Agenda', stand.agendas > 0]].map(([naam, aan]) => {
+  $('stand').replaceChildren(...[['Homey', stand.homey], ['Immich', stand.immich], [stand.fotos ? `${stand.fotos} eigen foto${stand.fotos === 1 ? '' : '\'s'}` : 'Eigen foto\'s', stand.fotos > 0], [stand.agendas ? agendas : 'Agenda', stand.agendas > 0]].map(([naam, aan]) => {
     const li = document.createElement('li'), s = document.createElement('small')
-    s.append(aan ? 'Gekoppeld' : stand.beheer ? 'Toevoegen' : 'Nog niet'); li.classList.toggle('aan', aan)
+    s.append(aan ? naam.includes('foto') ? 'Toegevoegd' : 'Gekoppeld' : stand.beheer ? 'Toevoegen' : 'Nog niet'); li.classList.toggle('aan', aan)
     if (stand.beheer) { const a = document.createElement('a'); a.href = '/telefoon'; a.append(naam, s); li.append(a) } else li.append(naam, s)
     return li
   }))

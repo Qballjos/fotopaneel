@@ -12,8 +12,8 @@ p, small, summary, label { color: var(--rustig) }
 small { font-size: 15px; font-weight: 400; letter-spacing: 0 }
 ul { list-style: none; padding: 0; display: grid; gap: 8px }
 li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px; border-radius: 16px; background: var(--veld); overflow-wrap: anywhere }
-form, #agenda { display: grid; gap: 14px; margin-top: 20px; padding: 20px; border-radius: 26px; background: var(--vlak); box-shadow: var(--rim) }
-form > *, #agenda > *, li > * { min-width: 0 }
+form, #agenda, #fotos { display: grid; gap: 14px; margin-top: 20px; padding: 20px; border-radius: 26px; background: var(--vlak); box-shadow: var(--rim) }
+form > *, #agenda > *, #fotos > *, li > * { min-width: 0 }
 label { display: grid; gap: 6px }
 input { font: inherit; color: rgb(var(--inkt)); width: 100%; height: 52px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--lijn); background: var(--veld) }
 input::placeholder { color: rgb(var(--inkt) / .6) }
@@ -26,9 +26,12 @@ button:disabled { opacity: .45; cursor: default }
 :focus-visible { outline: 3px solid rgb(var(--inkt)); outline-offset: 2px }
 #agenda form { margin: 0; padding: 0; background: none; box-shadow: none }
 #kies { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
-#agendas:empty { display: none }
+#agendas:empty, #eigen:empty { display: none }
 #kies button { min-height: 64px; padding: 0 8px; border-radius: 18px }
 #kies [aria-expanded=true] { box-shadow: 0 0 0 2px rgb(var(--inkt)), var(--bol) }
+#eigen { grid-template-columns: 1fr 1fr }
+#eigen li { flex-direction: column; align-items: stretch; padding: 8px }
+#eigen img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--veld) }
 .knop { display: grid; place-items: center; min-height: 52px; padding: 0 16px; border-radius: 26px; background: rgb(var(--inkt) / .13); box-shadow: var(--bol); color: inherit; font-weight: 650; text-align: center; text-decoration: none }
 #accounts, #microsoft { display: grid; gap: 14px }
 #accounts:empty { display: none }

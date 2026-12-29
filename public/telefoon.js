@@ -39,6 +39,26 @@ function accountblok({ id, soort, naam, verlopen, agendas }) {
   return blok
 }
 
+function fotovak(id, n) {
+  const li = document.createElement('li'), i = document.createElement('img'), b = document.createElement('button')
+  li.dataset.id = id
+  i.loading = 'lazy'; i.src = `/foto/${id}`; i.alt = `Eigen foto ${n}`
+  b.type = 'button'; b.className = 'stil'; b.append('Verwijder'); b.setAttribute('aria-describedby', i.id = `foto-${id}`)
+  b.onclick = () => weg(b, 'foto', { id }, document.querySelector('#fotos .uitslag'))
+  li.append(i, b)
+  return li
+}
+
+/** Verkleint op het apparaat zelf. Zo blijven plaats en andere gegevens uit het bestand hier. */
+async function verklein(bestand) {
+  const beeld = await createImageBitmap(bestand), schaal = Math.min(1, 1920 / Math.max(beeld.width, beeld.height))
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(beeld.width * schaal)); c.height = Math.max(1, Math.round(beeld.height * schaal))
+  c.getContext('2d').drawImage(beeld, 0, 0, c.width, c.height)
+  beeld.close()
+  return c.toDataURL('image/jpeg', .85).split(',')[1]
+}
+
 let kleurklok
 function toon(l) {
   const kleur = () => kleurPagina(l.thema, l.zon, Date.now())
@@ -57,6 +77,10 @@ function toon(l) {
     } else { const s = document.createElement('small'); s.append('Uit .env'); li.append(s) }
     return li
   }))
+  document.querySelector('#fotos small').textContent = l.fotos.length || ''
+  // Wat er al staat blijft staan: anders laden alle foto's na elke wijziging opnieuw.
+  const oud = new Map([...$('eigen').children].map(li => [li.dataset.id, li]))
+  $('eigen').replaceChildren(...l.fotos.map((id, n) => oud.get(id) ?? fotovak(id, n + 1)).reverse())
   for (const soort of ['homey', 'immich']) {
     const f = document.querySelector(`[data-soort=${soort}]`)
     f.querySelector('h2 small').textContent = { hier: 'Gekoppeld', env: 'Gekoppeld via .env' }[l[soort]] ?? 'Nog niet gekoppeld'
@@ -138,6 +162,25 @@ $('kies').onclick = async e => {
   } catch (x) { if (deze === beurt) { open(null); uitslag.className = 'uitslag fout'; uitslag.textContent = x.message } }
 }
 document.querySelector('[data-soort=agenda] input').addEventListener('paste', e => setTimeout(() => e.target.form.requestSubmit()))
+const fotoknop = document.querySelector('#fotos > button')
+fotoknop.onclick = () => $('kiesfotos').click()
+$('kiesfotos').onchange = async () => {
+  const bestanden = [...$('kiesfotos').files], uitslag = document.querySelector('#fotos .uitslag'), mis = []
+  $('kiesfotos').value = ''
+  if (!bestanden.length) return
+  let goed = 0, reden = ''
+  fotoknop.disabled = true; uitslag.className = 'uitslag'
+  for (const [n, bestand] of bestanden.entries()) {
+    uitslag.textContent = `Foto ${n + 1} van ${bestanden.length}…`
+    let foto
+    try { foto = await verklein(bestand) } catch { mis.push(bestand.name); continue }
+    // Weigert de server er een, dan heeft de rest ook geen zin.
+    try { toon(await stuur('foto', { foto })); goed++ } catch (e) { reden = e.message; break }
+  }
+  fotoknop.disabled = false
+  uitslag.classList.add(mis.length || reden ? 'fout' : 'goed')
+  uitslag.textContent = [goed && `${goed} ${goed === 1 ? 'foto' : 'foto\'s'} toegevoegd. Binnen een minuut op je scherm.`, mis.length && `Niet te lezen: ${mis.join(', ')}. Kies een JPEG, PNG of WebP.`, reden].filter(Boolean).join(' ')
+}
 $('klaar').onclick = async () => { if (!sessie) return location.replace('/'); await stuur('klaar').catch(() => {}); dicht('Klaar. Je kunt deze pagina sluiten.') }
 
 try {

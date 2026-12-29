@@ -146,9 +146,9 @@ test('weersvoorspelling: vandaag en de dagen erna, in graden Celsius, zonder pla
 
 test('status geeft de instellingen door', async t => {
   const s = await start(t, { env: { FOTO_SECONDEN: '10', NACHT_VAN: '22:00' } })
-  const { weer, versie, ...rest } = await (await s.get('/api/status')).json()
+  const { weer, versie, fotos, ...rest } = await (await s.get('/api/status')).json()
   assert.match(versie, /^[0-9a-f]{12}$/)
-  assert.deepEqual(rest, { leeg: false, agenda: false, straks: null, klok: 'foto', fotoSeconden: 10, nachtVan: '22:00', nachtTot: '07:00', thema: 'donker', zon: null, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+  assert.deepEqual(rest, { leeg: false, agenda: false, straks: null, klok: 'foto', fotoSeconden: 10, nachtVan: '22:00', nachtTot: '07:00', thema: 'donker', zon: null, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone }); assert.ok(fotos)
 })
 
 test('zon: het scherm krijgt tijden, nooit de locatie, en zonder locatie blijft het donker', async t => {
