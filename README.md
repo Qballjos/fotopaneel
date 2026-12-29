@@ -36,7 +36,7 @@ Testen: `npm test`. Het menu uitproberen zonder iets in huis te schakelen: `node
 
 ## Het scherm
 
-Wij gebruiken de **Dxmart ZN-DP1002**, een digitale fotolijst met aanraakscherm: 10,1 inch, 1280 × 800, Rockchip RK3326, 1 GB geheugen, Android 8.1 en WebView 106. De Frameo-app gaat uit en een kiosk-app toont het paneel op volledig scherm, volgens de [gids van Wes Bos](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/akimart-zn-dp1002.md). Daarvoor heb je een USB-A-naar-USB-C-datakabel nodig.
+Wij gebruiken de [**Dxmart ZN-DP1002**](https://www.amazon.nl/dp/B0DNMGKW2H), een digitale fotolijst met aanraakscherm: 10,1 inch, 1280 × 800, Rockchip RK3326, 1 GB geheugen, Android 8.1 en WebView 106. De Frameo-app gaat uit en een kiosk-app toont het paneel op volledig scherm, volgens de [gids van Wes Bos](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/akimart-zn-dp1002.md). Daarvoor heb je een USB-A-naar-USB-C-datakabel nodig.
 
 - Controleer eerst de firmware en maak een back-up: onder dezelfde naam worden verschillende lijstjes verkocht.
 - Gebruik het IP-adres van de server; `.local`-namen werken niet op dit lijstje.
