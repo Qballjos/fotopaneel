@@ -84,7 +84,10 @@ Wij gebruiken de [**Dxmart ZN-DP1002**](https://www.amazon.nl/dp/B0DNMGKW2H), ee
 
 - Controleer eerst de firmware en maak een back-up: onder dezelfde naam worden verschillende lijstjes verkocht.
 - Gebruik het IP-adres van de server; `.local`-namen werken niet op dit lijstje.
-- Tot nu toe getest in Chrome op deze schermmaat, nog niet op het lijstje zelf.
+- Getest op het lijstje zelf met firmware `SSA_Frame_20260721`: foto's, klok, menu en live camerabeeld werken, en het paneel start vanzelf na een herstart. Dagenlang achter elkaar draaien is nog niet getest.
+- Zet bij die firmware eerst `persist.sys.usb.config` op `adb`, voordat je Frameo uitzet. Anders kun je er na een herstart misschien niet meer bij met USB. De gids legt het uit.
+- De kiosk-app draait alleen liggend.
+- Geef het lijstje een vast adres in je router. Verandert het adres, dan laat het paneel het niet meer toe.
 
 Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt. Zet het adres van het scherm in `TOEGESTANE_IPS`.
 
