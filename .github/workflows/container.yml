@@ -11,7 +11,7 @@ on:
       - 'parseuri/**'
       - Dockerfile
       - .dockerignore
-      - test/container.sh
+      - 'test/**'
       - .github/workflows/container.yml
   pull_request:
     paths: *paden
