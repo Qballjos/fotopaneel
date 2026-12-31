@@ -179,7 +179,7 @@ test('een leeg paneel start, koppelt zonder herstart en onthoudt alles', async t
   assert.ok((await s.scherm('/api/instellingen')).json.bereikt)
   assert.deepEqual((await s.scherm('/api/fotos')).json.map(f => f.id), ['foto-immich'])
   assert.equal((await s.scherm('/api/agenda?maand=2026-09')).json.afspraken[0].titel, 'Tandarts')
-  for (const v of s.verzoeken.slice(0, 3)) assert.equal(v.redirect, 'error', 'een sleutel gaat nooit mee naar een ander adres')
+  for (const v of s.verzoeken.filter(v => !JSON.stringify(v).includes('geolocation')).slice(0, 3)) assert.equal(v.redirect, 'error', 'een sleutel gaat nooit mee naar een ander adres')
   assert.equal(statSync(join(s.map, 'sleutels.json')).mode & 0o777, 0o600)
   assert.doesNotMatch(readFileSync(join(s.map, 'sleutels.json'), 'utf8'), /1234"/)
 

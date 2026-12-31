@@ -109,7 +109,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
   }
   zetBronnen()
   const bestand = `${inst.gegevens}/keuzes.json`
-  const standaard = { albums: inst.albums, klok: 'foto', thema: 'donker', fotoSeconden: inst.fotoSeconden, nachtVan: inst.nachtVan, nachtTot: inst.nachtTot, huis: { erbij: [], weg: [] }, thuisUit: [], plaatsen: {} }
+  const standaard = { albums: inst.albums, klok: 'foto', thema: 'automatisch', fotoSeconden: inst.fotoSeconden, nachtVan: inst.nachtVan, nachtTot: inst.nachtTot, huis: { erbij: [], weg: [] }, thuisUit: [], plaatsen: {} }
   let keuzes = standaard
   try {
     keuzes = controleerKeuzes(JSON.parse(readFileSync(bestand, 'utf8')))

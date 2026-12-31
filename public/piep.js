@@ -32,7 +32,7 @@ export const kies = (soort, geluid) => localStorage.setItem(`geluid-${soort}`, g
 let audio = null, vorige = null
 export const klinkt = () => audio?.state === 'running'
 /** Van 0 tot 1. Elk scherm onthoudt zijn eigen stand. */
-export const luid = () => Number(localStorage.getItem('volume') ?? .55)
+export const luid = () => Number(localStorage.getItem('volume') ?? 1)
 
 /** Een browser kan niet zien of er een luidspreker is; dat geef je per scherm op. */
 export const metLuidspreker = () => localStorage.getItem('luidspreker') !== 'nee'

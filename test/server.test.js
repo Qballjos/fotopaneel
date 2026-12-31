@@ -149,7 +149,7 @@ test('status geeft de instellingen door', async t => {
   const s = await start(t, { env: { FOTO_SECONDEN: '10', NACHT_VAN: '22:00' } })
   const { weer, versie, fotos, ...rest } = await (await s.get('/api/status')).json()
   assert.match(versie, /^[0-9a-f]{12}$/)
-  assert.deepEqual(rest, { leeg: false, agenda: false, straks: null, klok: 'foto', fotoSeconden: 10, nachtVan: '22:00', nachtTot: '07:00', thema: 'donker', zon: null, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone }); assert.ok(fotos)
+  assert.deepEqual(rest, { leeg: false, agenda: false, straks: null, klok: 'foto', fotoSeconden: 10, nachtVan: '22:00', nachtTot: '07:00', thema: 'automatisch', zon: null, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone }); assert.ok(fotos)
 })
 
 test('getekende klok: is te kiezen en krijgt zontijden, ook zonder automatisch thema', async t => {

@@ -131,7 +131,7 @@ Albums, fototijd en nachtstand uit `.env` gelden tot je op de instelpagina voor 
 
 ### Helderheid
 
-Een fotolijst hoeft niet zo fel te zijn als een monitor. Op het scherm zelf, bij Instellingen, Scherm, veeg je de helderheid voor overdag en voor 's avonds, en hoe warm de kleuren zijn. Rond zonsondergang gaat de ene stand vloeiend over in de andere. Een alarm blijft altijd op volle sterkte in beeld.
+Een fotolijst hoeft niet zo fel te zijn als een monitor. Op het scherm zelf, bij Instellingen, Scherm, veeg je de helderheid voor overdag en voor 's avonds, en hoe warm de kleuren zijn. Rond zonsondergang gaat de ene stand vloeiend over in de andere. Een alarm blijft altijd op volle sterkte in beeld. Een nieuw scherm begint op 53% overdag, 23% 's avonds en 24% warm.
 
 Heeft het scherm een lichtsensor en geeft de browser die door, dan volgt de helderheid het licht in de kamer. Dat kan een browser alleen via https, en in Chrome moet het nog apart aan staan. Op een Android-scherm met een lichtsensor zet je daarom beter in Android zelf Automatische helderheid aan; dat werkt samen met deze standen.
 
