@@ -117,7 +117,7 @@ Het stilstaande logo, dat je direct na het aanzetten ziet, zit in de partitie `r
 | `IMMICH_API_KEY` | Rechten: `album.read`, `asset.read`, `asset.view`. Laat dit en `IMMICH_URL` weg als je geen Immich hebt | geen |
 | `HOMEY_TOKEN` | Leesrecht op zones, apparaten, moods, flows en locatie (weer en zonsondergang); leesrecht op gebruikers als je huisgenoten wilt tonen; recht om apparaten te bedienen en om moods en flows te starten. Ontbreekt een recht voor moods of flows, dan werkt de rest gewoon | geen |
 | `TOEGESTANE_IPS` | Alleen deze adressen krijgen antwoord, met komma's ertussen | verplicht |
-| `BEHEER_IPS` | Alleen deze adressen kunnen de instelpagina openen. In een container altijd invullen | `127.0.0.1,::1` |
+| `BEHEER_IPS` | Deze adressen openen de instelpagina zonder pincode. In een container altijd invullen | `127.0.0.1,::1` |
 | `GEGEVENS` | Map voor wat je op de instelpagina kiest, voor koppelingen (`sleutels.json`), voor foto's die je zelf toevoegt (`fotos`) en voor de uitsneden van foto's | `gegevens`, in de container `/gegevens` |
 | `AGENDAS` | iCal-links van agenda's, met komma's ertussen. Een geheime link werkt als een sleutel: hij blijft op de server | geen |
 | `VIDEO_HARDWARE` | Camerabeeld omzetten met `geen` (processor), `vaapi` (Intel/AMD), `nvidia` of `apple`. Lukt het niet, dan neemt de processor het over | `geen` |
@@ -136,6 +136,7 @@ Homey, Immich en agenda's kun je toevoegen zonder `.env`: kies Instellingen, Kop
 Op een adres uit `BEHEER_IPS` hoeft geen pincode: tik bij Koppelen op wat je wilt toevoegen.
 - De server probeert een koppeling eerst. Werkt hij niet, dan verandert er niets.
 - Homey en Immich van hier gaan vóór `.env`; agenda's komen erbij. Ontkoppel je, dan geldt `.env` weer.
+- Met dezelfde pincode open je ook de instellingen op het scherm zelf: tik in het menu op de knop Instellingen. Na 3 minuten zonder aanraking, of als je teruggaat, gaan ze weer op slot.
 - De eerste pincode kies je op een adres uit `BEHEER_IPS`. Alleen op een leeg paneel mag het op elk toegestaan scherm. Vergeten: kies op een beheeradres een nieuwe.
 - Opent het scherm het paneel op `localhost`, dan zoekt de server zelf zijn adres. In een container kan dat niet: open het paneel daar met het IP-adres van de server.
 
@@ -233,12 +234,12 @@ Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat
 
 - Alleen voor het thuisnetwerk. Zet de server niet open naar internet en niet achter een tunnel of proxy: de IP-lijst ziet dan alleen het adres van de proxy.
 - De sleutels blijven op de server. Zet `.env` en de map `gegevens` nooit in git.
-- Een telefoon die niet op de lijst staat, komt er alleen in met een lopende koppelcode, alleen vanuit het eigen netwerk en alleen bij de koppelpagina, waar ook je eigen foto's staan. Een code werkt één keer en 5 minuten; de telefoon heeft daarna 15 minuten. Na 5 foute pincodes is koppelen een kwartier dicht.
+- Een telefoon die niet op de lijst staat, komt er alleen in met een lopende koppelcode, alleen vanuit het eigen netwerk en alleen bij de koppelpagina, waar ook je eigen foto's staan. Een code werkt één keer en 5 minuten; de telefoon heeft daarna 15 minuten. Na 5 foute pincodes werkt de pincode een kwartier niet, ook niet voor de instellingen.
 - De deurbellink werkt alleen met de juiste sleutel en alleen vanaf het adres van Homey. Staat Homey als naam in de instellingen, dan mag elk adres in het eigen netwerk met die sleutel. De link kan alleen een aangevinkte camera tonen, niets schakelen.
 - Koppelen gaat over `http`, zonder versleuteling. Wie je netwerk kan afluisteren, kan een sleutel dan lezen.
 - De server geeft alleen foto's uit de ingestelde albums en je eigen toegevoegde foto's door, en wijzigt niets in Immich.
 - Het paneel bedient alleen wat op de gekozen plek staat, met een geldige waarde. Sloten, garagedeuren en alarmen bestaan niet voor het paneel. Wie een toegestaan scherm kan aanraken, kan wel elke plek kiezen.
-- Maak `BEHEER_IPS` niet gelijk aan het adres van een scherm: dan kan iedereen in huis de instellingen wijzigen. De knop Instellingen op een ander scherm legt alleen uit waar het wel kan.
+- Maak `BEHEER_IPS` niet gelijk aan het adres van een scherm: dan kan iedereen in huis de instellingen wijzigen, en zelfs een nieuwe pincode kiezen. Op een gewoon scherm vraagt de knop Instellingen om de pincode. Die geeft alleen toegang tot de instellingen, niet tot de sleutels.
 
 Een lek gevonden? Meld het besloten, zie [SECURITY.md](SECURITY.md).
 

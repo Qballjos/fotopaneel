@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
 import qrcode from 'qrcode-generator'
 
-const CODE_GELDIG = 5 * 60_000, SESSIE_GELDIG = 15 * 60_000, POGINGEN = 5, DICHT = 15 * 60_000
+const CODE_GELDIG = 5 * 60_000, SESSIE_GELDIG = 15 * 60_000, POGINGEN = 5, DICHT = 15 * 60_000, SLOT_OPEN = 15 * 60_000
 export const MAX_AGENDAS = 20
 
 const willekeurig = () => randomBytes(16).toString('base64url')
@@ -43,6 +43,7 @@ export function maakKoppel(map, nu) {
   }
   let code = null, sessie = null, fout = 0, dichtTot = 0
   const geldig = x => x && nu() < x.tot
+  const sloten = new Map() // schermen waar de instellingen met de pincode open zijn
 
   return {
     get data() { return data },
@@ -56,6 +57,7 @@ export function maakKoppel(map, nu) {
       const zout = willekeurig()
       this.bewaar({ ...data, pin: { zout, hash: scryptSync(pin, zout, 32).toString('base64url') } })
       fout = dichtTot = 0
+      sloten.clear() // wie de oude pincode wist, moet opnieuw
     },
     /** 'goed', 'fout' of 'dicht'. Telt over alle schermen samen. */
     pinKlopt(pin) {
@@ -64,6 +66,20 @@ export function maakKoppel(map, nu) {
       if (++fout >= POGINGEN) { fout = 0; dichtTot = nu() + DICHT; return 'dicht' }
       return 'fout'
     },
+    /** Opent de instellingen voor één scherm. Elk verzoek schuift het einde op. */
+    slotOpen(ip) {
+      for (const [s, x] of sloten) if (!geldig(x)) sloten.delete(s)
+      const sleutel = willekeurig()
+      sloten.set(sleutel, { ip, tot: nu() + SLOT_OPEN })
+      return sleutel
+    },
+    slotIsOpen(sleutel, ip) {
+      const x = sloten.get(sleutel)
+      if (!geldig(x) || x.ip !== ip) return false
+      x.tot = nu() + SLOT_OPEN
+      return true
+    },
+    slotDicht(sleutel) { sloten.delete(sleutel) },
     /** De sleutel waarmee een flow in Homey zegt dat er wordt aangebeld. Bestaat pas als iemand hem opvraagt. */
     belSleutel() {
       if (!data.bel) this.bewaar({ ...data, bel: willekeurig() })

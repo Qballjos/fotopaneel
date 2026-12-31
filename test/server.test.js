@@ -250,7 +250,8 @@ test('een andere website kan niets sturen of lezen', async t => {
 
 test('instellingen: alleen op een beheeradres, zonder sleutels, en bewaard na herstart', async t => {
   const lijstje = await start(t, { api: nepApi() })
-  for (const r of [await lijstje.get('/instellingen'), await lijstje.get('/api/instellingen'), await lijstje.post('/api/instellingen', KEUZES)]) assert.equal(r.status, 403)
+  assert.equal((await lijstje.get('/instellingen', { redirect: 'manual' })).headers.get('location'), '/koppelen?slot')
+  for (const r of [await lijstje.get('/api/instellingen'), await lijstje.post('/api/instellingen', KEUZES)]) assert.equal(r.status, 403)
 
   const s = await start(t, { api: nepApi(), env: BEHEER })
   const tekst = await (await s.get('/api/instellingen')).text()

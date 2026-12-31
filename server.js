@@ -39,6 +39,7 @@ const BESTANDEN = Object.fromEntries([
 /** Verandert als de pagina's veranderen: open schermen laden zich dan zelf opnieuw. */
 const VERSIE = Object.values(BESTANDEN).reduce((h, b) => h.update(readFileSync(new URL(`public/${b}`, import.meta.url))), createHash('sha256')).digest('hex').slice(0, 12)
 
+const OP_SLOT = 'De instellingen zijn weer op slot. Ga terug en typ de pincode opnieuw.'
 // Wat een onbekende telefoon mag openen, en alleen zolang er een koppelcode loopt.
 const VOOR_TELEFOON = ['/telefoon', '/inloggen/google', '/telefoon.js', '/koppel.css', '/regels.js', '/inter.ttf', '/logo.svg']
 /** Eigen foto's hebben een naam die niet te raden is; foto's uit Immich krijgt een onbekende telefoon nooit. */
@@ -256,16 +257,20 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
   const magPin = beheer => beheer || !(koppel.data.pin || inst.homeyUrl || inst.immichUrl || inst.agendas.length || koppel.data.accounts.length || eigen.lijst.size)
   const koppelStand = beheer => ({ pin: Boolean(koppel.data.pin), magPin: magPin(beheer), beheer, homey: Boolean(inst.homeyUrl), immich: Boolean(inst.immichUrl), fotos: eigen.lijst.size, agendas: agendas.length, ...koppel.stand })
 
+  /** Klopt de pincode? Zo niet, dan is het antwoord al gegeven. */
+  function pinGoed(pin, stop) {
+    const uitslag = koppel.pinKlopt(pin)
+    if (uitslag !== 'goed') stop(uitslag === 'dicht' ? 429 : 403, uitslag === 'dicht' ? 'Te vaak fout. Probeer het over een kwartier opnieuw.' : 'Deze pincode klopt niet')
+    return uitslag === 'goed'
+  }
+
   /** Het scherm vraagt met de pincode een QR-code. */
   function maakCode(req, { pin, nieuw }, beheer, { stop, json }) {
     if (typeof pin !== 'string' || !/^\d{4,8}$/.test(pin)) return stop(400, 'Een pincode heeft 4 tot 8 cijfers')
     if (nieuw || !koppel.data.pin) {
       if (!magPin(beheer)) return stop(403, 'De eerste pincode kies je op een beheeradres (BEHEER_IPS)')
       koppel.zetPin(pin)
-    } else {
-      const uitslag = koppel.pinKlopt(pin)
-      if (uitslag !== 'goed') return stop(uitslag === 'dicht' ? 429 : 403, uitslag === 'dicht' ? 'Te vaak fout. Probeer het over een kwartier opnieuw.' : 'Deze pincode klopt niet')
-    }
+    } else if (!pinGoed(pin, stop)) return
     const adres = telefoonAdres(req.headers.host)
     if (!adres) return stop(500, 'Deze server heeft geen adres in het thuisnetwerk')
     const link = `http://${adres}/telefoon`
@@ -413,13 +418,20 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     try { return JSON.parse(tekst) } catch { return null }
   }
 
-  async function verander(req, pad, beheer, { stop, json }) {
+  async function verander(req, pad, beheer, magInstellen, { stop, json, zetSlot }) {
     // Een andere website in de browser van een toegestaan apparaat mag hier niets kunnen.
     if (req.headers.origin !== `http://${req.headers.host}` || req.headers['content-type'] !== 'application/json') return stop(403, 'Geen toegang')
     const vraag = await leesJson(req, pad === '/api/koppel/foto' ? MAX_UPLOAD : 200_000)
     if (!vraag || typeof vraag !== 'object') return stop(400, 'Onleesbaar verzoek')
+    if (pad === '/api/slot') {
+      if (typeof vraag.pin !== 'string' || !/^\d{4,8}$/.test(vraag.pin)) return stop(400, 'Een pincode heeft 4 tot 8 cijfers')
+      if (!koppel.data.pin) return stop(403, 'Er is nog geen pincode')
+      if (!pinGoed(vraag.pin, stop)) return
+      zetSlot(koppel.slotOpen(req.socket.remoteAddress))
+      return json({ klaar: true })
+    }
     if (pad === '/api/instellingen') {
-      if (!beheer) return stop(403, 'Geen toegang')
+      if (!magInstellen) return stop(403, OP_SLOT)
       const nieuw = controleerKeuzes(vraag)
       if (!nieuw) return stop(400, 'Ongeldige instelling')
       await bewaar(nieuw)
@@ -429,7 +441,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     if (pad === '/api/koppelen') return maakCode(req, vraag, beheer, { stop, json })
     if (pad.startsWith('/api/koppel/')) return telefoon(req, pad, vraag, beheer, { stop, json })
     if (pad === '/api/bel') {
-      if (!beheer) return stop(403, 'Geen toegang')
+      if (!magInstellen) return stop(403, OP_SLOT)
       const adres = telefoonAdres(req.headers.host)
       return adres ? json({ link: `http://${adres}/aanbellen/${koppel.belSleutel()}/` }) : stop(500, 'Deze server heeft geen adres in het thuisnetwerk')
     }
@@ -500,9 +512,14 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     res.setHeader('x-content-type-options', 'nosniff')
     res.setHeader('content-security-policy', "default-src 'self'")
     res.setHeader('x-frame-options', 'SAMEORIGIN')
-    if (req.method === 'POST') return verander(req, pad, beheer, { stop, json })
+    // De pincode opent alleen de instellingen. Koppelen en een nieuwe pincode kiezen horen daar niet bij.
+    const slot = req.headers.cookie?.match(/(?:^|; )slot=([\w-]+)/)?.[1], magInstellen = beheer || koppel.slotIsOpen(slot, req.socket.remoteAddress)
+    const zetSlot = s => res.setHeader('set-cookie', `slot=${s}; Path=/; HttpOnly; SameSite=Strict`)
+    if (req.method === 'POST') return verander(req, pad, beheer, magInstellen, { stop, json, zetSlot })
     if (req.method !== 'GET') return stop(405, 'Kan niet')
-    if (/^\/(api\/)?instellingen$/.test(pad) && !beheer) return stop(403, 'De instellingen openen alleen op een beheeradres (BEHEER_IPS)')
+    if (pad === '/instellingen' && !magInstellen) return res.writeHead(303, { location: '/koppelen?slot', 'cache-control': 'no-store' }).end()
+    if (pad === '/api/instellingen' && !magInstellen) return stop(403, OP_SLOT)
+    if (pad === '/' && slot) koppel.slotDicht(slot) // terug naar de foto's is weer op slot
 
     if (pad === '/inloggen/google' && inst.inlogdienst) {
       const q = new URL(req.url, 'http://x').searchParams

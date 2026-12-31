@@ -666,7 +666,6 @@ const SCHERM = {
     kaarten.push({ id: 'timer', bij() { tekst(rest, restTijd(eind ? eind - Date.now() : 0)); stop.hidden = !eind } })
     return [el('div', { class: 'timer' }, rest, el('div', {}, ...[1, 5, 10, 30].map(erbij)), klankkeuze('klaar'), stop)]
   },
-  instellen: () => [leeg(`Op dit scherm staan de instellingen uit, zodat niet iedereen ze kan wijzigen. Open ${location.origin}/instellingen op een apparaat dat in BEHEER_IPS staat, of zet het adres van dit scherm daarbij.`), el('button', { class: 'portal', onclick: () => { location.href = '/koppelen' } }, 'Koppelen')],
   plekken() {
     const vast = localStorage.getItem('plek'), anders = beeld.plek && beeld.plek.id !== vast
     const vastmaken = el('button', { class: 'portal', onclick: () => { localStorage.setItem('plek', plek); meld(`Dit scherm hoort nu bij ${beeld.plek.naam}`); ga('thuis') } }, 'Vaste plek maken')
@@ -715,8 +714,8 @@ function werkBij() {
   if (!open || film) return
   const soorten = beeld ? new Set(beeld.dingen.map(d => d.soort)) : new Set()
   const tabs = Object.keys(TABS).filter(t => t === 'thuis' || t === 'timer' || soorten.has(t))
-  if (tab !== 'plekken' && tab !== 'instellen' && !LOS[tab] && !tabs.includes(tab)) tab = 'thuis'
-  const kan = beeld?.bereikt && verbonden, toon = LOS[tab] || ['timer', 'instellen'].includes(tab) ? tab : !kan ? 'weg' : !beeld.plek && tab !== 'camera' ? 'plekken' : tab
+  if (tab !== 'plekken' && !LOS[tab] && !tabs.includes(tab)) tab = 'thuis'
+  const kan = beeld?.bereikt && verbonden, toon = LOS[tab] || tab === 'timer' ? tab : !kan ? 'weg' : !beeld.plek && tab !== 'camera' ? 'plekken' : tab
   const speelt = toon === 'thuis' && beeld.dingen.filter(d => d.soort === 'speaker' && d.waarden.speaker_playing).map(d => d.id)
   const vorm = JSON.stringify([toon, kamer, beeld?.thuis, beeld?.thuisUit, beeld?.thuisCamera, toon === 'agenda' && [maand, dag, agenda, agendaStuk], toon === 'weer' && [weer, hier.dag, new Date().getHours()], plek, speelt, tabs, localStorage.getItem('plek'), toon === 'plekken' && [beeld.plaatsen, rustUit(), beeld.kanMensen, metMensen()], beeld?.dingen.map(d => [d.id, d.naam, d.waar, d.beschikbaar, d.opties])])
   if (vorm !== opbouw) {
@@ -1065,11 +1064,8 @@ export function startMenu(maakAchtergrond) {
   for (const s of ['pointerdown', 'pointermove', 'keydown', 'change']) document.addEventListener(s, herstart, { passive: true })
   document.addEventListener('pointerdown', () => { if (eind || wek.aan) geluid() }, { passive: true }) // na herladen mag geluid pas weer na een tik
   document.addEventListener('contextmenu', e => e.preventDefault()) // lang indrukken op Android
-  $('instellen').addEventListener('click', async () => {
-    const mag = await fetch('/instellingen').then(r => r.ok, () => false)
-    if (mag) location.href = '/instellingen?scherm'
-    else ga('instellen')
-  })
+  // Is dit geen beheeradres, dan vraagt de server eerst de pincode. Zonder verbinding blijft het menu staan.
+  $('instellen').addEventListener('click', () => fetch('/api/koppelen').then(() => { location.href = '/instellingen?scherm' }, () => {}))
   for (const t in LOS) $(LOS[t]).addEventListener('click', () => tab === t ? ga('thuis') : naarLos(t))
   if (wek.aan) geluid() // lukt alleen als de browser geluid zonder tik toestaat; anders staat het bij de tips
   setInterval(tips, 10_000)

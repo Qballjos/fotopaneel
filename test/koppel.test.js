@@ -47,6 +47,10 @@ async function start(t, { env = {}, beheer = '127.0.0.1', product = {}, map = mk
     const tekst = await r.text()
     return { status: r.status, tekst, json: r.headers.get('content-type')?.includes('json') ? JSON.parse(tekst) : null }
   }
+  s.vraag = (pad, inhoud, headers, host = '127.0.0.1') => {
+    const basis = `http://${host}:${server.address().port}`
+    return fetch(basis + pad, { redirect: 'manual', headers: { ...headers, ...(inhoud && { 'content-type': 'application/json', origin: basis }) }, ...(inhoud && { method: 'POST', body: JSON.stringify(inhoud) }) })
+  }
   s.scherm = via('127.0.0.1'); s.telefoon = via('[::1]')
   // De code staat alleen in de tekening; voor de test vangen we hem af bij het maken.
   s.code = async (pin = '1234') => {
@@ -105,6 +109,30 @@ test('een onbekende telefoon komt er alleen in met een lopende code, en dan alle
   const laat = await s.code()
   s.tijd += 5 * 60_000
   assert.equal((await s.scherm('/api/koppel/begin', { code: laat })).status, 403)
+})
+
+test('de pincode opent de instellingen op het scherm zelf, en verder niets', async t => {
+  const s = await start(t, { beheer: '192.168.1.29' }), pinnen = async (pin, h) => s.vraag('/api/slot', { pin }, h)
+  assert.equal((await pinnen('1234')).status, 403, 'nog geen pincode')
+  await s.code('1234')
+  const dicht = await s.vraag('/instellingen'); assert.deepEqual([dicht.status, dicht.headers.get('location')], [303, '/koppelen?slot'])
+  for (const pin of ['9999', 1234, '12']) assert.notEqual((await pinnen(pin)).status, 200)
+  const open = async () => { const r = await pinnen('1234'); assert.equal(r.status, 200); assert.match(r.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/); return { cookie: r.headers.get('set-cookie').split(';')[0] } }
+  const mag = async h => (await s.vraag('/api/instellingen', undefined, h)).status
+  let h = await open()
+  assert.equal((await s.vraag('/instellingen', undefined, h)).status, 200)
+  assert.equal((await s.vraag('/api/instellingen', {}, h)).status, 400, 'opslaan mag, deze keuze is ongeldig')
+  assert.deepEqual([await mag(), await mag({ cookie: 'slot=x' }), await mag(h)], [403, 403, 200])
+  assert.equal((await s.vraag('/api/instellingen', undefined, h, '[::1]')).status, 403, 'een ander apparaat met dezelfde sleutel')
+  // Sleutels toevoegen of een nieuwe pincode kiezen hoort er niet bij.
+  assert.equal((await s.vraag('/api/koppel/lijst', {}, h)).status, 401)
+  assert.equal((await s.vraag('/api/koppelen', { pin: '5555', nieuw: true }, h)).status, 403)
+  s.tijd += 14 * 60_000; assert.equal(await mag(h), 200)
+  s.tijd += 14 * 60_000; assert.equal(await mag(h), 200, 'wie bezig is houdt hem open')
+  s.tijd += 15 * 60_000; assert.equal(await mag(h), 403)
+  h = await open(); await s.vraag('/', undefined, h); assert.equal(await mag(h), 403, 'terug naar de foto\'s doet het slot dicht')
+  for (let i = 0; i < 5; i++) await pinnen('0000')
+  assert.equal((await pinnen('1234')).status, 429)
 })
 
 test('klaar of een nieuwe code stuurt de telefoon weg', async t => {
