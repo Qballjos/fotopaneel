@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 // In de browser staan de bestanden in de hoofdmap.
 registerHooks({ resolve: (pad, c, verder) => verder(pad === '/regels.js' ? new URL('../public/regels.js', import.meta.url).href : pad, c) })
-const { dimkleur, lampstand, schemer } = await import('../public/dimmer.js')
+const { dimkleur, lampstand, restlicht, schemer } = await import('../public/dimmer.js')
 
 test('de lichtsensor gaat voor de zon, en de zon voor de klok', () => {
   const nu = new Date(2026, 5, 1, 13).getTime(), zon = { op: nu - 6e7 / 3, onder: nu + 6e7 / 3 }
@@ -23,4 +23,7 @@ test('dimmen maakt nooit helemaal zwart, en warmte haalt vooral blauw weg', () =
 test('de lamp gaat nooit helemaal uit en loopt op tot vol', () => {
   assert.equal(lampstand(1), 1)
   assert.ok(lampstand(0) > .01 && lampstand(0) < lampstand(.23) && lampstand(.23) < lampstand(.53))
+  // Kan de lamp zo laag, dan blijft de laag doorzichtig; anders maakt de laag het af, maar nooit zwart.
+  assert.deepEqual(dimkleur(restlicht(.15, .08), 0), [255, 255, 255])
+  assert.ok(dimkleur(restlicht(.04, .08), 0)[0] < 200 && dimkleur(restlicht(lampstand(0), .08), 0)[0] > 100)
 })

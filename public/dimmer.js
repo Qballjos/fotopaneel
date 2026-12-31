@@ -20,6 +20,8 @@ export const dimkleur = (licht, warmte) => [1, 1 - .2 * warmte, 1 - .5 * warmte]
 
 /** De lamp loopt niet recht: van 1 naar 23% lijkt net zo'n stap als van 23% naar bijna uit. Zo ziet een stand er hetzelfde uit als met de laag. */
 export const lampstand = licht => Math.exp(-4 * (1 - licht))
+/** Android laat de lamp niet onder zijn eigen ondergrens zakken; wat er dan nog af moet doet de laag, met deze stand voor `dimkleur`. */
+export const restlicht = (wil, laagst) => (Math.min(1, wil / laagst) ** (1 / 2.2) - .2) / .8
 
 let lux = null, laag = null, lamp = null
 // Een schaduw telt niet meteen mee.
@@ -43,7 +45,7 @@ export function dim(zon, n = schemer(lux, zon, Date.now())) {
     if (b.contains('nacht') && !b.contains('open')) licht = Math.min(stand('avond'), .23)
     if (document.querySelector('#over.alarm:not([hidden])')) licht = 1
     if (lamp !== licht) android.lamp(lampstand(lamp = licht))
-    licht = 1
+    licht = restlicht(lampstand(licht), android.laagsteLamp())
   }
   const warmte = stand('warmte'), [r, g, b] = dimkleur(licht, warmte)
   // Zonder warmte volstaat gewoon zwart; dat is voor een traag scherm lichter werk dan vermenigvuldigen.

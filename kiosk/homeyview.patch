@@ -25,7 +25,7 @@ index ffa8ea4..9c7ec9f 100755
  javac -nowarn -source 8 -target 8 -classpath "$JAR" -d build/classes \
    src/com/wesbos/homehq/*.java build/gen/com/wesbos/homehq/R.java
 diff --git a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
-index eed40a9..a793f80 100644
+index eed40a9..9148a57 100644
 --- a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
 +++ b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
 @@ -13,6 +13,11 @@ import android.content.pm.ResolveInfo;
@@ -48,15 +48,24 @@ index eed40a9..a793f80 100644
  import android.webkit.SslErrorHandler;
  import android.webkit.WebResourceRequest;
  import android.webkit.WebResourceResponse;
-@@ -198,6 +204,7 @@ public class MainActivity extends Activity {
+@@ -100,6 +106,7 @@ public class MainActivity extends Activity {
+   private Button menuButton;
+   private Thread bootanimThread;
+   private final Handler handler = new Handler(Looper.getMainLooper());
++  private Hardware hardware;
+   // Not cleared in onDestroy, so a navigation rebind that has started always finishes.
+   private final Handler rebindHandler = new Handler(Looper.getMainLooper());
+   private final int[] exitIds = new int[2];
+@@ -198,6 +205,8 @@ public class MainActivity extends Activity {
      WebSettings s = web.getSettings();
      s.setJavaScriptEnabled(true);
      s.setDomStorageEnabled(true);
-+    web.addJavascriptInterface(new Hardware(), "android");
++    hardware = new Hardware();
++    web.addJavascriptInterface(hardware, "android");
      s.setUseWideViewPort(true);
      s.setMediaPlaybackRequiresUserGesture(false);
      // Keep navigation inside the kiosk. When the kiosk starts at boot before Wi-Fi is up, the
-@@ -429,6 +436,67 @@ public class MainActivity extends Activity {
+@@ -429,6 +438,78 @@ public class MainActivity extends Activity {
      web.loadUrl(url);
    }
  
@@ -102,6 +111,11 @@ index eed40a9..a793f80 100644
 +      handler.postDelayed(restore, Math.min(ms, 10_000));
 +    }
 +
++    void stop() {
++      ((SensorManager) getSystemService(SENSOR_SERVICE)).unregisterListener(this);
++      restore();
++    }
++
 +    private synchronized void restore() {
 +      if (before >= 0) audio.setStreamVolume(AudioManager.STREAM_MUSIC, before, 0);
 +      before = -1;
@@ -116,6 +130,12 @@ index eed40a9..a793f80 100644
 +      });
 +    }
 +
++    /** The lowest backlight Android allows, 0 to 1. */
++    @JavascriptInterface public float laagsteLamp() {
++      int id = getResources().getIdentifier("config_screenBrightnessSettingMinimum", "integer", "android");
++      return Math.max(1, id == 0 ? 1 : getResources().getInteger(id)) / 255f;
++    }
++
 +    @JavascriptInterface public void instellingen() {
 +      runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_SETTINGS)));
 +    }
@@ -123,4 +143,12 @@ index eed40a9..a793f80 100644
 +
    private String savedUrl() {
      return getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_URL, DEFAULT_URL);
+   }
+@@ -808,6 +889,7 @@ public class MainActivity extends Activity {
+   protected void onDestroy() {
+     unregisterReceiver(networkChange);
+     handler.removeCallbacksAndMessages(null);
++    hardware.stop();
+     if (web != null) web.destroy();
+     super.onDestroy();
    }
