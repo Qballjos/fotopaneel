@@ -16,7 +16,7 @@ h2 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; margin-bottom: 6
 h4 { font-size: 14px; font-weight: 600; margin: 16px 0 8px }
 h3 { font-size: 16px; font-weight: 600; margin: 24px 0 8px }
 p, small { color: var(--rustig) }
-section { grid-area: deel; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lijn) transparent; padding: 24px; border-radius: 26px; background: var(--vlak); box-shadow: var(--rim) }
+section { grid-area: deel; position: relative; /* houdt de verborgen keuzerondjes binnen, anders schuift de hele pagina */ overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lijn) transparent; padding: 24px; border-radius: 26px; background: var(--vlak); box-shadow: var(--rim) }
 section > p { max-width: 65ch }
 .velden { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px }
 .velden label { display: grid; gap: 6px; color: var(--rustig) }
