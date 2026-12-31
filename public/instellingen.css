@@ -1,5 +1,6 @@
 @font-face { font-family: Inter; src: url(/inter.ttf) format("truetype"); font-weight: 100 900 }
 * { box-sizing: border-box; margin: 0 }
+html { -webkit-tap-highlight-color: transparent } /* een vlak over de getikte toets verraadt de pincode */
 [hidden] { display: none !important }
 /* Dezelfde kleuren als het menu: regels.js zet --waas, --glas en --inkt. */
 body { color-scheme: dark; --inkt: 255 255 255; --waas: 10 8 18; --glas: 20 18 32; --grond: rgb(var(--waas)); --vlak: rgb(var(--inkt) / .05); --veld: rgb(var(--inkt) / .07); --gekozen: rgb(var(--inkt) / .18); --lijn: rgb(var(--inkt) / .3); --rustig: rgb(var(--inkt) / .76); --icoon: invert(1); --rim: inset 1px 1px 0 rgb(255 255 255 / .2), inset -1px -1px 0 rgb(255 255 255 / .08); --bol: var(--rim), 0 3px 8px rgb(0 0 0 / .16) }
