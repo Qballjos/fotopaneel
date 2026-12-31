@@ -138,9 +138,9 @@ test('paar: een staande foto krijgt een andere staande naast zich, liefst een ni
   assert.equal(gezien.size, 3)
 })
 
-test('de hoge cijfers krijgen op een liggend scherm alleen liggende fotos', () => {
+test('de hoge cijfers krijgen alleen fotos in de richting van het scherm', () => {
   const lijst = [['l', 1600, 1200], ['s', 1200, 1600], ['v', 1000, 1000], ['x', null, null]].map(([id, breedte, hoogte]) => ({ id, breedte, hoogte })), ids = (...a) => fotosBijKlok(lijst, ...a).map(f => f.id).join('')
-  assert.deepEqual([ids('foto', false), ids('foto', true), ids('hoek', false)], ['l', 'lsvx', 'lsvx'])
+  assert.deepEqual([ids('foto', false), ids('foto', true), ids('hoek', false)], ['l', 's', 'lsvx'])
 })
 
 test('flow voor geluid: blijft proberen tot het lukt, en stopt zodra er op Stop is getikt', async () => {
