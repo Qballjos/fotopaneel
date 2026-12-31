@@ -712,7 +712,14 @@ function zin() {
 
 function herstart() {
   clearTimeout(wekker)
-  if (open) wekker = setTimeout(sluit, film ? KIJKTIJD : TERUG)
+  if (open) wekker = setTimeout(terug, film ? KIJKTIJD : TERUG)
+}
+/** Terug naar de foto's, maar een lopende timer blijft in beeld tot hij is afgelopen. */
+function terug() {
+  if (!eind) return sluit()
+  if (film) filmDicht()
+  if (tab !== 'timer') ga('timer')
+  herstart()
 }
 function opent(naar = 'thuis') {
   open = true; tab = 'thuis'; opbouw = ''
@@ -762,12 +769,13 @@ function tips() {
   const b = verbonden && beeld?.bereikt ? berichten(vanSoort('contact'), beeld.leeg, Date.now() - verschil) : { deuren: [], batterijen: [] }
   const lijst = Object.entries(b).flatMap(([soort, regels]) => inRust(soort) ? regels.map(r => [soort, r]) : [])
   if (Date.now() - contact > STIL) lijst.push(['los', verbonden ? 'Geen verbinding met Homey' : 'Geen verbinding met de server'])
+  if (eind) lijst.push(['los tijd', `Timer ${restTijd(eind - Date.now())}`])
   if (wek.snooze) lijst.push(['los bel', `De wekker gaat om ${wek.snooze.tijd} weer af`])
   if ((wek.aan || wek.snooze) && !klank.wekker.flow && (!luid() || !magKlinken())) lijst.push(['los bel', luid() ? 'Tik op het scherm, anders heeft de wekker geen geluid' : 'Het volume staat op nul: de wekker geeft geen geluid'])
   const vorm = JSON.stringify(lijst)
   if ($('tips').dataset.vorm === vorm) return
   $('tips').dataset.vorm = vorm
-  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', los: 'los', 'los bel': 'bel' }[soort]), r)))
+  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', los: 'los', 'los bel': 'bel', 'los tijd': 'timer' }[soort]), r)))
 }
 
 let belNr = 0, belEinde = null
@@ -1034,7 +1042,7 @@ export function startMenu(maakAchtergrond, volgendeFoto) {
   setInterval(() => {
     if (!eind && tab !== 'speaker') return
     if (eind && Date.now() >= eind && !gaatAf) { zetTimer(0); gaAf('klaar') }
-    werkBij()
+    werkBij(); tips()
   }, 500)
   kies(localStorage.getItem('plek'))
   klinkVerder()

@@ -211,7 +211,7 @@ Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat
 - Omhoog en omlaag vegen is meer en minder: helderheid, volume, zonwering en temperatuur (behalve in Eco).
 - Tik op de naam van de plek om een andere plek te kiezen, of om het beeld liggend of staand te zetten. Dat geldt per scherm. Staand komen personen op een foto niet vóór de cijfers.
 - Veeg opzij voor het volgende menu, of in de agenda voor een andere maand.
-- Veeg opzij over een foto voor de volgende foto. Een tik opent het menu: die eerste tik schakelt niets. Na 30 seconden zonder aanraking komt de foto terug; bij een camera na 5 minuten.
+- Veeg opzij over een foto voor de volgende foto. Een tik opent het menu: die eerste tik schakelt niets. Na 30 seconden zonder aanraking komt de foto terug; bij een camera na 5 minuten. Loopt er een timer, dan blijft die in beeld tot hij klaar is. Sluit je het menu zelf, dan telt hij door op het rustscherm.
 - Een nieuw apparaat van een plek verschijnt vanzelf. Camera's, flows, stopcontacten en zonneschermen pas na een vinkje.
 - Op een huis of verdieping heeft elke soort (lampen, zonwering, klimaat, schakelaars, moods, flows) een rij kamerknoppen. Daaronder staat wat er in de gekozen kamer is. Met Aan/Uit en Open/Dicht rechtsboven bedien je de hele kamer. Let op bij schakelaars: Uit zet elk aangevinkt stopcontact in die kamer uit.
 - Wat er op Thuis te zien is (lampen, klimaat, camera, muziek, moods) kies je in de instellingen bij Thuis, net als welke camera daar staat. Per plek kun je ook zelf apparaten kiezen: hoogstens 4 kaarten (lampen, thermostaat, camera, muziek) en 4 knoppen (moods, flows, schakelaars). Zonder keuze kiest het scherm zelf.

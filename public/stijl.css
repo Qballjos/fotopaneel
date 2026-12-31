@@ -99,6 +99,7 @@ body:not(.open) :is(#datum, #weer)::after { content: ""; position: absolute; ins
 .wijzers #tips { flex-direction: column; align-items: flex-end }
 .open #straks, .open #tips { display: none }
 .nacht #tips { bottom: 2.5rem }
+#tips .tijd { font-variant-numeric: tabular-nums }
 .nacht #tips .los { background: none; box-shadow: none; color: #8a2323 }
 .nacht #tips .los img { display: none }
 @media (orientation: portrait) {
