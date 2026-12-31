@@ -36,6 +36,7 @@ async function start(t, { paginas = [[foto('a')]], albums = [{ id: 'album-1', al
       const n = Number(inhoud.cursor ?? 0)
       return json({ assets: { items: s.paginas[n], nextCursor: s.paginas[n + 1] ? String(n + 1) : null } })
     }
+    if (pathname.endsWith('/thumbnail') && s.traag) return s.traag()
     if (pathname.endsWith('/thumbnail')) return new Response('plaatje', { headers: { 'content-type': 'image/jpeg' } })
     return json({}, 404)
   }
@@ -450,4 +451,18 @@ test('energie: de meter vult de grafiek, is niet te bedienen, en stuurt niet ste
   assert.equal((await s.post('/api/opdracht', { plek: 'salon', id: 'p1', stand: 'measure_power', waarde: 1 })).status, 403)
   api.meld('deur', 'alarm_contact', false)
   assert.equal((await volgende()).dingen.find(d => d.id === 'deur').waarden.alarm_contact, false, 'het eerstvolgende bericht is de deur, niet de meter')
+})
+
+test('gaat het scherm weg voordat de foto er is, dan stopt het ophalen ook', async t => {
+  const s = await start(t)
+  await s.fotos()
+  const weg = new AbortController(), gestopt = new Promise(klaar => {
+    s.traag = async () => {
+      weg.abort()
+      await new Promise(k => setTimeout(k, 100)) // de server merkt eerst dat het scherm weg is
+      return new Response(new ReadableStream({ cancel: () => klaar(true) }), { headers: { 'content-type': 'image/jpeg' } })
+    }
+  })
+  await assert.rejects(s.get('/foto/a', { signal: weg.signal }))
+  assert.equal(await Promise.race([gestopt, new Promise(k => setTimeout(k, 1000, false))]), true)
 })

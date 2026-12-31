@@ -93,6 +93,9 @@ export function leesInstellingen(env) {
 /** Met het nummer van Homey erachter: een ander icoon in Homey is dan ook hier meteen anders. */
 const icoonAdres = d => d.icoon && `/icoon/${d.id}?${d.icoon.split('/').at(-1)}`
 
+/** Is het scherm al weg, dan moet het ophalen ook stoppen: anders loopt dat later op zijn tijdslimiet en valt de hele server om. */
+const geefDoor = (r, res) => res.destroyed ? r.body.cancel() : pipeline(Readable.fromWeb(r.body), res)
+
 export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
   const uitEnv = { ...inst, agendas: inst.agendas ?? [] }, koppel = maakKoppel(inst.gegevens, nu), eigen = maakEigen(inst.gegevens)
   /** Wat op het scherm gekoppeld is gaat vóór .env; agenda's komen erbij. */
@@ -475,7 +478,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       const r = await vraag(inst.homeyUrl + adres, { headers: { authorization: `Bearer ${inst.homeySleutel}` } }).catch(() => null)
       if (!r?.headers.get('content-type')?.startsWith('image/')) return stop(404, 'Geen plaatje')
       res.writeHead(200, { 'content-type': r.headers.get('content-type'), 'cache-control': bewaren })
-      return pipeline(Readable.fromWeb(r.body), res)
+      return geefDoor(r, res)
     }
 
     /** Het icoon dat een apparaat in Homey heeft. Tekeningen met veel details zijn op het scherm een zware vlek: dan het gewone icoon. */
@@ -495,7 +498,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       const r = await vraag(adres).catch(() => null), soort = r?.headers.get('content-type') ?? ''
       if (!/^image\/(png|jpeg|webp)$/.test(soort)) return stop(404, 'Geen foto')
       res.writeHead(200, { 'content-type': soort, 'cache-control': 'private, max-age=3600' })
-      return pipeline(Readable.fromWeb(r.body), res)
+      return geefDoor(r, res)
     }
 
     // Alleen het echte adres van de verbinding telt; X-Forwarded-For kan iedereen invullen.
@@ -611,7 +614,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       return stop(502, 'Foto niet beschikbaar')
     }
     res.writeHead(200, { 'content-type': r.headers.get('content-type'), 'cache-control': 'private, max-age=86400' })
-    await pipeline(Readable.fromWeb(r.body), res)
+    await geefDoor(r, res)
   }
 
   const server = createServer((req, res) => antwoord(req, res).catch(e => {
