@@ -174,3 +174,9 @@ export function wekkerGaat({ aan, tijd, dagen, klaar }, dag, nu) {
 
 /** Moet de wekker na snooze weer af? Net als de wekker zelf tot een uur te laat, want het scherm kan uit geweest zijn. */
 export const snoozeGaat = (snooze, nu) => nu >= snooze.om && nu - snooze.om < 3_600_000
+
+/** Wat iemand op dit scherm in rust heeft uitgezet. Geldt per scherm: in de gang kan iedereen meelezen. */
+export const rustUit = () => (localStorage.getItem('rustUit') ?? '').split(',').filter(Boolean)
+/** Huisgenoten staan standaard uit, en gelden ook voor het menu: bezoek ziet anders wie er weg is. */
+export const metMensen = () => localStorage.getItem('mensen') === 'aan'
+export const inRust = naam => !rustUit().includes(naam)

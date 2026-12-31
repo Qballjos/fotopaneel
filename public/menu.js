@@ -1,4 +1,4 @@
-import { alsDeel, berichten, langOpen, houVol, lampDeel, maandrooster, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
+import { alsDeel, berichten, houVol, inRust, lampDeel, langOpen, maandrooster, metMensen, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from '/piep.js'
 import { schuif } from '/schuif.js'
 
@@ -25,12 +25,6 @@ const icoon = naam => el('img', { src: `/iconen/${naam}.svg`, alt: '' })
 const eigenIcoon = (d, naam) => d.icoon ? el('img', { class: 'eigen', src: d.icoon, alt: '', onerror: e => { if (e.target.classList.contains('eigen')) { e.target.className = ''; e.target.src = `/iconen/${naam}.svg` } } }) : icoon(naam)
 const knop = (naam, label, onclick, soort = 'rond') => el('button', { class: soort, 'aria-label': label, onclick }, icoon(naam))
 const tekst = (e, t) => { if (e.textContent !== t) e.textContent = t }
-
-/** Wat iemand op dit scherm in rust heeft uitgezet. Geldt per scherm: in de gang kan iedereen meelezen. */
-const rustUit = () => (localStorage.getItem('rustUit') ?? '').split(',').filter(Boolean)
-/** Huisgenoten staan standaard uit, en gelden ook voor het menu: bezoek ziet anders wie er weg is. */
-const metMensen = () => localStorage.getItem('mensen') === 'aan'
-export const inRust = naam => !rustUit().includes(naam)
 
 const TABS = {
   thuis: ['Thuis', 'huis', 'linear-gradient(#5b5d70,#3b3d4a)'],
@@ -634,10 +628,6 @@ const SCHERM = {
   plekken() {
     const vast = localStorage.getItem('plek'), anders = beeld.plek && beeld.plek.id !== vast
     const vastmaken = el('button', { class: 'portal', onclick: () => { localStorage.setItem('plek', plek); meld(`Dit scherm hoort nu bij ${beeld.plek.naam}`); ga('thuis') } }, 'Vaste plek maken')
-    const nuGedraaid = Number(localStorage.getItem('draai')) || 0, breed = top.innerWidth > top.innerHeight
-    const draai = [[0, ''], [90, ''], [270, ' andersom'], [180, ' andersom']].map(([slag, om]) => el('button', {
-      class: 'kamer', 'aria-pressed': slag === nuGedraaid, onclick() { localStorage.setItem('draai', slag); top.location.reload() },
-    }, (breed === !(slag % 180) ? 'Liggend' : 'Staand') + om))
     const plekknop = (p, klasse) => el('button', {
       class: klasse, 'aria-current': p.id === plek, onclick() { if (!beeld.plek) localStorage.setItem('plek', p.id); tab = 'thuis'; kies(p.id) },
     }, el('span', {}, p.naam), ...(p.id === vast ? [el('span', { class: 'stil' }, 'Vaste plek')] : []))
@@ -649,18 +639,9 @@ const SCHERM = {
       return [laag(plekknop(huis, 'etage'), onder(huis.id).filter(p => !lagen.includes(p)).map(p => plekknop(p, 'kamer'))),
         ...lagen.map(p => laag(plekknop(p, 'etage'), alles(p.id).map(k => plekknop(k, 'kamer'))))]
     })
-    const rust = [['straks', 'Volgende afspraak'], ['deuren', 'Wat open staat'], ['batterijen', 'Lege batterijen']].map(([id, naam]) => el('button', {
-      class: 'kamer', 'aria-pressed': inRust(id), onclick() { localStorage.setItem('rustUit', inRust(id) ? [...rustUit(), id] : rustUit().filter(x => x !== id)); tips(); werkBij() },
-    }, el('span', {}, naam), el('span', { class: 'stil' }, inRust(id) ? 'Aan' : 'Uit')))
-    if (beeld.kanMensen) rust.push(el('button', {
-      class: 'kamer', 'aria-pressed': metMensen(), onclick() { localStorage.setItem('mensen', metMensen() ? 'uit' : 'aan'); volg(); tips(); werkBij() },
-    }, el('span', {}, 'Huisgenoten'), el('span', { class: 'stil' }, metMensen() ? 'Aan, ook in het menu' : 'Uit')))
-    const hangt = laag(el('h2', { class: 'etage' }, 'Dit scherm hangt'), draai), toont = laag(el('h2', { class: 'etage' }, 'In rust te zien'), rust)
-    hangt.classList.add('hier'); toont.classList.add('hier')
     return [
-      kop(beeld.plek ? 'Kies een plek' : 'Waar staat dit scherm?', el('div', { class: 'acties' }, ...(anders ? [vastmaken] : []),
-        el('button', { class: 'glasknop', onclick: () => hangt.scrollIntoView({ behavior: 'smooth' }) }, 'Dit scherm'))),
-      el('div', { class: 'plekken' }, ...rijen, hangt, toont),
+      kop(beeld.plek ? 'Kies een plek' : 'Waar staat dit scherm?', el('div', { class: 'acties' }, ...(anders ? [vastmaken] : []))),
+      el('div', { class: 'plekken' }, ...rijen),
     ]
   },
 }
@@ -682,7 +663,7 @@ function werkBij() {
   if (tab !== 'plekken' && !LOS[tab] && !tabs.includes(tab)) tab = 'thuis'
   const kan = beeld?.bereikt && verbonden, toon = LOS[tab] || tab === 'timer' ? tab : !kan ? 'weg' : !beeld.plek && tab !== 'camera' ? 'plekken' : tab
   const speelt = toon === 'thuis' && beeld.dingen.filter(d => d.soort === 'speaker' && d.waarden.speaker_playing).map(d => d.id)
-  const vorm = JSON.stringify([toon, kamer, beeld?.thuis, beeld?.thuisUit, beeld?.thuisCamera, toon === 'agenda' && [maand, dag, agenda, agendaStuk], toon === 'weer' && [weer, hier.dag, new Date().getHours()], plek, speelt, tabs, localStorage.getItem('plek'), toon === 'plekken' && [beeld.plaatsen, rustUit(), beeld.kanMensen, metMensen()], beeld?.dingen.map(d => [d.id, d.naam, d.waar, d.beschikbaar, d.opties])])
+  const vorm = JSON.stringify([toon, kamer, beeld?.thuis, beeld?.thuisUit, beeld?.thuisCamera, toon === 'agenda' && [maand, dag, agenda, agendaStuk], toon === 'weer' && [weer, hier.dag, new Date().getHours()], plek, speelt, tabs, localStorage.getItem('plek'), toon === 'plekken' && [beeld.plaatsen, beeld.kanMensen], beeld?.dingen.map(d => [d.id, d.naam, d.waar, d.beschikbaar, d.opties])])
   if (vorm !== opbouw) {
     opbouw = vorm; ruimOp()
     $('vel').replaceChildren(...toon === 'weg' ? [kop('Geen verbinding'), leeg('Homey is nu niet bereikbaar. Het paneel probeert het vanzelf opnieuw; de foto\'s lopen gewoon door.')] : SCHERM[toon]())

@@ -1,5 +1,5 @@
-import { fotoDatum, fotosBijKlok, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, weergave } from '/regels.js'
-import { inRust, rustig, startMenu, tikMenu } from '/menu.js'
+import { fotoDatum, fotosBijKlok, inRust, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, weergave } from '/regels.js'
+import { rustig, startMenu, tikMenu } from '/menu.js'
 import { cijferklok, wijzerplaat, wijzerstand } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { dim } from '/dimmer.js'

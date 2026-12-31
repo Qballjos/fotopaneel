@@ -1,4 +1,4 @@
-import { fotosBijKlok, kleurPagina } from '/regels.js'
+import { fotosBijKlok, inRust, kleurPagina, metMensen, rustUit } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel } from '/piep.js'
@@ -250,6 +250,21 @@ if (location.search === '?scherm') {
   }))
   $('beelduitleg').textContent = `Veeg omhoog of omlaag voor de helderheid en de kleur van dit scherm; het is meteen bewaard. ${metSensor() ? 'De lichtsensor van dit scherm kiest zelf tussen overdag en \'s avonds.' : 'Rond zonsondergang gaat het vloeiend over in \'s avonds.'} Nog te fel? Zet dan ook de helderheid in de instellingen van het scherm zelf lager.`
   nuDim(); setInterval(nuDim, 60_000)
+
+  $('ditscherm').hidden = false
+  const gedraaid = Number(localStorage.getItem('draai')) || 0, breed = top.innerWidth > top.innerHeight
+  $('hangt').append(...[[0, ''], [90, ''], [270, ' andersom'], [180, ' andersom']].map(([slag, om]) => {
+    const l = vink((breed === !(slag % 180) ? 'Liggend' : 'Staand') + om, '', slag === gedraaid, () => {
+      localStorage.setItem('draai', slag)
+      zetVeranderd(false); top.location.href = '/' // het draaien begint bij het openen van het paneel
+    })
+    Object.assign(l.querySelector('input'), { type: 'radio', name: 'draai', checked: slag === gedraaid })
+    return l
+  }))
+  $('inrust').append(...[['straks', 'Volgende afspraak'], ['deuren', 'Wat open staat'], ['batterijen', 'Lege batterijen']].map(([id, naam]) =>
+    vink(naam, '', inRust(id), ja => localStorage.setItem('rustUit', ja ? rustUit().filter(x => x !== id) : [...rustUit(), id]))),
+  vink('Huisgenoten', 'Ook in het menu', metMensen(), ja => localStorage.setItem('mensen', ja ? 'aan' : 'uit')))
+  $('ditscherm').addEventListener('input', e => e.stopPropagation()) // is al bewaard, dus Opslaan hoeft niet
   let hard = luid()
   const laatZien = () => { $('volume').firstElementChild.style.height = `${hard * 100}%`; $('volume').setAttribute('aria-valuenow', Math.round(hard * 100)) }
   schuif($('volume'), { van: () => hard, tijdens(w) { hard = w; laatZien() }, klaar() { localStorage.setItem('volume', hard); speel('wekker') } })

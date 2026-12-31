@@ -45,6 +45,12 @@
         <label>Nachtklok van <input id="nachtVan" type="time" required></label>
         <label>tot <input id="nachtTot" type="time" required></label>
       </div>
+      <div id="ditscherm" hidden>
+        <h3>Dit scherm hangt</h3>
+        <div id="hangt" class="lijst"></div>
+        <h3>In rust te zien op dit scherm</h3>
+        <div id="inrust" class="lijst"></div>
+      </div>
     </section>
     <section id="opthuis" hidden>
       <h2>Thuis</h2>
@@ -104,7 +110,7 @@
     </section>
     <section id="overal" hidden>
       <h2>Hele huis</h2>
-      <p>Camera's, deuren en ramen staan op elk scherm, waar het ook hangt. Een alarm van een rook-, CO-, hitte- of watermelder verschijnt altijd en is niet uit te zetten. Welk geluid het scherm dan geeft, kies je bij Geluid. Huisgenoten staan alleen op een scherm waar je ze aanzet: tik daar op de naam van de plek en kies Dit scherm.</p>
+      <p>Camera's, deuren en ramen staan op elk scherm, waar het ook hangt. Een alarm van een rook-, CO-, hitte- of watermelder verschijnt altijd en is niet uit te zetten. Welk geluid het scherm dan geeft, kies je bij Geluid. Huisgenoten staan alleen op een scherm waar je ze aanzet: kies daar Instellingen, Scherm.</p>
       <div id="huis"></div>
       <h3>Deurbel</h3>
       <p>Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart "Maak een HTTP-verzoek" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. Hoe je de bel ook hoort, staat bij Geluid.</p>
