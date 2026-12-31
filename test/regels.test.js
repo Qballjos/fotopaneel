@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
+import { fotosAdres, fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
 
 test('IP-lijst laat alleen exacte adressen door', () => {
   assert.equal(ipToegestaan('::ffff:192.168.1.29', ['192.168.1.29']), true)
@@ -155,4 +155,8 @@ test('flow voor geluid: blijft proberen tot het lukt, en stopt zodra er op Stop 
 test('snooze: gaat af op tijd en tot een uur te laat', () => {
   const om = 1_000_000
   assert.deepEqual([om - 1, om, om + 3_599_999, om + 3_600_000].map(nu => snoozeGaat({ om }, nu)), [false, true, true, false])
+})
+
+test('het adres van de foto\'s: zelf gekozen albums, bewust geen, of die van de server', () => {
+  assert.deepEqual([fotosAdres({}), fotosAdres({ albums: [] }), fotosAdres({ albums: ['Zee & zon', 'b'] })], ['/api/fotos', '/api/fotos?album=', '/api/fotos?album=Zee+%26+zon&album=b'])
 })

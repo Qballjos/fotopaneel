@@ -1,4 +1,4 @@
-import { kleurPagina } from '/regels.js'
+import { kleurPagina, vanScherm } from '/regels.js'
 
 const $ = id => document.getElementById(id)
 const wacht = ms => new Promise(klaar => setTimeout(klaar, ms))
@@ -85,7 +85,7 @@ addEventListener('keydown', e => {
 for (const s of ['pointerdown', 'keydown']) addEventListener(s, () => { aangeraakt = Date.now() }, { capture: true })
 
 fetch('/api/status').then(r => r.json()).then(s => {
-  const kleur = () => kleurPagina(s.thema, s.zon, Date.now())
+  const kleur = () => kleurPagina(vanScherm().thema ?? s.thema, s.zon, Date.now())
   kleur(); setInterval(kleur, 5000)
 }).catch(() => {})
 setInterval(loop, 1000)

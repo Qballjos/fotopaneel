@@ -127,6 +127,10 @@ Het stilstaande logo, dat je direct na het aanzetten ziet, zit in de partitie `r
 | `NACHT_VAN`, `NACHT_TOT` | Nachtstand als `UU:MM`. Gelijke tijden zetten hem uit | `23:00`, `07:00` |
 | `POORT` | Poort van de server | `8090` |
 
+Eén container bedient al je schermen, en elk scherm heeft zijn eigen instellingen. Klok, kleuren, albums, fototijd, nachtklok, helderheid, stand, geluid en wat er op Thuis staat kies je op het scherm zelf; dat apparaat onthoudt het. Een scherm dat nog niets koos, neemt over wat er op de instelpagina (`/instellingen`) staat. Welke apparaten, speakers en flows er zijn geldt voor het hele huis.
+
+Een scherm onthoudt zijn keuzes per adres van de server. Verandert dat adres, dan begint het opnieuw.
+
 Albums, fototijd en nachtstand uit `.env` gelden tot je op de instelpagina voor het eerst opslaat. Na een wijziging in `.env` start je de server opnieuw.
 
 ### Helderheid

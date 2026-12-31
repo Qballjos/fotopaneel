@@ -1,4 +1,4 @@
-import { alsDeel, berichten, houVol, inRust, lampDeel, langOpen, maandrooster, metMensen, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
+import { alsDeel, berichten, houVol, inRust, lampDeel, langOpen, maandrooster, metMensen, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, vanScherm, wanneer, wekkerGaat } from '/regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from '/piep.js'
 import { schuif } from '/schuif.js'
 
@@ -999,13 +999,15 @@ function vegen(volgendeFoto) {
 let bron = null, verbonden = false, hart = null, verschil = 0
 
 function kies(nieuw) { plek = nieuw; volg() }
+/** Wat dit scherm zelf koos voor Thuis gaat voor. */
+const pasThuis = () => { const { thuisUit, thuisCamera } = vanScherm(); return { ...(thuisUit && { thuisUit }), ...(thuisCamera && { thuisCamera }) } }
 function volg() {
   bron?.close(); clearTimeout(hart)
   const leeft = () => { clearTimeout(hart); hart = setTimeout(() => { verbonden = false; werkBij(); volg() }, STIL) }
   const deze = bron = new EventSource(`/api/huis?${new URLSearchParams({ ...(plek && { plek }), ...(metMensen() && { mensen: '' }) })}`)
   leeft()
   deze.addEventListener('hart', leeft)
-  deze.onmessage = e => { beeld = JSON.parse(e.data); verschil = Date.now() - beeld.nu; verbonden = true; leeft(); belt(); werkBij(); over(); tips() }
+  deze.onmessage = e => { beeld = { ...JSON.parse(e.data), ...pasThuis() }; verschil = Date.now() - beeld.nu; verbonden = true; leeft(); belt(); werkBij(); over(); tips() }
   deze.onerror = () => {
     verbonden = false; werkBij(); tips()
     if (deze.readyState === EventSource.CLOSED) setTimeout(() => { if (bron === deze) volg() }, 10_000)

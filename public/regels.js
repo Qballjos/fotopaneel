@@ -180,3 +180,10 @@ export const rustUit = () => (localStorage.getItem('rustUit') ?? '').split(',').
 /** Huisgenoten staan standaard uit, en gelden ook voor het menu: bezoek ziet anders wie er weg is. */
 export const metMensen = () => localStorage.getItem('mensen') === 'aan'
 export const inRust = naam => !rustUit().includes(naam)
+
+/** Wat elk scherm zelf onthoudt. Wat het nog niet koos, komt van de server. */
+export const VAN_SCHERM = ['klok', 'thema', 'albums', 'fotoSeconden', 'nachtVan', 'nachtTot', 'thuisUit', 'thuisCamera']
+export const vanScherm = () => { try { return JSON.parse(localStorage.getItem('scherm')) ?? {} } catch { return {} } }
+export const zetVanScherm = nieuw => localStorage.setItem('scherm', JSON.stringify({ ...vanScherm(), ...nieuw }))
+/** Het adres van de foto's voor dit scherm. Een lege naam betekent: bewust geen album. */
+export const fotosAdres = ({ albums } = vanScherm()) => albums ? `/api/fotos?${new URLSearchParams((albums.length ? albums : ['']).map(a => ['album', a]))}` : '/api/fotos'

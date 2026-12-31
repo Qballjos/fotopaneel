@@ -122,7 +122,6 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     await mkdir(dirname(bestand), { recursive: true })
     await writeFile(bestand + '.nieuw', JSON.stringify(nieuw, null, 2))
     await rename(bestand + '.nieuw', bestand)
-    if (String(nieuw.albums) !== String(keuzes.albums)) fotos.vergeet()
     keuzes = nieuw
   }
 
@@ -155,14 +154,9 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     return vraagOp
   }
 
-  const maakFotos = () => onthoud('Foto\'s', async () => {
-    if (!inst.immichUrl) return new Map()
-    const alle = await (await immich('/albums')).json()
-    const ids = keuzes.albums.flatMap(naam => {
-      const gevonden = alle.filter(a => a.albumName === naam).map(a => a.id)
-      if (!gevonden.length) console.error(`Album "${naam}" niet gevonden in Immich`)
-      return gevonden
-    })
+  const maakAlbum = naam => onthoud(`Album "${naam}"`, async () => {
+    const alle = await (await immich('/albums')).json(), ids = alle.filter(a => a.albumName === naam).map(a => a.id)
+    if (!ids.length) console.error(`Album "${naam}" niet gevonden in Immich`)
     const lijst = new Map()
     if (!ids.length) return lijst
     let cursor
@@ -178,6 +172,16 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     } while (cursor)
     return lijst
   })
+  let perAlbum = new Map()
+  /** De foto's uit deze albums, of null als Immich nog nooit antwoordde. Elk scherm kiest zelf, dus elk album wordt apart onthouden. */
+  async function fotosUit(namen) {
+    if (!inst.immichUrl || !namen.length) return new Map()
+    const l = await Promise.all(namen.map(naam => {
+      if (!perAlbum.has(naam)) { if (perAlbum.size >= 500) perAlbum.clear(); perAlbum.set(naam, maakAlbum(naam)) }
+      return perAlbum.get(naam)()
+    }))
+    return l.some(Boolean) ? new Map(l.flatMap(x => x ? [...x.waarde] : [])) : null
+  }
 
   const los = maakLosser({
     map: `${inst.gegevens}/los`, ffmpeg: inst.ffmpeg,
@@ -218,7 +222,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     bewaar: (id, sleutel) => koppel.bewaar({ ...koppel.data, accounts: koppel.data.accounts.map(a => a.id === id ? { ...a, sleutel } : a) }),
   })
   // Na een andere koppeling opnieuw gemaakt: zo kan een antwoord dat nog onderweg is niet bij de nieuwe terechtkomen.
-  let fotos = maakFotos(), weer = maakWeer(), locatie = maakLocatie(), agendas = maakAgendas()
+  let weer = maakWeer(), locatie = maakLocatie(), agendas = maakAgendas()
 
   async function leesHooguit(r, max) {
     let tekst = ''
@@ -252,7 +256,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
   async function neemOver(soort, nieuw) {
     koppel.bewaar(nieuw)
     zetBronnen()
-    if (soort === 'immich') fotos = maakFotos()
+    if (soort === 'immich') perAlbum = new Map()
     if (soort === 'agenda') agendas = maakAgendas()
     if (soort === 'homey') { weer = maakWeer(); locatie = maakLocatie(); await homey?.opnieuw(Boolean(inst.homeyUrl)) }
   }
@@ -596,13 +600,19 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       return res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400' }).end(jpeg)
     }
     // Eigen foto's blijven te zien als Immich weg is.
-    const lijst = zelf ? null : await fotos()
-    if (!id && eigen.lijst.size) return json([...eigen.lijst.values(), ...(lijst?.waarde.values() ?? [])])
-    if (!lijst && !zelf) return stop(503, 'Immich is nog niet bereikt')
-    if (!id) return json([...lijst.waarde.values()])
-    if (!zelf && !lijst.waarde.has(id)) return stop(404, 'Niet gevonden')
+    if (!id) {
+      const vraag = new URL(req.url, 'http://x').searchParams, albums = vraag.has('album') ? [...new Set(vraag.getAll('album').filter(Boolean))] : keuzes.albums
+      if (!namen(albums)) return stop(400, 'Onbekende keuze')
+      const lijst = await fotosUit(albums)
+      return lijst || eigen.lijst.size ? json([...eigen.lijst.values(), ...(lijst?.values() ?? [])]) : stop(503, 'Immich is nog niet bereikt')
+    }
+    // Alleen een foto uit een album dat een scherm toont.
+    const inAlbum = () => [...perAlbum.values()].map(a => a.nu()?.get(id)).find(Boolean)
+    const foto = zelf ?? inAlbum() ?? (await fotosUit(keuzes.albums) ? inAlbum() : null)
+    if (foto === null) return stop(503, 'Immich is nog niet bereikt')
+    if (!foto) return stop(404, 'Niet gevonden')
     if (soort === 'los') {
-      const png = await los(zelf ?? lijst.waarde.get(id)).catch(e => { console.error('Losmaken mislukt:', e.message); return null })
+      const png = await los(foto).catch(e => { console.error('Losmaken mislukt:', e.message); return null })
       if (!png?.length) return res.writeHead(204, { 'cache-control': png ? 'private, max-age=86400' : 'no-store' }).end()
       return res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'private, max-age=86400' }).end(png)
     }

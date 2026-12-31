@@ -1,4 +1,4 @@
-import { fotoDatum, fotosBijKlok, inRust, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, weergave } from '/regels.js'
+import { fotoDatum, fotosAdres, fotosBijKlok, inRust, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, vanScherm, weergave } from '/regels.js'
 import { rustig, startMenu, tikMenu } from '/menu.js'
 import { cijferklok, wijzerplaat, wijzerstand } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
@@ -220,14 +220,14 @@ function eersteKeer(s) {
 tik()
 setInterval(tik, 1000)
 const neemFotos = l => { fotos = l; if (!l.length) geprobeerd = true }
-ververs('/api/fotos', neemFotos, VERVERS)
+ververs(fotosAdres(), neemFotos, VERVERS)
 let versie = null
 /** Na een update draait dit scherm nog de oude pagina. Herladen kan alleen als niemand het gebruikt. */
 function bijgewerkt(s) {
   versie ??= s.versie
   if (s.versie !== versie && rustig()) top.location.reload()
 }
-ververs('/api/status', s => { bijgewerkt(s); if (statusTijd && s.fotos !== status.fotos) haal('/api/fotos').then(neemFotos, () => {}); status = s; statusTijd = Date.now(); zetTijdzone(s.tijdzone); document.body.classList.toggle('met-agenda', Boolean(s.agenda)); tik(); eersteKeer(s) }, STATUS)
+ververs('/api/status', s => { bijgewerkt(s); if (statusTijd && s.fotos !== status.fotos) haal(fotosAdres()).then(neemFotos, () => {}); status = { ...s, ...vanScherm() }; statusTijd = Date.now(); zetTijdzone(s.tijdzone); document.body.classList.toggle('met-agenda', Boolean(s.agenda)); tik(); eersteKeer(s) }, STATUS)
 setTimeout(() => { geprobeerd = true }, 5000)
 voorstelling()
 startMenu(() => { const img = document.querySelector('.laag.zichtbaar img'); return img && vervaag(img, 1) }, () => { door = true })

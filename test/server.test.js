@@ -122,6 +122,17 @@ test('album bestaat niet: lege lijst, en nooit zoeken zonder album', async t => 
   assert.match(melding.mock.calls[0].arguments.join(' '), /Fotopaneel/)
 })
 
+test('elk scherm kiest zijn eigen albums', async t => {
+  t.mock.method(console, 'error', () => {})
+  const s = await start(t, { albums: [{ id: 'album-1', albumName: 'Fotopaneel' }, { id: 'album-2', albumName: 'Zee & zon' }] })
+  const gevraagd = async q => { const vanaf = s.verzoeken.length, r = await s.get(`/api/fotos${q}`); return [(await r.json()).length, s.verzoeken.slice(vanaf).flatMap(v => v.inhoud?.filter.albumIds.any ?? [])] }
+  assert.deepEqual(await gevraagd(''), [1, ['album-1']])
+  assert.deepEqual(await gevraagd('?album=Zee+%26+zon'), [1, ['album-2']])
+  assert.deepEqual(await gevraagd('?album=Fotopaneel&album=Zee+%26+zon'), [1, []], 'beide zijn al bekend, en een foto in twee albums telt één keer')
+  assert.deepEqual(await gevraagd('?album='), [0, []])
+  assert.equal((await s.get(`/api/fotos?album=${'x'.repeat(201)}`)).status, 400)
+})
+
 test('weer: afgerond, blijft bij een korte storing en verdwijnt na 2 uur', async t => {
   const s = await start(t), weer = async () => (await (await s.get('/api/status')).json()).weer
   const goed = { graden: 7, tekst: 'Lichte regen', beeld: 'regen', uren: [], dagen: [] }
