@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { GELUIDEN, KEUZES, gekozen, kies } from '../public/piep.js'
+import { GELUIDEN, KEUZES, gekozen, kies, luid, zetLuid } from '../public/piep.js'
 
 test('elke keuze heeft een geluid, en wekker, timer en alarm passen in de 2 seconden tot de herhaling', () => {
   for (const [soort, lijst] of Object.entries(KEUZES)) for (const g of lijst) {
@@ -21,4 +21,17 @@ test('een onbekende bewaarde keuze valt terug op het eerste geluid', t => {
   assert.equal(gekozen('wekker'), 'piep')
   kies('wekker', 'vogels'); kies('bel', 'marimba')
   assert.deepEqual([gekozen('wekker'), gekozen('klaar'), gekozen('bel')], ['vogels', 'piep', 'dingdong'])
+})
+
+test('in de kiosk-app is er één volume: dat van Android', t => {
+  const bewaard = new Map([['volume', '.2']])
+  globalThis.localStorage = { getItem: k => bewaard.get(k) ?? null, setItem: (k, v) => bewaard.set(k, v) }
+  let sterk = .8
+  globalThis.android = { volume: () => sterk, zetVolume: w => { sterk = w } }
+  t.after(() => { delete globalThis.localStorage; delete globalThis.android })
+  zetLuid(.4)
+  assert.deepEqual([luid(), bewaard.get('volume')], [.4, '.2'])
+  delete globalThis.android
+  zetLuid(.6)
+  assert.equal(luid(), .6)
 })

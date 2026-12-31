@@ -1,7 +1,7 @@
 import { fotosAdres, fotosBijKlok, inRust, kleurPagina, metMensen, rustUit, vanScherm, VAN_SCHERM, zetVanScherm } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
-import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel } from '/piep.js'
+import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel, zetLuid } from '/piep.js'
 import { dim, metSensor, stand, zetStand } from '/dimmer.js'
 import { schuif, schuiftZelf } from '/schuif.js'
 
@@ -253,10 +253,14 @@ if (HIER) {
     laatZien(); balk.append(vul); vak.append(balk, t)
     return vak
   }))
-  $('beelduitleg').textContent = `Veeg omhoog of omlaag voor de helderheid en de kleur van dit scherm; het is meteen bewaard. ${metSensor() ? 'De lichtsensor van dit scherm kiest zelf tussen overdag en \'s avonds.' : 'Rond zonsondergang gaat het vloeiend over in \'s avonds.'} Nog te fel? Zet dan ook de helderheid in de instellingen van het scherm zelf lager.`
+  $('beelduitleg').textContent = `Veeg omhoog of omlaag voor de helderheid en de kleur van dit scherm; het is meteen bewaard. ${metSensor() ? 'De lichtsensor van dit scherm kiest zelf tussen overdag en \'s avonds.' : 'Rond zonsondergang gaat het vloeiend over in \'s avonds.'}${globalThis.android ? '' : ' Nog te fel? Zet dan ook de helderheid in de instellingen van het scherm zelf lager.'}`
   nuDim(); setInterval(nuDim, 60_000)
 
   $('ditscherm').hidden = false
+  if (globalThis.android) {
+    $('zelfdraaien').hidden = true; $('androiddeel').hidden = false
+    $('naarAndroid').onclick = () => android.instellingen()
+  }
   const gedraaid = Number(localStorage.getItem('draai')) || 0, breed = top.innerWidth > top.innerHeight
   $('hangt').append(...[[0, ''], [90, ''], [270, ' andersom'], [180, ' andersom']].map(([slag, om]) => {
     const l = vink((breed === !(slag % 180) ? 'Liggend' : 'Staand') + om, '', slag === gedraaid, () => {
@@ -278,10 +282,11 @@ if (HIER) {
       zetVanScherm(Object.fromEntries(anders.map(k => [k, keuzes[k]])))
     })
   }
-  let hard = luid()
+  let hard
   const laatZien = () => { $('volume').firstElementChild.style.height = `${hard * 100}%`; $('volume').setAttribute('aria-valuenow', Math.round(hard * 100)) }
-  schuif($('volume'), { van: () => hard, tijdens(w) { hard = w; laatZien() }, klaar() { localStorage.setItem('volume', hard); speel('wekker') } })
-  laatZien()
+  schuif($('volume'), { van: () => hard, tijdens(w) { hard = w; laatZien() }, klaar() { zetLuid(hard); lees(); speel('wekker') } })
+  const lees = () => { hard = luid(); laatZien() }
+  lees(); addEventListener('focus', lees) // terug uit Android kan het volume anders zijn
   const SOORT = { wekker: 'Wekker', klaar: 'Timer', bel: 'Deurbel', melding: 'Melding', alarm: 'Alarm' }
   const UITLEG = {
     wekker: 'Kies je bij de wekker op het scherm een flow, dan klinkt die in plaats van dit geluid.',

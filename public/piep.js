@@ -31,8 +31,9 @@ export const kies = (soort, geluid) => localStorage.setItem(`geluid-${soort}`, g
 
 let audio = null, vorige = null
 export const klinkt = () => audio?.state === 'running'
-/** Van 0 tot 1. Elk scherm onthoudt zijn eigen stand. */
-export const luid = () => Number(localStorage.getItem('volume') ?? 1)
+/** Van 0 tot 1. In de kiosk-app is dit het volume van Android zelf; een gewone browser kan daar niet bij en onthoudt een eigen stand. */
+export const luid = () => globalThis.android ? android.volume() : Number(localStorage.getItem('volume') ?? 1)
+export const zetLuid = w => globalThis.android ? android.zetVolume(w) : localStorage.setItem('volume', w)
 
 /** Een browser kan niet zien of er een luidspreker is; dat geef je per scherm op. */
 export const metLuidspreker = () => localStorage.getItem('luidspreker') !== 'nee'
@@ -43,15 +44,16 @@ export async function geluid() { try { audio ??= new AudioContext(); await audio
 /** Wat er nog klinkt houdt meteen op. */
 export const stilte = () => vorige?.disconnect()
 
-/** Mag de browser nog geen geluid geven, dan niet alsnog bij een tik van veel later. */
-export async function speel(soort, sterkte = luid() ** 2) { // kwadraat: zo klinkt halverwege ook half zo hard
+/** `vol`: op volle sterkte, wat het volume ook is. Mag de browser nog geen geluid geven, dan niet alsnog bij een tik van veel later. */
+export async function speel(soort, vol = false) {
   if (!metLuidspreker()) return
   const begin = Date.now()
   await geluid()
   if (!klinkt() || Date.now() - begin > 1500) return
   stilte() // een nieuw voorbeeld klinkt niet door het vorige heen
   const uit = vorige = audio.createGain()
-  uit.gain.value = sterkte
+  if (vol) globalThis.android?.volop(2500) // Android zet het daarna zelf terug, ook als deze pagina weg is
+  uit.gain.value = vol || globalThis.android ? 1 : luid() ** 2 // kwadraat: zo klinkt halverwege ook half zo hard
   uit.connect(audio.destination)
   for (const [hoog, na, duur, sterk = 1, golf = 'sine', naar] of GELUIDEN[gekozen(soort)].tonen) {
     const o = audio.createOscillator(), g = audio.createGain(), nu = audio.currentTime + na

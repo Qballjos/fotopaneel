@@ -28,6 +28,7 @@ function zet(id, tekst) {
 }
 
 const staand = matchMedia('(orientation: portrait)')
+document.body.classList.toggle('lamp', Boolean(globalThis.android))
 let geprobeerd = false, plaat = null, licht = false, getekend = '', vorige
 /** Wat er in rust te zien is: de nachtklok, wijzers, je foto's of, zolang die er niet zijn, een kleurverloop. */
 function stijl(tijd, nu, weer) {

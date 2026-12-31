@@ -802,7 +802,7 @@ function over() {
     film = null; belFilm = false; clearTimeout(belEinde)
     o.replaceChildren(el('strong', { role: 'alert' }, [...new Set(nieuw.map(a => a.wat))].map((w, i) => i ? w.toLowerCase() : w).join(' en ')), el('p', {}, [...new Set(nieuw.map(({ d }) => d.waar ? `${d.naam}, ${d.waar}` : d.naam))].join(' en ')), dicht('Melding sluiten', () => nieuw.forEach(a => gezien.add(a.id))))
     // Altijd op volle sterkte, en na een tijd stil: is er niemand thuis, dan hebben alleen de buren er last van.
-    speel('alarm', 1); piep = setInterval(() => speel('alarm', 1), 2000)
+    speel('alarm', true); piep = setInterval(() => speel('alarm', true), 2000)
     stil = setTimeout(() => { clearInterval(piep); stilte() }, KLINKT.wekker)
   } else if (gaatAf) {
     const wekt = gaatAf === 'wekker'

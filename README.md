@@ -88,8 +88,22 @@ Wij gebruiken de [**Dxmart ZN-DP1002**](https://www.amazon.nl/dp/B0DNMGKW2H), ee
 - Gebruik het IP-adres van de server; `.local`-namen werken niet op dit lijstje.
 - Getest op het lijstje zelf met firmware `SSA_Frame_20260721`: foto's, klok, menu en live camerabeeld werken, en het paneel start vanzelf na een herstart. Dagenlang achter elkaar draaien is nog niet getest.
 - Zet bij die firmware eerst `persist.sys.usb.config` op `adb`, voordat je Frameo uitzet. Anders kun je er na een herstart misschien niet meer bij met USB. De gids legt het uit.
-- De kiosk-app staat standaard vast op liggend. Zet voor het bouwen in `AndroidManifest.xml` `android:screenOrientation` op `fullUser`; dan draait Android het beeld en het toetsenbord mee als je het lijstje draait. Laat bij Instellingen, Scherm de stand dan op de eerste keuze staan.
+- De kiosk-app staat standaard vast op liggend en geeft volume en helderheid niet door. Onze aanpassing daarvoor staat in [kiosk/homeyview.patch](kiosk/homeyview.patch); zie [Kiosk-app](#kiosk-app).
 - Geef het lijstje een vast adres in je router. Verandert het adres, dan laat het paneel het niet meer toe.
+
+### Kiosk-app
+
+In de kiosk-app regelt Android de hardware, en HomeyView bedient Android. Er zit dus nooit een tweede regelaar onder.
+
+| | In de aangepaste kiosk-app | In een gewone browser |
+|---|---|---|
+| Volume | Het mediavolume van Android | Een eigen stand onder die van het scherm |
+| Helderheid | De lamp van het scherm | Een donkere laag over het beeld |
+| Lichtsensor | Die van Android, als het scherm er een heeft | Alleen als de browser hem doorgeeft |
+| Draaien | Android, ook het toetsenbord | Zelf kiezen bij Instellingen, Scherm |
+| Android-instellingen | Knop bij Instellingen, Scherm | Niet |
+
+De aanpassing hoort bij [wesbos/photo-frame-dashboard](https://github.com/wesbos/photo-frame-dashboard) (MIT), versie `346b712`. Zet hem daarin met `git apply homeyview.patch` en bouw daarna met `dashboard/kiosk/build.sh`. Installeren over de bestaande app kan alleen met dezelfde sleutel; je adres en instellingen blijven dan staan.
 
 Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt. Zet het adres van het scherm in `TOEGESTANE_IPS`.
 
@@ -137,57 +151,7 @@ Albums, fototijd en nachtstand uit `.env` gelden tot je op de instelpagina voor 
 
 Een fotolijst hoeft niet zo fel te zijn als een monitor. Op het scherm zelf, bij Instellingen, Scherm, veeg je de helderheid voor overdag en voor 's avonds, en hoe warm de kleuren zijn. Rond zonsondergang gaat de ene stand vloeiend over in de andere. Een alarm blijft altijd op volle sterkte in beeld. Een nieuw aanraakscherm begint op 53% overdag, 23% 's avonds en 24% warm; een computer met een muis begint op volle helderheid. Elk scherm onthoudt zijn eigen stand, dus één container bedient zoveel schermen als je wilt.
 
-Heeft het scherm een lichtsensor en geeft de browser die door, dan volgt de helderheid het licht in de kamer. Dat kan een browser alleen via https, en in Chrome moet het nog apart aan staan. Op een Android-scherm met een lichtsensor zet je daarom beter in Android zelf Automatische helderheid aan; dat werkt samen met deze standen.
-
-HomeyView maakt het beeld donkerder, niet de lamp erachter. Is zwart nog te licht, zet dan ook de helderheid van het scherm zelf lager.
-
-## Koppelen met een QR-code
-
-Homey, Immich en agenda's kun je toevoegen zonder `.env`: kies Instellingen, Koppelen, typ de pincode en scan de code met een telefoon op het eigen netwerk. Een paneel zonder koppelingen opent deze pagina zelf. `TOEGESTANE_IPS` blijft nodig in `.env`.
-
-Op een adres uit `BEHEER_IPS` hoeft geen pincode: tik bij Koppelen op wat je wilt toevoegen.
-- De server probeert een koppeling eerst. Werkt hij niet, dan verandert er niets.
-- Homey en Immich van hier gaan vóór `.env`; agenda's komen erbij. Ontkoppel je, dan geldt `.env` weer.
-- Met dezelfde pincode open je ook de instellingen op het scherm zelf: tik in het menu op de knop Instellingen. Na 3 minuten zonder aanraking, of als je teruggaat, gaan ze weer op slot.
-- De eerste pincode kies je op een adres uit `BEHEER_IPS`. Alleen op een leeg paneel mag het op elk toegestaan scherm. Vergeten: kies op een beheeradres een nieuwe.
-- Opent het scherm het paneel op `localhost`, dan zoekt de server zelf zijn adres. In een container kan dat niet: open het paneel daar met het IP-adres van de server.
-
-## Eigen foto's
-
-Zonder Immich, of ernaast: voeg foto's toe vanaf je telefoon of computer.
-
-1. Op een adres uit `BEHEER_IPS`: kies Instellingen, Foto's toevoegen. Met een telefoon: kies Koppelen op het scherm, typ de pincode en scan de QR-code.
-2. Tik bij Foto's op Foto's kiezen. Je kunt er meer tegelijk kiezen: JPEG, PNG of WebP. Er passen er hoogstens 500 op.
-
-Ze staan binnen ongeveer een minuut op het scherm, bij de klokken met foto's. Weghalen doe je op dezelfde pagina. Je telefoon of computer verkleint ze eerst tot hoogstens 1920 beeldpunten breed of hoog; datum en plaats gaan niet mee en staan dus ook niet op het scherm. Aan Immich verandert niets.
-
-## Agenda's
-
-Kies bij Koppelen Google, Apple, Outlook of Anders. Het paneel leest alleen.
-
-- **Apple** zonder openbare link: gebruikt een app-wachtwoord, nooit je gewone wachtwoord. Je maakt het op account.apple.com en kunt het daar weer intrekken.
-- Kies je agenda, open hem met de knop, kopieer de link en plak hem. Dat kan op de telefoon waarmee je de QR-code scant.
-- **Google** en **Outlook**: gewoon inloggen in plaats van een link kan zodra het product bij Google en Microsoft is aangemeld (zie hieronder).
-- Het scherm kent afspraken van een jaar terug tot twee jaar vooruit.
-
-### Voor de maker: het product aanmelden
-
-Dit gebeurt één keer voor alle panelen samen, met een account van het product. Gebruikers merken er niets van.
-
-1. **Google**: maak een project met een app van het type External en een client van het type Web application. Zet de Google Calendar API aan en geef als terugkeeradres `https://<adres>/terug` op. Zonder keuring door Google kunnen hoogstens 100 mensen inloggen, na een waarschuwing.
-2. Zet `inlogdienst/server.js` online achter https, met `GOOGLE_ID`, `GOOGLE_SECRET` en `ADRES=https://<adres>`. De dienst bewaart en logt niets. Inlogsleutels gaan er wel doorheen, bij het inloggen en daarna ongeveer elk uur; afspraken nooit.
-3. **Microsoft**: maak een app voor werk- en persoonlijke accounts, sta public client flows toe en geef het recht `Calendars.ReadBasic`.
-4. Vul `product.json` in: `inlogdienst` met het adres van stap 2 en `microsoft` met het nummer van de app. Geen van beide is geheim.
-
-## Deurbel in beeld
-
-Als er wordt aangebeld, komt de camera een halve minuut in beeld op alle schermen, ook 's nachts. Raak je het beeld aan, dan blijft het langer staan.
-
-1. Vink de camera aan bij Instellingen, Hele huis, en sla op.
-2. Kies daar bij Deurbel Toon de links en kopieer de link van die camera.
-3. Maak in Homey een flow. Als: het aanbellen van je deurbel. Dan: "Maak een HTTP-verzoek", met POST en de link.
-
-De link bevat een sleutel. Wordt het adres van de server anders, maak dan de link opnieuw.
+Met de aangepaste [kiosk-app](#kiosk-app) regel je zo de lamp van het scherm zelf, en kiest een lichtsensor tussen overdag en 's avonds. Een gewone browser kan niet bij de lamp en maakt het beeld donkerder; is zwart dan nog te licht, zet dan ook de helderheid van het scherm zelf lager. De lichtsensor geeft een browser alleen door via https, en in Chrome moet dat nog apart aan staan. Warme kleuren zijn overal een laag over het beeld.
 
 ## Geluid
 
@@ -221,7 +185,7 @@ Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat
 - Valt Immich, Homey of de server weg, dan lopen klok en nachtstand door en blijft de laatste foto staan. Daarna herstelt alles vanzelf.
 - Lampen, zonwering, schakelaars, camera's en speakers krijgen het icoon dat ze in Homey hebben. Verander je het daar, dan verandert het hier mee.
 - Omhoog en omlaag vegen is meer en minder: helderheid, volume, zonwering en temperatuur (behalve in Eco).
-- Tik op de naam van de plek om een andere plek te kiezen. Liggend of staand kies je op het scherm zelf bij Instellingen, Scherm. Staand komen personen op een foto niet vóór de cijfers.
+- Tik op de naam van de plek om een andere plek te kiezen. In de aangepaste kiosk-app draait het beeld vanzelf mee; anders kies je liggend of staand op het scherm zelf bij Instellingen, Scherm. Staand komen personen op een foto niet vóór de cijfers.
 - Veeg opzij voor het volgende menu, of in de agenda voor een andere maand.
 - Veeg opzij over een foto voor de volgende foto. Een tik opent het menu: die eerste tik schakelt niets. Na 30 seconden zonder aanraking komt de foto terug; bij een camera na 5 minuten. Loopt er een timer, dan blijft die in beeld tot hij klaar is. Sluit je het menu zelf, dan telt hij door op het rustscherm.
 - Een nieuw apparaat van een plek verschijnt vanzelf. Camera's, flows, stopcontacten en zonneschermen pas na een vinkje.
