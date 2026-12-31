@@ -897,12 +897,13 @@ function verbind(d, video, mis) {
     if (dood) return
     dood = true
     clearTimeout(wacht); clearInterval(bijhouden); pc?.close()
-    video.srcObject = null; video.removeAttribute('src'); video.load() // anders blijft de server beeld sturen
+    video.style.opacity = 0; video.srcObject = null; video.removeAttribute('src'); video.load() // anders blijft de server beeld sturen
   }
   const fout = () => { if (!dood) { stop(); mis() } }
   const wacht = setTimeout(fout, GEEN_BEELD)
   video.muted = true
-  video.addEventListener('playing', () => clearTimeout(wacht))
+  video.style.opacity = 0 // een WebView toont anders zijn eigen grote afspeelknop tot er beeld is
+  video.addEventListener('playing', () => { clearTimeout(wacht); video.style.opacity = '' })
   video.addEventListener('error', fout)
   video.addEventListener('ended', fout)
   if (!d.live) {
