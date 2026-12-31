@@ -30,6 +30,23 @@ export function leesAgenda(tekst) {
   return { naam, kleur: /^#[0-9a-f]{6}$/i.test(kleur) ? kleur : null, reeksen, los, gewijzigd }
 }
 
+const DAG = 86_400_000
+/**
+ * Waar het tellen van een reeks mag beginnen. Een reeks per dag of week die al jaren loopt slaat het verleden over, in hele stappen,
+ * zodat om de week ook om de week blijft. Met COUNT moet elke keer meetellen; per maand of jaar zijn het er weinig.
+ */
+function beginBij(e, van) {
+  const regels = e.component.getAllProperties('rrule').map(p => p.getFirstValue()), [{ freq, interval, count } = {}] = regels
+  const stap = { DAILY: 1, WEEKLY: 7 }[freq] * interval
+  if (regels.length !== 1 || !stap || count) return
+  const eerste = datum(e.startDate), duur = Math.max(0, datum(e.endDate) - eerste)
+  const over = Math.floor((van - eerste - duur - 2 * DAG) / DAG / stap) // twee dagen speling voor zomertijd en tijdzones
+  if (!(over > 0)) return
+  const begin = e.startDate.clone()
+  begin.adjust(over * stap, 0, 0, 0)
+  return begin
+}
+
 /** Alle afspraken van een agenda die tussen twee dagen vallen, die dagen meegerekend. */
 export function afspraken({ reeksen, los, gewijzigd, vast = [], kleur }, eerste, laatste, nummer = 0) {
   const uit = [], van = new Date(`${eerste}T00:00`), tot = new Date(`${schuifDag(laatste, 1)}T00:00`)
@@ -46,8 +63,8 @@ export function afspraken({ reeksen, los, gewijzigd, vast = [], kleur }, eerste,
   for (const e of los) try { neem(e, e.startDate, e.endDate) } catch { /* kapotte afspraak overslaan */ }
   for (const e of reeksen) {
     try {
-      const it = e.iterator(), anders = gewijzigd.get(e.uid)
-      // shortcut: telt vanaf de eerste keer; 20.000 keer is 54 jaar elke dag. Verhogen als een reeks per uur nodig is.
+      const it = e.iterator(beginBij(e, van)), anders = gewijzigd.get(e.uid)
+      // shortcut: 20.000 keer is met COUNT 54 jaar elke dag. Verhogen als een reeks per uur nodig is.
       for (let n = 0, t; n < 20_000 && (t = it.next()); n++) {
         const begin = datum(t)
         if (begin >= tot) break

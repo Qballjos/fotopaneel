@@ -66,3 +66,21 @@ test('eerstvolgende: geen hele dagen, niets van gisteren of overmorgen, en vlak 
   const om = t => eerstvolgende([undefined, a], Date.parse(t))?.titel
   assert.deepEqual(['2026-12-29T12:00Z', '2026-12-29T13:34Z', '2026-12-29T13:36Z', '2026-12-30T09:00Z', '2026-12-27T12:00Z'].map(om), ['Tandarts', 'Tandarts', 'Ontbijt', undefined, undefined])
 })
+
+test('een lange reeks slaat het verleden over en geeft precies hetzelfde als vanaf het begin tellen', () => {
+  const regels = ['FREQ=DAILY', 'FREQ=DAILY;INTERVAL=3', 'FREQ=DAILY;BYDAY=MO,WE', 'FREQ=WEEKLY', 'FREQ=WEEKLY;INTERVAL=2', 'FREQ=WEEKLY;INTERVAL=3;BYDAY=SU,TU,FR', 'FREQ=WEEKLY;INTERVAL=2;WKST=SU;BYDAY=SU,MO']
+  const tijden = [[`${W}20160106T233000`, `${W}20160107T013000`], [`${W}20160327T023000`, `${W}20160327T033000`], [':20160106T233000Z', ':20160107T003000Z'], [';VALUE=DATE:20160106', ';VALUE=DATE:20160110']]
+  for (const regel of regels) for (const [b, eind] of tijden) {
+    // Met COUNT telt de agenda alles vanaf de eerste keer; dat is hier de controle.
+    const maak = meer => ics(`UID:1\nSUMMARY:Les\nDTSTART${b}\nDTEND${eind}\nRRULE:${regel}${meer}\nEXDATE${W}20260330T233000`)
+    for (const [van, tot] of [['2016-01-01', '2016-02-15'], ['2026-03-20', '2026-04-20'], ['2026-10-20', '2026-10-31'], ['2026-12-31', '2026-12-31']]) {
+      assert.deepEqual(afspraken(maak(''), van, tot), afspraken(maak(';COUNT=9999'), van, tot), `${regel} ${b} ${van}`)
+    }
+  }
+})
+
+test('een reeks die voorbij is blijft voorbij', () => {
+  const a = ics(`UID:1\nSUMMARY:Les\nDTSTART${W}20160106T100000\nDTEND${W}20160106T110000\nRRULE:FREQ=WEEKLY;UNTIL=20260114T090000Z`)
+  assert.deepEqual(kort(a, '2026-01-08', '2026-02-28'), [['Les', '2026-01-14', '10:00', '11:00']])
+  assert.deepEqual(kort(a, '2026-06-01', '2026-06-30'), [])
+})
