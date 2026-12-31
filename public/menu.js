@@ -994,8 +994,8 @@ function zelfSchuiven() {
   for (const s of ['pointerup', 'pointercancel']) document.addEventListener(s, () => { v = null })
 }
 
-/** Opzij vegen gaat naar het volgende scherm of, in de agenda, de volgende maand. Vegen over een foto opent het menu. */
-function vegen() {
+/** Opzij vegen gaat naar het volgende scherm of, in de agenda, de volgende maand. Opzij vegen over een foto geeft de volgende foto; het menu opent alleen met een tik. */
+function vegen(volgendeFoto) {
   const vel = $('vel'), rustig = matchMedia('(prefers-reduced-motion: reduce)')
   let veeg = null, net = false
   const doel = stap => {
@@ -1025,7 +1025,7 @@ function vegen() {
     veeg = null
     if (!bezig) return
     net = true; setTimeout(() => { net = false }, 50) // de klik die een muis hierna nog geeft telt niet
-    if (!open) { if (e.type === 'pointerup') opent(); return }
+    if (!open) { if (e.type === 'pointerup' && Math.abs(dx) > 60) volgendeFoto(); return }
     const was = vel.style.transform
     vel.style.transform = ''
     if (e.type !== 'pointerup' || !verder || Math.abs(dx) < vel.clientWidth * .12) return speel({ transform: was }, { transform: 'none' }, 160)
@@ -1055,9 +1055,9 @@ function volg() {
   }
 }
 
-export function startMenu(maakAchtergrond) {
+export function startMenu(maakAchtergrond, volgendeFoto) {
   achtergrond = maakAchtergrond
-  vegen()
+  vegen(volgendeFoto)
   if (document.body.classList.contains('kwart')) zelfSchuiven()
   document.addEventListener('click', e => {
     if (!open) { if (!overNu) opent(e.target.closest?.('#datum') ? 'agenda' : e.target.closest?.('#weer') ? 'weer' : e.target.closest?.('#klok') ? 'wekker' : 'thuis') } else if (e.target.id === 'menu') sluit()

@@ -3,7 +3,7 @@ import { inRust, rustig, startMenu, tikMenu } from '/menu.js'
 import { cijferklok, wijzerplaat, wijzerstand } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 
-const VERVERS = 10 * 60_000, STATUS = 60_000, OPNIEUW = 30_000, WEER_GELDIG = 2 * 60 * 60_000, OVERGANG = 1000
+const VERVERS = 10 * 60_000, STATUS = 60_000, OPNIEUW = 30_000, WEER_GELDIG = 2 * 60 * 60_000, OVERGANG = 1200
 const $ = id => document.getElementById(id)
 const wacht = ms => new Promise(klaar => setTimeout(klaar, Math.max(0, ms)))
 
@@ -157,6 +157,7 @@ async function zetLos(img, foto, nogZichtbaar) {
   } catch { /* dan staan de cijfers gewoon over de foto */ }
 }
 
+let door = false // iemand veegde: de volgende foto hoeft niet op zijn beurt te wachten
 /** Hoogstens twee foto's tegelijk: de zichtbare en de volgende. */
 async function voorstelling() {
   let [voor, achter] = document.querySelectorAll('.laag')
@@ -165,7 +166,7 @@ async function voorstelling() {
   const uit = () => nacht() || !['foto', 'hoek'].includes(status.klok)
   const losWeg = () => { $('los').classList.remove('zichtbaar'); $('los').replaceChildren() }
   const leeg = () => {
-    for (const l of [voor, achter]) { l.classList.remove('zichtbaar'); l.replaceChildren() }
+    for (const l of [voor, achter]) { l.classList.remove('zichtbaar', 'klaar'); l.replaceChildren() }
     document.body.classList.remove('met-foto')
     losWeg()
     zet('fotodatum', ''); zet('plaats', '')
@@ -185,22 +186,26 @@ async function voorstelling() {
       await wacht(5000) // de vorige blijft intussen staan
       continue
     }
-    while (zichtbaar && !uit() && Date.now() - sinds < status.fotoSeconden * 1000) await wacht(250)
+    // Vooraf uitrekenen en klaarzetten: tijdens de overgang laat elk extra werk het beeld op een lijstje schokken.
+    const wordtLicht = [...achter.querySelectorAll('img')].some(isLicht)
+    achter.classList.add('klaar')
+    while (zichtbaar && !uit() && !door && Date.now() - sinds < status.fotoSeconden * 1000) await wacht(100)
     if (uit()) { leeg(); continue }
     losWeg()
     voor.style.zIndex = 0; achter.style.zIndex = 1 // de nieuwe komt over de oude heen, anders wordt het halverwege donker
     achter.classList.add('zichtbaar')
     document.body.classList.add('met-foto')
     zet('fotodatum', fotoDatum(foto.datum)); zet('plaats', foto.plaats)
-    zichtbaar = foto.id; sinds = Date.now()
+    zichtbaar = foto.id; sinds = Date.now(); door = false
     const img = achter.querySelector('img')
-    licht = [...achter.querySelectorAll('img')].some(isLicht); tik()
-    // shortcut: bij twee foto's en bij de kleine klok staat niemand vóór de cijfers; de server rekent met één liggend beeld.
-    if (!achter.querySelector('.paar') && status.klok === 'foto') zetLos(img, foto, () => zichtbaar === foto.id && Date.now() - sinds < status.fotoSeconden * 1000)
+    licht = wordtLicht; tik()
+    const los = !achter.querySelector('.paar') && status.klok === 'foto'
     ;[voor, achter] = [achter, voor]
     await wacht(OVERGANG + 100)
-    achter.classList.remove('zichtbaar')
+    achter.classList.remove('zichtbaar', 'klaar')
     achter.replaceChildren()
+    // shortcut: bij twee foto's en bij de kleine klok staat niemand vóór de cijfers; de server rekent met één liggend beeld.
+    if (los) zetLos(img, foto, () => zichtbaar === foto.id && Date.now() - sinds < status.fotoSeconden * 1000)
   }
 }
 
@@ -224,4 +229,4 @@ function bijgewerkt(s) {
 ververs('/api/status', s => { bijgewerkt(s); if (statusTijd && s.fotos !== status.fotos) haal('/api/fotos').then(neemFotos, () => {}); status = s; statusTijd = Date.now(); zetTijdzone(s.tijdzone); document.body.classList.toggle('met-agenda', Boolean(s.agenda)); tik(); eersteKeer(s) }, STATUS)
 setTimeout(() => { geprobeerd = true }, 5000)
 voorstelling()
-startMenu(() => { const img = document.querySelector('.laag.zichtbaar img'); return img && vervaag(img, 1) })
+startMenu(() => { const img = document.querySelector('.laag.zichtbaar img'); return img && vervaag(img, 1) }, () => { door = true })

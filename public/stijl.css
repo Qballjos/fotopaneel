@@ -26,7 +26,9 @@ body {
 /* Deze vlakken blijven los bewaard: anders tekent het lijstje ze bij elk openen en sluiten van het menu opnieuw. */
 .laag, #glas, #los, #zacht, #klok, #menu { will-change: opacity }
 .laag { position: absolute; inset: 0; opacity: 0 }
-.laag.zichtbaar { opacity: 1; transition: opacity 1s }
+/* Onzichtbaar, maar al wel getekend: anders gebeurt dat pas bij het begin van de overgang. */
+.laag.klaar { opacity: .002 }
+.laag.zichtbaar { opacity: 1; transition: opacity 1.2s ease-in-out }
 .laag > * { position: absolute; width: 100%; height: 100%; object-fit: cover }
 .laag > .pas { object-fit: contain }
 .paar { display: flex; gap: .3rem }
