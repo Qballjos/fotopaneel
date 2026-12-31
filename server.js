@@ -32,7 +32,7 @@ const BESTANDEN = Object.fromEntries([
   ['/instellingen', 'instellingen.html'],
   ['/koppelen', 'koppelen.html'],
   ['/telefoon', 'telefoon.html'],
-  ...['stijl.css', 'start.js', 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'menu.js', 'menu.css', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'telefoon.js', 'koppel.css', 'inter.ttf',
+  ...['logo.svg', 'stijl.css', 'start.js', 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'menu.js', 'menu.css', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'telefoon.js', 'koppel.css', 'inter.ttf',
     ...['lamp', 'zonwering', 'klimaat', 'mood', 'flow', 'speaker', 'schakelaar', 'camera', 'timer', 'huis', 'kruis', 'omhoog', 'omlaag', 'stop', 'vorig', 'volgend', 'speel', 'pauze', 'schudden', 'herhaal', 'herhaal-een', 'volume', 'kast', 'instellen', 'terug', 'deur', 'batterij', 'bel', 'los', 'slaapt', 'stroom'].map(b => `iconen/${b}.svg`), ...['zon', 'maan', 'half', 'wolk', 'regen', 'sneeuw'].map(b => `weer/${b}.svg`)].map(b => ['/' + b, b]),
 ])
 
@@ -40,7 +40,7 @@ const BESTANDEN = Object.fromEntries([
 const VERSIE = Object.values(BESTANDEN).reduce((h, b) => h.update(readFileSync(new URL(`public/${b}`, import.meta.url))), createHash('sha256')).digest('hex').slice(0, 12)
 
 // Wat een onbekende telefoon mag openen, en alleen zolang er een koppelcode loopt.
-const VOOR_TELEFOON = ['/telefoon', '/inloggen/google', '/telefoon.js', '/koppel.css', '/regels.js', '/inter.ttf', '/weer/half.svg']
+const VOOR_TELEFOON = ['/telefoon', '/inloggen/google', '/telefoon.js', '/koppel.css', '/regels.js', '/inter.ttf', '/logo.svg']
 /** Eigen foto's hebben een naam die niet te raden is; foto's uit Immich krijgt een onbekende telefoon nooit. */
 const EIGEN_FOTO = /^\/foto\/eigen-[\w-]+$/
 const MAX_ICAL = 10_000_000, MAX_UPLOAD = 6_000_000
@@ -613,5 +613,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let server
   try { server = maakServer(inst, fetch, Date.now, homey) } catch (e) { console.error(e.message); process.exit(1) }
   if (inst.homeyUrl) homey.werkBij()
-  server.listen(inst.poort, () => console.log(`Fotopaneel draait op poort ${inst.poort}`))
+  server.listen(inst.poort, () => console.log(`HomeyView draait op poort ${inst.poort}`))
 }

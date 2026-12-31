@@ -1,4 +1,6 @@
-# Fotopaneel
+<img src="docs/beeld/icoon.svg" width="72" alt="">
+
+# HomeyView
 
 Een fotolijst voor in huis: foto's uit Immich of van je eigen telefoon of computer, met grote glazen cijfers achter wie er op de foto staat, de datum en het weer uit Homey. 's Nachts een zwart scherm met een donkerrode klok. Na een tik verschijnt een menu voor lampen, zonwering, klimaat, camera's, muziek, stopcontacten, moods, flows en een timer. Immich mag ontbreken: dan staat de klok op een kleurverloop of heeft hij wijzers. Gemaakt voor elke Homey Pro; getest met één Homey Pro en Immich 3.4.3. De schermen zijn in het Nederlands.
 
@@ -90,6 +92,22 @@ Wij gebruiken de [**Dxmart ZN-DP1002**](https://www.amazon.nl/dp/B0DNMGKW2H), ee
 - Geef het lijstje een vast adres in je router. Verandert het adres, dan laat het paneel het niet meer toe.
 
 Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt. Zet het adres van het scherm in `TOEGESTANE_IPS`.
+
+### Eigen opstartbeeld
+
+![Opstartanimatie van HomeyView](docs/beeld/opstart.gif)
+
+In [`opstartbeeld`](opstartbeeld) staan de animatie en het stilstaande logo voor de Dxmart ZN-DP1002 met firmware `SSA_Frame_20260721`. Op een ander scherm passen ze waarschijnlijk niet. Maak eerst een back-up van de firmware.
+
+De animatie vervangen, met het lijstje aan de USB-kabel:
+
+```bash
+adb root && adb wait-for-device && adb pull /system/media/bootanimation.zip bootanimation-oud.zip && adb shell mount -o rw,remount /system && adb push opstartbeeld/bootanimation.zip /system/media/bootanimation.zip && adb shell chmod 644 /system/media/bootanimation.zip && adb reboot
+```
+
+Terug naar het oude beeld: dezelfde stappen, met `bootanimation-oud.zip`.
+
+Het stilstaande logo, dat je direct na het aanzetten ziet, zit in de partitie `resource`, samen met gegevens die het lijstje nodig heeft om op te starten. Vervang daarin alleen `logo.bmp` en `logo_kernel.bmp` door `opstartbeeld/logo.bmp` (even groot, 800 × 1280, een kwartslag gedraaid) en lees de partitie na het schrijven terug voordat je herstart. Gaat dit mis, dan start het lijstje mogelijk niet meer op.
 
 ## Instellingen
 
@@ -234,4 +252,4 @@ Het model dat personen en dieren losmaakt is u2netp van [U-2-Net](https://github
 
 De foto's in `docs/beeld` komen van Unsplash en vallen onder de [Unsplash-licentie](https://unsplash.com/license), niet onder MIT. Fotografen: [Jf Brou](https://unsplash.com/photos/915UJQaxtrk), [Andreas Conrad FrontRowSociety](https://unsplash.com/photos/106n31yd7uY), [William Bout](https://unsplash.com/photos/7cdFZmLlWOM), [Daniel J. Schwarz](https://unsplash.com/photos/XAfyShV-bAo), [Oscar Sutton](https://unsplash.com/photos/yihlaRCCvd4) en [Josh Lemmon](https://unsplash.com/photos/uzNUoanh8ok).
 
-Dit is een hobbyproject en geen product van Homey, Athom of Immich.
+Dit is een hobbyproject en geen product van Homey, Athom, Apple, Google of Immich.

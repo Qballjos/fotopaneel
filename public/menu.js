@@ -625,7 +625,7 @@ function energiescherm() {
 }
 
 function thuisIndeling(lijst, knoppen) {
-  if (!lijst.length && !knoppen.length) return [leeg(beeld.thuisUit.length ? 'Hier staat niets, want in de instellingen is bij Thuis bijna alles uitgezet. Onderaan vind je alles nog wel.' : 'Hier is nog niets te bedienen. Zet apparaten bij deze plek op de instelpagina van het fotopaneel, of kies een andere plek.')]
+  if (!lijst.length && !knoppen.length) return [leeg(beeld.thuisUit.length ? 'Hier staat niets, want in de instellingen is bij Thuis bijna alles uitgezet. Onderaan vind je alles nog wel.' : 'Hier is nog niets te bedienen. Zet apparaten bij deze plek op de instelpagina van HomeyView, of kies een andere plek.')]
   if (lijst.length % 2) (lijst.find(k => k.el.classList.contains('camera')) ?? lijst.at(-1)).el.classList.add('breed')
   return [el('div', { class: 'thuis' }, vak(`kaarten${lijst.length < 3 ? ' weinig' : ''}`, lijst), ...(knoppen.length ? [vak('rij', knoppen)] : []))]
 }
