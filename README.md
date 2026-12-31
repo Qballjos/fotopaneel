@@ -24,7 +24,7 @@ De container bevat alles wat de server nodig heeft. Op het scherm zelf installee
 
 ### Unraid
 
-Getest als container, nog niet op een Unraid-server.
+Draait op Unraid 7.4, met camerabeeld via een Intel Arc.
 
 1. Open de terminal van Unraid en haal het sjabloon op:
 
@@ -34,7 +34,7 @@ Getest als container, nog niet op een Unraid-server.
 
 2. Kies **Docker**, **Add Container** en bij **Template** `homeyview`.
 3. Vul bij **Schermen** de IP-adressen van je schermen in en bij **Beheer** die van je eigen computer. Is poort 8090 bezet, kies dan een andere.
-4. Heb je een Intel- of AMD-videochip, voeg dan een **Device** `/dev/dri` toe en zet **Videohardware** op `vaapi`. Dat ontlast de processor bij camerabeeld.
+4. Heb je een Intel- of AMD-videochip, voeg dan een **Device** `/dev/dri` toe en zet **Videohardware** op `vaapi`. Dat ontlast de processor bij camerabeeld. Heb je er meer dan één, dan zoekt HomeyView zelf de eerste die werkt; lukt het met geen enkele, dan doet de processor het.
 5. Kies **Apply** en open `http://<adres van de server>:8090`.
 
 ### Andere computers

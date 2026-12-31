@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { readdirSync } from 'node:fs'
 
 const HOOGSTENS = 3, ACHTER = 8_000_000, MAX_BLOK = 32_000_000, MAX_DUUR = 10 * 60_000, GEEN_BEELD = 15_000
 /** Per camera één omzetting, hoeveel schermen er ook kijken. */
@@ -72,14 +73,29 @@ function speel(adres, programma, hardware, kijkers, stilte) {
   return deze
 }
 
-function maakBeeld(id, adres, programma, hardware, stilte) {
+let goedeChip = null
+/** Een computer kan meer videochips hebben, en niet elke chip kan alles. Wat eenmaal werkte, blijft de keuze. */
+function chips(map) {
+  if (goedeChip) return [goedeChip]
+  let namen = []
+  try { namen = readdirSync(map).filter(n => n.startsWith('renderD')).sort() } catch { /* geen videochip doorgegeven */ }
+  return namen.map(n => ({ ...HARDWARE.vaapi, voor: HARDWARE.vaapi.voor.map(v => v.startsWith('/dev/dri/') ? `/dev/dri/${n}` : v) }))
+}
+
+function maakBeeld(id, adres, programma, hardware, stilte, dri) {
   const beeld = { kijkers: new Set(), wachters: 0, nu: null }
-  const probeer = async h => { beeld.nu = speel(adres, programma, HARDWARE[h], beeld.kijkers, stilte); await beeld.nu.eerste }
-  beeld.eerste = probeer(hardware).catch(e => {
-    if (hardware === 'geen' || !beeld.wachters) throw e
-    console.error(`Videohardware "${hardware}" werkt niet, de processor neemt het over:`, e.message)
-    return probeer('geen')
-  })
+  const rij = hardware === 'geen' ? [] : hardware === 'vaapi' ? chips(dri) : [HARDWARE[hardware]]
+  if (hardware === 'vaapi' && !rij.length) console.error('Geen videochip gevonden, de processor neemt het over')
+  const probeer = async ([h, ...rest]) => {
+    beeld.nu = speel(adres, programma, h, beeld.kijkers, stilte)
+    try { await beeld.nu.eerste } catch (e) {
+      if (!rest.length || !beeld.wachters) throw e
+      console.error(`Videohardware "${hardware}" werkt niet, ${rest.length > 1 ? 'de volgende videochip' : 'de processor'} neemt het over:`, e.message)
+      return probeer(rest)
+    }
+    if (hardware === 'vaapi' && rest.length) goedeChip = h
+  }
+  beeld.eerste = probeer([...rij, HARDWARE.geen])
   const weg = () => { if (beelden.get(id) === beeld) beelden.delete(id); for (const res of beeld.kijkers) res.end() }
   beeld.eerste.then(() => beeld.nu.klaar).then(weg, weg)
   // Kijkt er niemand meer, dan stopt het omzetten; wie daarna komt begint opnieuw.
@@ -89,13 +105,13 @@ function maakBeeld(id, adres, programma, hardware, stilte) {
 }
 
 /** Lukt het nog vóór het eerste beeld niet, dan een fout; daarna eindigt de stroom gewoon. */
-export async function stuurVideo(id, adres, res, { programma = 'ffmpeg', hardware = 'geen', stilte = GEEN_BEELD } = {}) {
+export async function stuurVideo(id, adres, res, { programma = 'ffmpeg', hardware = 'geen', stilte = GEEN_BEELD, dri = '/dev/dri' } = {}) {
   if (!/^(rtsps?|rtmps?|https?):\/\//.test(adres ?? '')) throw new Error('onbekend soort videoadres')
   if (res.destroyed) return
   let beeld = beelden.get(id)
   if (!beeld) {
     if (beelden.size >= HOOGSTENS) throw new Error('er worden al te veel camera\'s tegelijk bekeken')
-    beeld = maakBeeld(id, adres, programma, hardware, stilte)
+    beeld = maakBeeld(id, adres, programma, hardware, stilte, dri)
   }
   let wacht = true
   const klaar = () => { if (wacht) { wacht = false; beeld.wachters-- } }
