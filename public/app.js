@@ -4,7 +4,7 @@ import { cijferklok, wijzerplaat, wijzerstand } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { dim } from '/dimmer.js'
 
-const VERVERS = 10 * 60_000, STATUS = 60_000, OPNIEUW = 30_000, WEER_GELDIG = 2 * 60 * 60_000, OVERGANG = 1200
+const VERVERS = 10 * 60_000, STATUS = 60_000, OPNIEUW = 5000, WEER_GELDIG = 2 * 60 * 60_000, OVERGANG = 1200
 const $ = id => document.getElementById(id)
 const wacht = ms => new Promise(klaar => setTimeout(klaar, Math.max(0, ms)))
 

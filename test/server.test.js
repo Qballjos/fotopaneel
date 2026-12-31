@@ -369,6 +369,12 @@ test('losmaken: alleen voor fotos uit de lijst; mislukt het, dan niets onthouden
   assert.ok(!existsSync(join(s.map, 'los')))
 })
 
+test('de volgende afspraak staat al in het eerste antwoord na het starten', async t => {
+  const s = await start(t, { env: { AGENDAS: 'https://agenda/x' } }), over = new Date(s.tijd + 3_600_000).toISOString().replace(/[-:]|\.\d+/g, '')
+  s.ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART:${over}\r\nSUMMARY:Tandarts\r\nEND:VEVENT\r\nEND:VCALENDAR`
+  assert.equal((await (await s.get('/api/status')).json()).straks?.titel, 'Tandarts')
+})
+
 test('de agenda komt op het scherm, de geheime link nergens', async t => {
   const fouten = [], log = console.error
   console.error = (...a) => fouten.push(a.join(' '))

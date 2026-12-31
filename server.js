@@ -542,7 +542,9 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     }
     if (pad === '/api/status') {
       const w = inst.homeyUrl ? await weer() : null
-      for (const a of agendas) a() // alvast bijwerken, zodat het agendascherm meteen opent
+      const halen = agendas.map(a => a()) // alvast bijwerken, zodat het agendascherm meteen opent
+      // Net gestart is er nog niets: even wachten, anders staat de volgende afspraak pas een minuut later op het scherm.
+      if (agendas.some(a => !a.nu())) await Promise.race([Promise.all(halen), new Promise(klaar => setTimeout(klaar, 3000).unref())])
       return json({ versie: VERSIE, leeg: !inst.homeyUrl && !inst.immichUrl && !agendas.length && !eigen.lijst.size, fotos: eigen.versie, agenda: agendas.length > 0, straks: eerstvolgende(agendas.map(a => a.nu()), nu()), klok: keuzes.klok, thema: keuzes.thema, zon: await zon() || null, fotoSeconden: keuzes.fotoSeconden, nachtVan: keuzes.nachtVan, nachtTot: keuzes.nachtTot, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone, weer: w && nu() - w.tijd < WEER_GELDIG ? w.waarde : null })
     }
     if (pad === '/api/agenda') {
