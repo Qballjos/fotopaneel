@@ -102,9 +102,12 @@ export function straksTekst(begin, nu, tijd, datum) {
   return datum.format(begin) === datum.format(nu) ? om : `Morgen, ${om}`
 }
 
+/** Deuren die al even open staan. */
+export const langOpen = (deuren, nu) => deuren.filter(d => d.beschikbaar && d.waarden.alarm_contact && nu - d.op >= 10 * 60_000)
+
 /** Korte regels voor op het rustscherm: deuren die al even open staan en batterijen die bijna leeg zijn. */
 export function berichten(deuren, leeg, nu) {
-  const open = deuren.filter(d => d.beschikbaar && d.waarden.alarm_contact && nu - d.op >= 10 * 60_000)
+  const open = langOpen(deuren, nu)
   const duur = ms => { const m = Math.floor(ms / 60_000); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)} uur` : `${Math.floor(m / 1440)} dagen` }
   return {
     deuren: open.length > 2 ? [`${open.length} deuren of ramen open`] : open.map(d => `${d.naam} al ${duur(nu - d.op)} open`),

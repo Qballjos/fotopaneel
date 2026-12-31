@@ -179,7 +179,7 @@ De link bevat een sleutel. Wordt het adres van de server anders, maak dan de lin
 
 ## Geluid
 
-Heeft je scherm een luidspreker, dan piept het zelf bij de wekker en de timer, en klinkt er een bel als de deurbel in beeld komt. Hoe hard, en of de bel klinkt, kies je op dat scherm zelf bij Instellingen, Geluid.
+Heeft je scherm een luidspreker, dan klinkt het zelf bij de wekker, de timer, de deurbel, een nieuwe melding (een deur die lang open staat, een batterij die bijna leeg is) en een alarm van een rook-, CO-, hitte- of watermelder. Bij een alarm is dat een sirene op volle sterkte, tot iemand de melding sluit en hooguit 10 minuten. Op dat scherm kies je bij Instellingen, Geluid hoe hard, en voor elk een eigen geluid. Tik erop om het te horen. Behalve bij de wekker en de timer kan dat ook stil zijn. Heeft het scherm geen luidspreker, haal daar dan het vinkje weg: de keuzes verdwijnen en het scherm blijft stil.
 
 Niet elk scherm heeft een luidspreker. Laat dan een speaker in huis klinken, met een flow in Homey. Dat kan met elke speaker die in Homey iets kan afspelen of uitspreken; de namen van de kaarten verschillen per merk. Deze stappen staan ook op de instelpagina, bij Geluid.
 

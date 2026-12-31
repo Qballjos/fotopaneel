@@ -1,5 +1,5 @@
-import { alsDeel, berichten, houVol, lampDeel, maandrooster, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
-import { bel as dingdong, geluid, klinkt as magKlinken, luid, metBel, toon } from '/piep.js'
+import { alsDeel, berichten, langOpen, houVol, lampDeel, maandrooster, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
+import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from '/piep.js'
 import { schuif } from '/schuif.js'
 
 const TERUG = 30_000, ONGEVOELIG = 400, KIJKTIJD = 5 * 60_000, GEEN_BEELD = 25_000, STIL = 60_000, BELTIJD = 30_000, PLAATJE = 10_000, ACHTERSTAND = 1
@@ -485,7 +485,7 @@ function klankkeuze(soort) {
     s.value = was?.id ?? ''
     return el('label', {}, el('span', {}, naam), s)
   }
-  return el('div', { class: 'klank' }, keuze('flow', 'Geluid', 'Dit scherm piept'), keuze('naStop', soort === 'wekker' ? 'Bij Stop' : 'Bij Klaar', 'Geen flow'))
+  return el('div', { class: 'klank' }, keuze('flow', 'Geluid', metLuidspreker() ? 'Dit scherm' : 'Geen geluid'), keuze('naStop', soort === 'wekker' ? 'Bij Stop' : 'Bij Klaar', 'Geen flow'))
 }
 
 function wekkerscherm() {
@@ -761,17 +761,26 @@ function mensen() {
   }
 }
 
+let gemeld = null
+/** Een nieuwe melding klinkt één keer. Niet voor wat er bij het openen al stond, en 's nachts niet. */
+function meldGeluid() {
+  if (!verbonden || !beeld?.bereikt) return
+  const nu = [...inRust('deuren') ? langOpen(vanSoort('contact'), Date.now() - verschil).map(d => d.id) : [], ...inRust('batterijen') ? beeld.leeg : []]
+  if (gemeld && nu.some(x => !gemeld.includes(x)) && !overNu && !document.body.classList.contains('nacht')) speel('melding')
+  gemeld = nu
+}
+
 let contact = Date.now()
 /** De regels rechtsonder op het rustscherm. Zonder verbinding weten we niets, en komen ook alarmen en de deurbel niet door: dat staat er dan. */
 function tips() {
-  mensen()
+  mensen(); meldGeluid()
   if (verbonden && (beeld.bereikt || !beeld.gekoppeld)) contact = Date.now()
   const b = verbonden && beeld?.bereikt ? berichten(vanSoort('contact'), beeld.leeg, Date.now() - verschil) : { deuren: [], batterijen: [] }
   const lijst = Object.entries(b).flatMap(([soort, regels]) => inRust(soort) ? regels.map(r => [soort, r]) : [])
   if (Date.now() - contact > STIL) lijst.push(['los', verbonden ? 'Geen verbinding met Homey' : 'Geen verbinding met de server'])
   if (eind) lijst.push(['los tijd', `Timer ${restTijd(eind - Date.now())}`])
   if (wek.snooze) lijst.push(['los bel', `De wekker gaat om ${wek.snooze.tijd} weer af`])
-  if ((wek.aan || wek.snooze) && !klank.wekker.flow && (!luid() || !magKlinken())) lijst.push(['los bel', luid() ? 'Tik op het scherm, anders heeft de wekker geen geluid' : 'Het volume staat op nul: de wekker geeft geen geluid'])
+  if ((wek.aan || wek.snooze) && !klank.wekker.flow && (!metLuidspreker() || !luid() || !magKlinken())) lijst.push(['los bel', !metLuidspreker() ? 'De wekker heeft geen geluid: kies er een flow bij' : luid() ? 'Tik op het scherm, anders heeft de wekker geen geluid' : 'Het volume staat op nul: de wekker geeft geen geluid'])
   const vorm = JSON.stringify(lijst)
   if ($('tips').dataset.vorm === vorm) return
   $('tips').dataset.vorm = vorm
@@ -784,7 +793,7 @@ function belt() {
   const bel = beeld.bel, d = bel && beeld.dingen.find(x => x.id === bel.id)
   if (!d || bel.nr === belNr) return
   belNr = bel.nr; belFilm = true
-  if (metBel()) dingdong()
+  speel('bel')
   if (film?.id !== d.id) overNu = '' // ook als er al een andere camera open stond
   film = d
   clearTimeout(belEinde); belEinde = setTimeout(filmDicht, BELTIJD)
@@ -803,19 +812,24 @@ function over() {
   overNu = wat
   if (film) { ruimOp(); opbouw = '' } // niet twee keer beeld van dezelfde camera ophalen
   stopFilm?.(); stopFilm = null
-  clearInterval(piep); clearTimeout(stil)
+  if (piep) stilte()
+  clearInterval(piep); clearTimeout(stil); piep = null
   const o = $('over'), dicht = (t, fn) => el('button', { class: 'weg-ermee', onclick: e => { e.stopPropagation(); fn(); over(); werkBij(); herstart() } }, t)
   o.className = wat.split(' ')[0]
   o.hidden = !wat
   if (nieuw.length) {
     film = null; belFilm = false; clearTimeout(belEinde)
     o.replaceChildren(el('strong', { role: 'alert' }, [...new Set(nieuw.map(a => a.wat))].map((w, i) => i ? w.toLowerCase() : w).join(' en ')), el('p', {}, [...new Set(nieuw.map(({ d }) => d.waar ? `${d.naam}, ${d.waar}` : d.naam))].join(' en ')), dicht('Melding sluiten', () => nieuw.forEach(a => gezien.add(a.id))))
+    // Altijd op volle sterkte, en na een tijd stil: is er niemand thuis, dan hebben alleen de buren er last van.
+    speel('alarm', 1); piep = setInterval(() => speel('alarm', 1), 2000)
+    stil = setTimeout(() => { clearInterval(piep); stilte() }, KLINKT.wekker)
   } else if (gaatAf) {
     const wekt = gaatAf === 'wekker'
     o.replaceChildren(el('strong', { role: 'alert' }, wekt ? klinkt.tijd : 'Tijd is om'), klankregel, ...(wekt ? [dicht(`Nog ${SNOOZE} minuten`, snooze)] : []), dicht(wekt ? 'Stop' : 'Klaar', () => { gaatAf = ''; klankStop() }))
     // Met een flow piept het scherm alleen zolang die nog niet gestart is.
-    geluid(); if (!klank[gaatAf].flow) toon()
-    piep = setInterval(() => { if (!klinkt?.loopt) toon() }, 2000)
+    const soort = gaatAf
+    geluid(); if (!klank[soort].flow) speel(soort)
+    piep = setInterval(() => { if (!klinkt?.loopt) speel(soort) }, 2000)
     // Is er niemand thuis, dan komen na de wekker de foto's terug; anders zou hij morgen niet meer afgaan.
     stil = setTimeout(() => { clearInterval(piep); klankStop(); if (wekt) { gaatAf = ''; over(); werkBij() } }, KLINKT[gaatAf] - (Date.now() - (klinkt?.sinds ?? Date.now())))
   } else if (film) speelAf(film, o)

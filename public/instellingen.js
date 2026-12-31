@@ -1,7 +1,7 @@
 import { fotosBijKlok, kleurPagina } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
-import { bel, geluid, luid, metBel, toon as piep } from '/piep.js'
+import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel } from '/piep.js'
 import { schuif } from '/schuif.js'
 
 const $ = id => document.getElementById(id)
@@ -236,11 +236,37 @@ $('form').addEventListener('submit', async e => {
 if (location.search === '?scherm') {
   let stand = luid()
   const laatZien = () => { $('volume').firstElementChild.style.height = `${stand * 100}%`; $('volume').setAttribute('aria-valuenow', Math.round(stand * 100)) }
-  schuif($('volume'), { van: () => stand, tijdens(w) { stand = w; laatZien() }, klaar() { localStorage.setItem('volume', stand); geluid().then(piep) } })
+  schuif($('volume'), { van: () => stand, tijdens(w) { stand = w; laatZien() }, klaar() { localStorage.setItem('volume', stand); speel('wekker') } })
   laatZien()
-  $('belkeuze').append(vink('Bel bij aanbellen', 'Alleen op dit scherm', metBel(), ja => { localStorage.setItem('bel', ja ? 'aan' : 'uit'); if (ja) bel() }))
-  $('belkeuze').addEventListener('input', e => e.stopPropagation()) // is al bewaard, dus Opslaan hoeft niet
-} else { $('volume').hidden = true; $('volumeuitleg').textContent = 'Dit stel je in op het scherm zelf: tik daar in het menu op Instellingen en kies Geluid.' }
+  const SOORT = { wekker: 'Wekker', klaar: 'Timer', bel: 'Deurbel', melding: 'Melding', alarm: 'Alarm' }
+  const UITLEG = {
+    wekker: 'Kies je bij de wekker op het scherm een flow, dan klinkt die in plaats van dit geluid.',
+    klaar: 'Kies je bij de timer op het scherm een flow, dan klinkt die in plaats van dit geluid.',
+    bel: 'Klinkt als de camera van de deurbel vanzelf in beeld komt. Zet daarvoor de link bij Hele huis, Deurbel in een flow.',
+    melding: "Klinkt één keer als een deur of raam 10 minuten open staat of een batterij bijna leeg is. 's Nachts niet, en alleen voor meldingen die op het scherm aan staan.",
+    alarm: 'Voor rook, koolmonoxide, hitte en water. Klinkt altijd op volle sterkte, tot iemand de melding sluit en hooguit 10 minuten. Dit voorbeeld klinkt op het volume hierboven. Vertrouw op het geluid van de melder zelf.',
+  }
+  const klanken = soort => {
+    $('klanksoorten').replaceChildren(...Object.keys(SOORT).map(s => {
+      const b = document.createElement('button')
+      b.type = 'button'; b.append(SOORT[s]); b.setAttribute('aria-pressed', s === soort); b.onclick = () => klanken(s)
+      return b
+    }))
+    $('klankuitleg').textContent = UITLEG[soort]
+    $('klanken').replaceChildren(...KEUZES[soort].map(g => {
+      const l = vink(GELUIDEN[g].naam, '', false, () => {}), knop = l.querySelector('input')
+      knop.type = 'radio'; knop.name = 'geluid'; knop.checked = gekozen(soort) === g
+      knop.addEventListener('click', () => { kies(soort, g); speel(soort) }) // ook wie nog eens tikt hoort het voorbeeld
+      return l
+    }))
+  }
+  klanken('wekker')
+  const toonKeuzes = () => { $('metgeluid').hidden = !metLuidspreker(); $('viahomey').open = !metLuidspreker() }
+  $('luidspreker').append(vink('Dit scherm heeft een luidspreker', '', metLuidspreker(), ja => { localStorage.setItem('luidspreker', ja ? 'ja' : 'nee'); toonKeuzes() }))
+  $('luidspreker').addEventListener('input', e => e.stopPropagation())
+  toonKeuzes()
+  $('klanken').addEventListener('input', e => e.stopPropagation()) // is al bewaard, dus Opslaan hoeft niet
+} else { $('metgeluid').hidden = true; $('luidspreker').textContent = 'De geluiden van een scherm kies je op dat scherm zelf: tik daar in het menu op Instellingen en kies Geluid.' }
 
 // Geopend vanaf het scherm zelf: na een tijd zonder aanraking komen de foto's terug.
 if (location.search === '?scherm') {

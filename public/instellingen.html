@@ -61,12 +61,19 @@
     </section>
     <section id="geluid" hidden>
       <h2>Geluid</h2>
+      <div id="luidspreker" class="lijst"></div>
+      <div id="metgeluid">
       <div class="metbalk">
         <div id="volume" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Volume van dit scherm" aria-valuemin="0" aria-valuemax="100"><i></i><img src="/iconen/volume.svg" alt=""></div>
-        <p><b>Volume van dit scherm</b><br><span id="volumeuitleg">Veeg omhoog of omlaag. Laat je los, dan hoor je hoe hard het is. Dit geldt alleen voor dit scherm en is meteen bewaard.</span></p>
+        <p><b>Volume van dit scherm</b><br><span>Veeg omhoog of omlaag. Laat je los, dan hoor je hoe hard het is. Alles hier geldt alleen voor dit scherm en is meteen bewaard.</span></p>
       </div>
-      <div id="belkeuze" class="lijst"></div>
-      <p>Heeft het scherm een luidspreker, dan piept het bij de wekker en de timer, en klinkt er een bel als er wordt aangebeld. Dat laatste werkt zodra de link bij Hele huis, Deurbel in een flow staat. Bij alarmen geeft het nooit geluid. Een speaker in huis laten klinken kan ook, met een flow in Homey. Dat kan met elke speaker die in Homey iets kan afspelen of uitspreken. De namen van de kaarten verschillen per merk.</p>
+      <div id="klanksoorten"></div>
+      <div id="klanken" class="lijst"></div>
+      <p id="klankuitleg"></p>
+      </div>
+      <details id="viahomey">
+      <summary>Een speaker in huis laten klinken</summary>
+      <p>Heeft het scherm geen luidspreker, of wil je het ook ergens anders horen? Dat kan met een flow in Homey en elke speaker die daar iets kan afspelen of uitspreken. De namen van de kaarten verschillen per merk.</p>
       <h3>Wekker en timer</h3>
       <ol>
         <li>Maak in Homey een flow. Kies bij Als de kaart "Deze Flow is gestart". Zet bij Dan eerst het volume van je speaker en laat hem daarna iets afspelen.</li>
@@ -89,10 +96,11 @@
       <h3>Deur of raam open</h3>
       <p>Kies bij Als de sensor, en daar dat hij opengaat of al een tijd open staat. Laat bij Dan een speaker klinken.</p>
       <p>De flows voor deurbel, alarmen en deuren hoef je hier niet aan te vinken. Homey start ze zelf, ook als het scherm uit staat.</p>
+      </details>
     </section>
     <section id="overal" hidden>
       <h2>Hele huis</h2>
-      <p>Camera's, deuren en ramen staan op elk scherm, waar het ook hangt. Een alarm van een rook-, CO-, hitte- of watermelder verschijnt altijd en is niet uit te zetten. Het scherm geeft er geen geluid bij; hoe je dat regelt staat bij Geluid. Huisgenoten staan alleen op een scherm waar je ze aanzet: tik daar op de naam van de plek en kies Dit scherm.</p>
+      <p>Camera's, deuren en ramen staan op elk scherm, waar het ook hangt. Een alarm van een rook-, CO-, hitte- of watermelder verschijnt altijd en is niet uit te zetten. Welk geluid het scherm dan geeft, kies je bij Geluid. Huisgenoten staan alleen op een scherm waar je ze aanzet: tik daar op de naam van de plek en kies Dit scherm.</p>
       <div id="huis"></div>
       <h3>Deurbel</h3>
       <p>Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart "Maak een HTTP-verzoek" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. Hoe je de bel ook hoort, staat bij Geluid.</p>
