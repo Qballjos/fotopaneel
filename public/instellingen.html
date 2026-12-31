@@ -43,8 +43,8 @@
       <p><a id="eigen" class="terug" href="/telefoon">Foto's toevoegen ›</a></p>
       <div class="velden">
         <label id="perFoto">Seconden per foto <input id="fotoSeconden" type="number" min="5" max="3600" required></label>
-        <label>Nachtklok van <input id="nachtVan" type="time" required></label>
-        <label>tot <input id="nachtTot" type="time" required></label>
+        <div class="tijdveld" role="group" aria-label="Nachtklok van">Nachtklok van <span id="nachtVan"></span></div>
+        <div class="tijdveld" role="group" aria-label="Nachtklok tot">tot <span id="nachtTot"></span></div>
       </div>
       <div id="ditscherm" hidden>
         <div id="zelfdraaien">
@@ -93,8 +93,8 @@
       <p>De deurbel en meldingen maken dan geen geluid; je ziet ze wel. De wekker, de timer en een alarm klinken gewoon.</p>
       <div id="elkestil" class="lijst"></div>
       <div id="stiltijden" class="velden">
-        <label>Stil van <input id="stilVan" type="time" required></label>
-        <label>tot <input id="stilTot" type="time" required></label>
+        <div class="tijdveld" role="group" aria-label="Stil van">Stil van <span id="stilVan"></span></div>
+        <div class="tijdveld" role="group" aria-label="Stil tot">tot <span id="stilTot"></span></div>
       </div>
       <p>Nu meteen stil? Tik in het menu op het belletje. Dat duurt tot de tijd bij "tot". Nog een tik en het geluid is terug.</p>
       <h3>Geluiden</h3>

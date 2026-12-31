@@ -22,7 +22,10 @@ section { grid-area: deel; position: relative; /* houdt de verborgen keuzerondje
 section > p { max-width: 65ch }
 .velden { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px }
 .velden + p { margin-top: 12px }
-.velden label { display: grid; gap: 6px; color: var(--rustig) }
+.velden label, .tijdveld { display: grid; gap: 6px; color: var(--rustig) }
+.tijdveld span { display: flex; align-items: center; gap: 6px }
+.tijdveld select { min-width: 84px }
+#liggend { margin-top: 14px }
 input:not([type=checkbox], [type=radio]), select { font: inherit; color: rgb(var(--inkt)); height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--lijn); background: var(--veld); min-width: 150px; max-width: 100% }
 ol + p { margin-top: 8px }
 ol { display: grid; gap: 6px; padding-left: 1.4em; margin-top: 8px; color: var(--rustig); max-width: 46rem }

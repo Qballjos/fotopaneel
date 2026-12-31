@@ -626,9 +626,9 @@ function energiescherm() {
     const som = r => vak.reduce((n, d) => n + (d[r] ?? 0), 0), had = r => e.dagen.some(d => d[r] !== undefined)
     const metNet = e.net || had('van'), metNaar = e.naar || had('naar'), metZon = e.zon || had('zon')
     // Begon het meten pas in deze periode, dan staat dat erbij: anders lijkt het verbruik te laag.
-    const vandaag = e.dagen.at(-1).dag, begin = new Date(e.sinds), beginDag = begin.toLocaleDateString('sv')
+    const vandaag = e.dagen.at(-1).dag, begin = new Date(e.sinds), hier = { timeZone: e.tijdzone }, beginDag = begin.toLocaleDateString('sv', hier) // de tijdzone van het huis, niet van het apparaat
     const sinds = beginDag < vak[0].dag ? { dag: 'Vandaag', week: 'Laatste 7 dagen', maand: 'Laatste 30 dagen' }[periode]
-      : `Sinds ${beginDag === vandaag ? begin.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) : inWoorden(beginDag, { day: 'numeric', month: 'short' })}`
+      : `Sinds ${beginDag === vandaag ? begin.toLocaleTimeString('nl-NL', { ...hier, hour: '2-digit', minute: '2-digit' }) : inWoorden(beginDag, { day: 'numeric', month: 'short' })}`
     tegels.replaceChildren(
       ...(metNet ? [e.w === null ? tegel('', 'Nu', '–', '', 'Meter niet bereikbaar') : tegel('', 'Nu', watt(e.w), 'W', e.w < 0 ? 'Naar het net' : 'Van het net'), tegel('van', 'Van het net', kwh(som('van')), 'kWh', sinds)] : []),
       ...(metNaar ? [tegel('naar', 'Teruggeleverd', kwh(som('naar')), 'kWh', sinds)] : []),

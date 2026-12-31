@@ -556,7 +556,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       if (!homey) return stop(404, 'Niet gevonden')
       meet()
       const { meters, ...stand } = stroomNu(homey.huis)
-      return json({ ...energie.overzicht(), ...stand, ...(!homey.bereikt && { w: null, zonW: null }), uur: new Date(nu()).getHours() })
+      return json({ ...energie.overzicht(), ...stand, ...(!homey.bereikt && { w: null, zonW: null }), uur: new Date(nu()).getHours(), tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone })
     }
     if (pad === '/api/koppelen') return json(koppelStand(beheer))
     if (pad === '/api/huis') { const q = new URL(req.url, 'http://x').searchParams; return homey ? volg(q.get('plek'), q.has('mensen'), res) : stop(503, 'Homey is niet ingesteld') }

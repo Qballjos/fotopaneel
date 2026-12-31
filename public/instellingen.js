@@ -6,6 +6,20 @@ import { dim, metSensor, stand, zetStand } from '/dimmer.js'
 import { schuif, schuiftZelf } from '/schuif.js'
 
 const $ = id => document.getElementById(id)
+/** Uur en minuten van 00:00 tot 23:55. Het tijdvak van de browser volgt de taal van het apparaat, en toont op een Engels lijstje AM en PM. */
+function tijdveld(id, tijd, bij) {
+  const twee = n => String(n).padStart(2, '0'), nu = tijd.split(':')
+  const vakken = [['Uur', 24, 1], ['Minuten', 60, 5]].map(([naam, tot, stap], i) => {
+    const s = document.createElement('select'), keuzes = Array.from({ length: tot / stap }, (_, n) => twee(n * stap))
+    if (!keuzes.includes(nu[i])) keuzes.push(nu[i]) // een eerder gekozen 22:47 blijft staan
+    s.append(...keuzes.sort().map(k => new Option(k, k)))
+    s.value = nu[i]
+    s.setAttribute('aria-label', naam)
+    s.addEventListener('input', () => bij(vakken.map(v => v.value).join(':')))
+    return s
+  })
+  $(id).replaceChildren(vakken[0], ':', vakken[1])
+}
 const KOP = {
   camera: 'Camera\'s', contact: 'Deuren en ramen', lamp: 'Lampen', zonwering: 'Zonwering', klimaat: 'Klimaat',
   speaker: 'Muziek', schakelaar: 'Stopcontacten', mood: 'Moods', flow: 'Flows', mens: 'Huisgenoten',
@@ -164,10 +178,9 @@ function toon() {
   setInterval(bijThema, 5000)
   $('klok').addEventListener('change', () => { keuzes.klok = gekozenKlok(); bijKlok() })
   bijKlok()
-  for (const v of ['fotoSeconden', 'nachtVan', 'nachtTot']) {
-    $(v).value = keuzes[v]
-    $(v).addEventListener('input', () => { keuzes[v] = v === 'fotoSeconden' ? $(v).valueAsNumber : $(v).value })
-  }
+  $('fotoSeconden').value = keuzes.fotoSeconden
+  $('fotoSeconden').addEventListener('input', () => { keuzes.fotoSeconden = $('fotoSeconden').valueAsNumber })
+  for (const v of ['nachtVan', 'nachtTot']) tijdveld(v, keuzes[v], t => { keuzes[v] = t })
   $('thuisSoorten').replaceChildren(...['lamp', 'klimaat', 'camera', 'speaker', 'mood'].map(s => vink(KOP[s], '', !keuzes.thuisUit.includes(s), ja => {
     keuzes.thuisUit = keuzes.thuisUit.filter(x => x !== s).concat(ja ? [] : s)
     thuisCameras()
@@ -312,10 +325,7 @@ if (HIER) {
   }
   klanken('wekker')
   $('elkestil').append(vink('Elke dag stil', '', stilKeuze().elke, ja => zetStilKeuze({ elke: ja, hand: null })))
-  for (const [id, k] of [['stilVan', 'van'], ['stilTot', 'tot']]) {
-    $(id).value = stilKeuze()[k]
-    $(id).addEventListener('change', () => { if ($(id).value) zetStilKeuze({ [k]: $(id).value, hand: null }) })
-  }
+  for (const [id, k] of [['stilVan', 'van'], ['stilTot', 'tot']]) tijdveld(id, stilKeuze()[k], t => zetStilKeuze({ [k]: t, hand: null }))
   for (const d of ['elkestil', 'stiltijden']) $(d).addEventListener('input', e => e.stopPropagation()) // is al bewaard, dus Opslaan hoeft niet
   const toonKeuzes = () => { $('metgeluid').hidden = !metLuidspreker(); $('viahomey').open = !metLuidspreker() }
   $('luidspreker').append(vink('Dit scherm heeft een luidspreker', '', metLuidspreker(), ja => { localStorage.setItem('luidspreker', ja ? 'ja' : 'nee'); toonKeuzes() }))

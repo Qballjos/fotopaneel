@@ -17,7 +17,7 @@ async function tabblad(t) {
   const map = mkdtempSync(join(tmpdir(), 'chrome-'))
   const p = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${map}`, '--no-first-run', '--window-size=1280,800', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
   const dicht = once(p, 'exit')
-  t.after(async () => { p.kill(); await dicht; rmSync(map, { recursive: true, force: true, maxRetries: 5 }) })
+  t.after(async () => { p.kill(); await dicht; try { rmSync(map, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }) } catch {} }) // Chrome schrijft soms nog na; een restje in de tijdelijke map is geen fout van het paneel
   let tekst = '', poort
   for await (const d of p.stderr.iterator({ destroyOnReturn: false })) if (poort = (tekst += d).match(/ws:\/\/127\.0\.0\.1:(\d+)/)?.[1]) break
   p.stderr.resume()
@@ -88,5 +88,9 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
     await open(basis + pad)
     await tot(`location.pathname === '${pad}' && document.readyState === 'complete' && ${klaar}`, pad)
   }
+  // Geen tijdvak van de browser: dat toont AM en PM op een apparaat dat op Engels staat.
+  await open(`${basis}/instellingen`)
+  await tot("document.querySelector('#nachtVan select')", 'De nachttijden')
+  assert.deepEqual(await vraag("[document.querySelectorAll('[type=time]').length, ...[...document.querySelectorAll('#nachtVan select, #nachtTot select')].map(s => s.value)]"), [0, '00', '00', '00', '00'])
   assert.deepEqual(fouten, [])
 })
