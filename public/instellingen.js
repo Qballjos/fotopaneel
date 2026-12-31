@@ -253,12 +253,12 @@ if (HIER) {
     laatZien(); balk.append(vul); vak.append(balk, t)
     return vak
   }))
-  $('beelduitleg').textContent = `Veeg omhoog of omlaag voor de helderheid en de kleur van dit scherm; het is meteen bewaard. ${metSensor() ? 'De lichtsensor van dit scherm kiest zelf tussen overdag en \'s avonds.' : 'Rond zonsondergang gaat het vloeiend over in \'s avonds.'}${globalThis.android ? '' : ' Nog te fel? Zet dan ook de helderheid in de instellingen van het scherm zelf lager.'}`
+  $('beelduitleg').textContent = `${globalThis.android ? "Overdag en 's Avonds regelen via Android de lamp van dit scherm. Warme kleuren legt HomeyView over het beeld" : 'Veeg omhoog of omlaag voor de helderheid en de kleur van dit scherm'}; het is meteen bewaard. ${metSensor() ? 'De lichtsensor van dit scherm kiest zelf tussen overdag en \'s avonds.' : 'Rond zonsondergang gaat het vloeiend over in \'s avonds.'}${globalThis.android ? '' : ' Nog te fel? Zet dan ook de helderheid in de instellingen van het scherm zelf lager.'}`
   nuDim(); setInterval(nuDim, 60_000)
 
   $('ditscherm').hidden = false
   if (globalThis.android) {
-    $('zelfdraaien').hidden = true; $('androiddeel').hidden = false
+    $('zelfdraaien').hidden = true; $('androiddeel').hidden = $('vanAndroid').hidden = false
     $('naarAndroid').onclick = () => android.instellingen()
   }
   const gedraaid = Number(localStorage.getItem('draai')) || 0, breed = top.innerWidth > top.innerHeight
