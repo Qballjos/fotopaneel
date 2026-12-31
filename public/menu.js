@@ -1,4 +1,6 @@
 import { alsDeel, berichten, houVol, lampDeel, maandrooster, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
+import { geluid, klinkt as magKlinken, luid, toon } from '/piep.js'
+import { schuif } from '/schuif.js'
 
 const TERUG = 30_000, ONGEVOELIG = 400, KIJKTIJD = 5 * 60_000, GEEN_BEELD = 25_000, STIL = 60_000, BELTIJD = 30_000, PLAATJE = 10_000, ACHTERSTAND = 1
 const $ = id => document.getElementById(id)
@@ -98,43 +100,6 @@ function meld(t) {
   $('melding').classList.add('toon')
   clearTimeout(meldtijd)
   meldtijd = setTimeout(() => $('melding').classList.remove('toon'), 4000)
-}
-
-// ---------- slepen ----------
-
-/** Eerst 6 px bewegen, pas dan is het slepen; anders is het een tik. */
-/** Meer en minder is altijd omhoog en omlaag; opzij is een veeg naar een ander scherm. `rek`: hoeveel keer de hoogte van het vlak het hele bereik is. */
-function schuif(vlak, { van, tijdens, klaar, tik, rek = 1 }) {
-  let begin = null, waarde = 0, sleept = false
-  vlak.addEventListener('pointerdown', e => {
-    if (e.button || begin) return
-    begin = { id: e.pointerId, x: e.clientX, y: e.clientY, van: van() }; sleept = false
-    vlak.setPointerCapture(e.pointerId)
-  })
-  vlak.addEventListener('pointermove', e => {
-    if (begin?.id !== e.pointerId) return
-    const weg = begin.y - e.clientY, opzij = Math.abs(e.clientX - begin.x)
-    if (!sleept && opzij > 10 && opzij > Math.abs(weg)) { begin = null; return } // een veeg, geen tik of schuif
-    if (!sleept && Math.abs(weg) < 6) return
-    sleept = true
-    vlak.classList.add('sleep')
-    waarde = Math.min(1, Math.max(0, begin.van + weg / (vlak.clientHeight * rek)))
-    tijdens(waarde)
-  })
-  const einde = e => {
-    if (begin?.id !== e.pointerId) return
-    begin = null
-    vlak.classList.remove('sleep')
-    if (sleept) klaar?.(waarde)
-    else if (e.type === 'pointerup') tik?.()
-  }
-  vlak.addEventListener('pointerup', einde)
-  vlak.addEventListener('pointercancel', einde)
-  vlak.addEventListener('keydown', e => {
-    const stap = { ArrowUp: .05, ArrowRight: .05, ArrowDown: -.05, ArrowLeft: -.05 }[e.key]
-    if (stap) { e.preventDefault(); const w = Math.min(1, Math.max(0, van() + stap)); tijdens(w); klaar?.(w) }
-    if ((e.key === 'Enter' || e.key === ' ') && tik) { e.preventDefault(); tik() }
-  })
 }
 
 // ---------- kaarten: elk geeft { el, bij(d) } ----------
@@ -329,28 +294,14 @@ function hoes(klaar = () => {}) {
   }
 }
 
-function balk(naam, schuiven) {
-  const vul = el('div', { class: 'vul' })
-  const b = el('div', { class: 'volume', role: 'slider', tabindex: 0, 'aria-orientation': 'vertical', 'aria-label': naam, 'aria-valuemin': 0, 'aria-valuemax': 100 }, vul, icoon('volume'))
-  schuif(b, schuiven)
-  return { el: b, toon(v) { vul.style.height = procent(v); b.setAttribute('aria-valuenow', Math.round(v * 100)) } }
-}
 /** De volumebalk staat altijd in beeld. Null bij een speaker die geen volume heeft. */
 function volumebalk(d0) {
   const o = d0.opties.volume_set, nu = () => ding(d0.id) ?? d0
   if (!o) return null
-  const b = balk(`Volume van ${d0.naam}`, { van: () => alsDeel(o, stand(nu(), 'volume_set') ?? 0), tijdens: w => zet(nu(), 'volume_set', vanDeel(o, w)) })
-  return { el: b.el, bij(d) { b.toon(alsDeel(o, stand(d, 'volume_set') ?? 0)) } }
-}
-/** Hoe hard dit scherm zelf piept. Loslaten geeft een voorbeeld. */
-let luid = Number(localStorage.getItem('volume') ?? .55)
-function schermvolume() {
-  const b = balk('Volume van dit scherm', {
-    van: () => luid, tijdens(w) { luid = w; b.toon(w) },
-    klaar() { localStorage.setItem('volume', luid); geluid(); audio?.resume().then(toon); tips() },
-  })
-  b.toon(luid)
-  return b.el
+  const vul = el('div', { class: 'vul' })
+  const balk = el('div', { class: 'volume', role: 'slider', tabindex: 0, 'aria-orientation': 'vertical', 'aria-label': `Volume van ${d0.naam}`, 'aria-valuemin': 0, 'aria-valuemax': 100 }, vul, icoon('volume'))
+  schuif(balk, { van: () => alsDeel(o, stand(nu(), 'volume_set') ?? 0), tijdens: w => zet(nu(), 'volume_set', vanDeel(o, w)) })
+  return { el: balk, bij(d) { const v = alsDeel(o, stand(d, 'volume_set') ?? 0); vul.style.height = procent(v); balk.setAttribute('aria-valuenow', Math.round(v * 100)) } }
 }
 
 function speelkaart(d0) {
@@ -553,7 +504,7 @@ function wekkerscherm() {
     const wanneer = wek.dagen.length === 7 ? 'elke dag' : wek.dagen.length ? `elke ${WEEK.filter(d => wek.dagen.includes(d)).map(d => dagnaam(d)).join(', ')}` : `${wek.klaar === hier.dag ? 'morgen' : 'vandaag'}, één keer`
     tekst(uitleg, wek.snooze ? `Gaat om ${wek.snooze.tijd} weer af.` : wek.aan ? `Gaat af om ${wek.tijd}: ${wanneer}.` : 'De wekker staat uit.')
   } })
-  return [el('div', { class: `wek` }, el('div', { class: 'getal' }, el('div', { class: 'cijfers' }, uur.el, el('b', {}, ':'), minuut.el), schermvolume()), el('div', { class: 'weekdagen' }, ...dagen), klankkeuze('wekker'), knopAan, uitleg)]
+  return [el('div', { class: `wek` }, el('div', { class: 'cijfers' }, uur.el, el('b', {}, ':'), minuut.el), el('div', { class: 'weekdagen' }, ...dagen), klankkeuze('wekker'), knopAan, uitleg)]
 }
 
 const weerplaat = beeld => el('img', { src: `/weer/${beeld}.svg`, alt: '' })
@@ -678,7 +629,7 @@ const SCHERM = {
     const rest = el('strong'), stop = el('button', { class: 'portal', onclick: () => { zetTimer(0); werkBij() } }, 'Stop')
     const erbij = m => el('button', { class: 'tijd', onclick: () => { zetTimer(Math.max(eind, Date.now()) + m * 60_000); geluid(); werkBij() } }, `+${m} min`)
     kaarten.push({ id: 'timer', bij() { tekst(rest, restTijd(eind ? eind - Date.now() : 0)); stop.hidden = !eind } })
-    return [el('div', { class: 'timer' }, el('div', { class: 'getal' }, rest, schermvolume()), el('div', {}, ...[1, 5, 10, 30].map(erbij)), klankkeuze('klaar'), stop)]
+    return [el('div', { class: 'timer' }, rest, el('div', {}, ...[1, 5, 10, 30].map(erbij)), klankkeuze('klaar'), stop)]
   },
   plekken() {
     const vast = localStorage.getItem('plek'), anders = beeld.plek && beeld.plek.id !== vast
@@ -812,7 +763,7 @@ function tips() {
   const lijst = Object.entries(b).flatMap(([soort, regels]) => inRust(soort) ? regels.map(r => [soort, r]) : [])
   if (Date.now() - contact > STIL) lijst.push(['los', verbonden ? 'Geen verbinding met Homey' : 'Geen verbinding met de server'])
   if (wek.snooze) lijst.push(['los bel', `De wekker gaat om ${wek.snooze.tijd} weer af`])
-  if ((wek.aan || wek.snooze) && !klank.wekker.flow && (!luid || audio?.state !== 'running')) lijst.push(['los bel', luid ? 'Tik op het scherm, anders heeft de wekker geen geluid' : 'Het volume staat op nul: de wekker geeft geen geluid'])
+  if ((wek.aan || wek.snooze) && !klank.wekker.flow && (!luid() || !magKlinken())) lijst.push(['los bel', luid() ? 'Tik op het scherm, anders heeft de wekker geen geluid' : 'Het volume staat op nul: de wekker geeft geen geluid'])
   const vorm = JSON.stringify(lijst)
   if ($('tips').dataset.vorm === vorm) return
   $('tips').dataset.vorm = vorm
@@ -832,7 +783,7 @@ function belt() {
 }
 function filmDicht() { clearTimeout(belEinde); belFilm = false; film = null; over(); werkBij(); herstart() }
 
-let film = null, belFilm = false, stopFilm = null, eind = Number(localStorage.getItem('timer')) || 0, gaatAf = '', stil = null, gezien = new Set(), overNu = '', audio = null, piep = null
+let film = null, belFilm = false, stopFilm = null, eind = Number(localStorage.getItem('timer')) || 0, gaatAf = '', stil = null, gezien = new Set(), overNu = '', piep = null
 
 function over() {
   const alarm = (beeld?.dingen ?? []).filter(d => d.soort === 'rook').flatMap(d => Object.keys(ALARM).filter(c => d.waarden[c]).map(c => ({ id: `${d.id} ${c}`, wat: ALARM[c], d })))
@@ -923,19 +874,6 @@ export function tikMenu(dag, tijd, nieuwWeer) {
   if (LOS[tab]) werkBij()
 }
 export const rustig = () => !open && !overNu && !eind
-
-/** Geluid mag in een browser pas na een tik; de timer starten is zo'n tik. */
-function geluid() { try { audio ??= new AudioContext(); audio.resume() } catch { /* dan alleen het scherm */ } }
-function toon() {
-  if (audio?.state !== 'running') return
-  for (const t of [0, .25, .5]) {
-    const o = audio.createOscillator(), g = audio.createGain(), nu = audio.currentTime + t
-    o.frequency.value = 880
-    g.gain.setValueAtTime(luid ** 2, nu); // kwadraat: zo klinkt halverwege ook half zo hard
-    g.gain.exponentialRampToValueAtTime(.001, nu + .18)
-    o.connect(g).connect(audio.destination); o.start(nu); o.stop(nu + .2)
-  }
-}
 
 function speelAf(d, o) {
   const video = el('video', { playsinline: '', autoplay: '', disableremoteplayback: '' }), uitleg = el('div', { class: 'uitleg' }, 'Verbinden…')

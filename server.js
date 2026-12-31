@@ -32,7 +32,7 @@ const BESTANDEN = Object.fromEntries([
   ['/instellingen', 'instellingen.html'],
   ['/koppelen', 'koppelen.html'],
   ['/telefoon', 'telefoon.html'],
-  ...['logo.svg', 'stijl.css', 'start.js', 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'menu.js', 'menu.css', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'telefoon.js', 'koppel.css', 'inter.ttf',
+  ...['logo.svg', 'stijl.css', 'start.js', 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'piep.js', 'schuif.js', 'menu.js', 'menu.css', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'telefoon.js', 'koppel.css', 'inter.ttf',
     ...['lamp', 'zonwering', 'klimaat', 'mood', 'flow', 'speaker', 'schakelaar', 'camera', 'timer', 'huis', 'kruis', 'omhoog', 'omlaag', 'stop', 'vorig', 'volgend', 'speel', 'pauze', 'schudden', 'herhaal', 'herhaal-een', 'volume', 'kast', 'instellen', 'terug', 'deur', 'batterij', 'bel', 'los', 'slaapt', 'stroom'].map(b => `iconen/${b}.svg`), ...['zon', 'maan', 'half', 'wolk', 'regen', 'sneeuw'].map(b => `weer/${b}.svg`)].map(b => ['/' + b, b]),
 ])
 

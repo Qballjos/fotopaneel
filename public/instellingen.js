@@ -1,6 +1,8 @@
 import { fotosBijKlok, kleurPagina } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
+import { geluid, luid, toon as piep } from '/piep.js'
+import { schuif } from '/schuif.js'
 
 const $ = id => document.getElementById(id)
 const KOP = {
@@ -230,6 +232,14 @@ $('form').addEventListener('submit', async e => {
     $('bewaard').textContent = `Opslaan mislukt: ${fout.message}`
   }
 })
+// Het volume hoort bij het scherm waar je voor staat; op een telefoon zou je alleen die telefoon instellen.
+if (location.search === '?scherm') {
+  let stand = luid()
+  const laatZien = () => { $('volume').firstElementChild.style.height = `${stand * 100}%`; $('volume').setAttribute('aria-valuenow', Math.round(stand * 100)) }
+  schuif($('volume'), { van: () => stand, tijdens(w) { stand = w; laatZien() }, klaar() { localStorage.setItem('volume', stand); geluid().then(piep) } })
+  laatZien()
+} else { $('volume').hidden = true; $('volumeuitleg').textContent = 'Dit stel je in op het scherm zelf: tik daar in het menu op Instellingen en kies Geluid.' }
+
 // Geopend vanaf het scherm zelf: na een tijd zonder aanraking komen de foto's terug.
 if (location.search === '?scherm') {
   document.body.classList.add('scherm')
