@@ -176,6 +176,8 @@ De container zelf werkt zich niet bij. Op Unraid kan dat met de plugin CA Auto U
 
 Heeft je scherm een luidspreker, dan klinkt het zelf bij de wekker, de timer, de deurbel, een nieuwe melding (een deur die lang open staat, een batterij die bijna leeg is) en een alarm van een rook-, CO-, hitte- of watermelder. Bij een alarm is dat een sirene op volle sterkte, tot iemand de melding sluit en hooguit 10 minuten. Op dat scherm kies je bij Instellingen, Geluid hoe hard, en voor elk een eigen geluid. Tik erop om het te horen. Behalve bij de wekker en de timer kan dat ook stil zijn. Heeft het scherm geen luidspreker, haal daar dan het vinkje weg: de keuzes verdwijnen en het scherm blijft stil.
 
+**Stil.** Tik in het menu op het belletje, dan maken de deurbel en meldingen op dat scherm geen geluid tot 07:00. Nog een tik en het geluid is terug. Bij Instellingen, Geluid zet je het ook elke dag stil, en kies je de tijden. Je ziet nog wel wie er aanbelt. De wekker, de timer en een alarm klinken altijd. Speakers die via een flow in Homey klinken gaan hier niet van uit.
+
 Niet elk scherm heeft een luidspreker. Laat dan een speaker in huis klinken, met een flow in Homey. Dat kan met elke speaker die in Homey iets kan afspelen of uitspreken; de namen van de kaarten verschillen per merk. Deze stappen staan ook op de instelpagina, bij Geluid.
 
 **Wekker en timer** bestaan alleen op het scherm. Het scherm start daarom zelf een flow:

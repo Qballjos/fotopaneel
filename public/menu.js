@@ -1,4 +1,4 @@
-import { alsDeel, berichten, houVol, inRust, lampDeel, langOpen, maandrooster, metMensen, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, vanScherm, wanneer, wekkerGaat } from '/regels.js'
+import { alsDeel, anderStil, berichten, houVol, inRust, isStil, lampDeel, langOpen, maandrooster, metMensen, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, stilKeuze, vanDeel, vanScherm, wanneer, wekkerGaat, zetStilKeuze } from '/regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from '/piep.js'
 import { schuif, schuiftZelf } from '/schuif.js'
 
@@ -749,12 +749,26 @@ function mensen() {
   }
 }
 
+const stilNu = () => isStil(stilKeuze(), hier.tijd, Date.now())
+/** Het belletje in het menu: stil tot de eindtijd, of juist weer geluid. */
+function toonStil() {
+  const stil = stilNu()
+  $('stil').hidden = !metLuidspreker()
+  if ($('stil').getAttribute('aria-pressed') === String(stil)) return
+  $('stil').setAttribute('aria-pressed', stil); zetIcoon($('stil').firstChild, stil ? 'belstil' : 'bel')
+}
+function wisselStil() {
+  zetStilKeuze({ hand: anderStil(stilKeuze(), hier.tijd, Date.now()) })
+  toonStil(); tips()
+  meld(stilNu() ? `Deurbel en meldingen zijn stil tot ${stilKeuze().tot}` : 'Deurbel en meldingen maken weer geluid')
+}
+
 let gemeld = null
 /** Een nieuwe melding klinkt één keer. Niet voor wat er bij het openen al stond, en 's nachts niet. */
 function meldGeluid() {
   if (!verbonden || !beeld?.bereikt) return
   const nu = [...inRust('deuren') ? langOpen(vanSoort('contact'), Date.now() - verschil).map(d => d.id) : [], ...inRust('batterijen') ? beeld.leeg : []]
-  if (gemeld && nu.some(x => !gemeld.includes(x)) && !overNu && !document.body.classList.contains('nacht')) speel('melding')
+  if (gemeld && nu.some(x => !gemeld.includes(x)) && !overNu && !document.body.classList.contains('nacht') && !stilNu()) speel('melding')
   gemeld = nu
 }
 
@@ -767,12 +781,13 @@ function tips() {
   const lijst = Object.entries(b).flatMap(([soort, regels]) => inRust(soort) ? regels.map(r => [soort, r]) : [])
   if (Date.now() - contact > STIL) lijst.push(['los', verbonden ? 'Geen verbinding met Homey' : 'Geen verbinding met de server'])
   if (eind) lijst.push(['los tijd', `Timer ${restTijd(eind - Date.now())}`])
+  if (metLuidspreker() && stilKeuze().hand && stilNu()) lijst.push(['los dempt', `Stil tot ${stilKeuze().tot}`])
   if (wek.snooze) lijst.push(['los bel', `De wekker gaat om ${wek.snooze.tijd} weer af`])
   if ((wek.aan || wek.snooze) && !klank.wekker.flow && (!metLuidspreker() || !luid() || !magKlinken())) lijst.push(['los bel', !metLuidspreker() ? 'De wekker heeft geen geluid: kies er een flow bij' : luid() ? 'Tik op het scherm, anders heeft de wekker geen geluid' : 'Het volume staat op nul: de wekker geeft geen geluid'])
   const vorm = JSON.stringify(lijst)
   if ($('tips').dataset.vorm === vorm) return
   $('tips').dataset.vorm = vorm
-  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', los: 'los', 'los bel': 'bel', 'los tijd': 'timer' }[soort]), r)))
+  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', los: 'los', 'los bel': 'bel', 'los dempt': 'belstil', 'los tijd': 'timer' }[soort]), r)))
 }
 
 let belNr = 0, belEinde = null
@@ -781,7 +796,7 @@ function belt() {
   const bel = beeld.bel, d = bel && beeld.dingen.find(x => x.id === bel.id)
   if (!d || bel.nr === belNr) return
   belNr = bel.nr; belFilm = true
-  speel('bel')
+  if (!stilNu()) speel('bel')
   if (film?.id !== d.id) overNu = '' // ook als er al een andere camera open stond
   film = d
   clearTimeout(belEinde); belEinde = setTimeout(filmDicht, BELTIJD)
@@ -882,6 +897,7 @@ export function tikMenu(dag, tijd, nieuwWeer) {
     if (snoozeGaat(wek.snooze, Date.now())) gaAf('wekker')
     else bewaarWekker({ snooze: null })
   }
+  toonStil()
   if (LOS[tab]) werkBij()
 }
 export const rustig = () => !open && !overNu && !eind
@@ -1016,6 +1032,7 @@ export function startMenu(maakAchtergrond, volgendeFoto) {
   document.addEventListener('pointerdown', () => { if (eind || wek.aan) geluid() }, { passive: true }) // na herladen mag geluid pas weer na een tik
   document.addEventListener('contextmenu', e => e.preventDefault()) // lang indrukken op Android
   // Is dit geen beheeradres, dan vraagt de server eerst de pincode. Zonder verbinding blijft het menu staan.
+  $('stil').addEventListener('click', wisselStil)
   $('instellen').addEventListener('click', () => fetch('/api/koppelen').then(() => { location.href = '/instellingen?scherm' }, () => {}))
   for (const t in LOS) $(LOS[t]).addEventListener('click', () => tab === t ? ga('thuis') : naarLos(t))
   if (wek.aan) geluid() // lukt alleen als de browser geluid zonder tik toestaat; anders staat het bij de tips

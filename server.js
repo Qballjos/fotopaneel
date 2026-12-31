@@ -33,7 +33,7 @@ const BESTANDEN = Object.fromEntries([
   ['/koppelen', 'koppelen.html'],
   ['/telefoon', 'telefoon.html'],
   ...['logo.svg', 'stijl.css', 'start.js', 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'piep.js', 'schuif.js', 'dimmer.js', 'menu.js', 'menu.css', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'telefoon.js', 'koppel.css', 'inter.ttf', 'homeyview.apk',
-    ...['lamp', 'zonwering', 'klimaat', 'mood', 'flow', 'speaker', 'schakelaar', 'camera', 'timer', 'huis', 'kruis', 'omhoog', 'omlaag', 'stop', 'vorig', 'volgend', 'speel', 'pauze', 'schudden', 'herhaal', 'herhaal-een', 'volume', 'kast', 'instellen', 'terug', 'deur', 'batterij', 'bel', 'los', 'slaapt', 'stroom'].map(b => `iconen/${b}.svg`), ...['zon', 'maan', 'half', 'wolk', 'regen', 'sneeuw'].map(b => `weer/${b}.svg`)].map(b => ['/' + b, b]),
+    ...['lamp', 'zonwering', 'klimaat', 'mood', 'flow', 'speaker', 'schakelaar', 'camera', 'timer', 'huis', 'kruis', 'omhoog', 'omlaag', 'stop', 'vorig', 'volgend', 'speel', 'pauze', 'schudden', 'herhaal', 'herhaal-een', 'volume', 'kast', 'instellen', 'terug', 'deur', 'batterij', 'bel', 'belstil', 'los', 'slaapt', 'stroom'].map(b => `iconen/${b}.svg`), ...['zon', 'maan', 'half', 'wolk', 'regen', 'sneeuw'].map(b => `weer/${b}.svg`)].map(b => ['/' + b, b]),
 ])
 
 /** Verandert als de pagina's veranderen: open schermen laden zich dan zelf opnieuw. */

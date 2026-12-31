@@ -181,6 +181,18 @@ export const rustUit = () => (localStorage.getItem('rustUit') ?? '').split(',').
 export const metMensen = () => localStorage.getItem('mensen') === 'aan'
 export const inRust = naam => !rustUit().includes(naam)
 
+/** Stil: de deurbel en meldingen maken geen geluid. `elke`: elke dag van `van` tot `tot`. `hand`: met de knop gekozen, en dat gaat voor tot het moment `hand.tot`. */
+export const stilKeuze = () => ({ elke: false, van: '22:00', tot: '07:00', hand: null, ...JSON.parse(localStorage.getItem('stil')) })
+export const zetStilKeuze = nieuw => localStorage.setItem('stil', JSON.stringify({ ...stilKeuze(), ...nieuw }))
+const volgensTijden = (s, tijd) => s.elke && isNacht(tijd, s.van, s.tot)
+export const isStil = (s, tijd, nu) => nu < s.hand?.tot ? s.hand.aan : volgensTijden(s, tijd)
+/** Wat de knop bewaart: het andere van nu, tot de eindtijd. Klopt dat al met de vaste tijden, dan niets: anders blijft het vannacht ook zo.
+ * shortcut: telt in minuten, dus in de nacht van de zomertijd een uur ernaast; met datums rekenen als dat stoort. */
+export function anderStil(s, tijd, nu) {
+  const aan = !isStil(s, tijd, nu)
+  return aan === volgensTijden(s, tijd) ? null : { aan, tot: Math.floor(nu / 60_000) * 60_000 + ((minuten(s.tot) - minuten(tijd) + 1440) % 1440 || 1440) * 60_000 }
+}
+
 /** Elk scherm kiest zelf of het zich bijwerkt; standaard wel. */
 export const werktZichBij = () => localStorage.getItem('bijwerken') !== 'nee'
 

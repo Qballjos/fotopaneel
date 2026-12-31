@@ -1,4 +1,4 @@
-import { fotosAdres, fotosBijKlok, inRust, kleurPagina, metMensen, rustUit, vanScherm, VAN_SCHERM, werktZichBij, zetVanScherm } from '/regels.js'
+import { fotosAdres, fotosBijKlok, inRust, kleurPagina, metMensen, rustUit, stilKeuze, vanScherm, VAN_SCHERM, werktZichBij, zetStilKeuze, zetVanScherm } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel, zetLuid } from '/piep.js'
@@ -311,6 +311,12 @@ if (HIER) {
     }))
   }
   klanken('wekker')
+  $('elkestil').append(vink('Elke dag stil', '', stilKeuze().elke, ja => zetStilKeuze({ elke: ja, hand: null })))
+  for (const [id, k] of [['stilVan', 'van'], ['stilTot', 'tot']]) {
+    $(id).value = stilKeuze()[k]
+    $(id).addEventListener('change', () => { if ($(id).value) zetStilKeuze({ [k]: $(id).value, hand: null }) })
+  }
+  for (const d of ['elkestil', 'stiltijden']) $(d).addEventListener('input', e => e.stopPropagation()) // is al bewaard, dus Opslaan hoeft niet
   const toonKeuzes = () => { $('metgeluid').hidden = !metLuidspreker(); $('viahomey').open = !metLuidspreker() }
   $('luidspreker').append(vink('Dit scherm heeft een luidspreker', '', metLuidspreker(), ja => { localStorage.setItem('luidspreker', ja ? 'ja' : 'nee'); toonKeuzes() }))
   $('luidspreker').addEventListener('input', e => e.stopPropagation())

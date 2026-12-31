@@ -1,6 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fotosAdres, fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
+import { anderStil, isStil, fotosAdres, fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
+
+test('stil: met de knop, elke dag, en allebei door elkaar', () => {
+  const om = t => Date.parse(`2026-12-31T${t}:00Z`), s = { elke: false, van: '22:00', tot: '07:00', hand: null }, uur = 3_600_000
+  const hand = anderStil(s, '15:00', om('15:00'))
+  assert.deepEqual(hand, { aan: true, tot: om('15:00') + 16 * uur })
+  assert.equal(isStil({ ...s, hand }, '06:59', om('15:00') + 16 * uur - 1), true)
+  assert.equal(isStil({ ...s, hand }, '07:00', om('15:00') + 16 * uur), false)
+  assert.equal(anderStil({ ...s, hand }, '15:05', om('15:05')), null)
+  const elke = { ...s, elke: true }
+  assert.deepEqual(['21:59', '22:00', '03:00', '07:00'].map(t => isStil(elke, t, om(t))), [false, true, true, false])
+  const open = anderStil(elke, '23:00', om('23:00')) // vannacht toch geluid, morgen weer stil
+  assert.deepEqual(open, { aan: false, tot: om('23:00') + 8 * uur })
+  assert.equal(isStil({ ...elke, hand: open }, '22:00', om('22:00') + 24 * uur), true)
+  const eerder = { ...elke, hand: anderStil(elke, '20:00', om('20:00')) }
+  assert.equal(anderStil(eerder, '20:05', om('20:05')), null) // vergissing: vanavond om 22:00 gewoon weer stil
+  assert.equal(anderStil(s, '07:00', om('07:00')).tot, om('07:00') + 24 * uur)
+})
 
 test('IP-lijst laat alleen exacte adressen door', () => {
   assert.equal(ipToegestaan('::ffff:192.168.1.29', ['192.168.1.29']), true)
