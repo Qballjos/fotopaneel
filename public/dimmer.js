@@ -2,7 +2,8 @@
 // De lamp achter het scherm kan een webpagina niet bedienen; die stel je op het scherm zelf in.
 import { duister } from '/regels.js'
 
-const BEGIN = { dag: .53, avond: .23, warmte: .24 }
+// Een scherm met een muis is een computer: gedimd is die niet te lezen.
+const BEGIN = globalThis.matchMedia?.('(pointer: fine)').matches ? { dag: 1, avond: 1, warmte: 0 } : { dag: .53, avond: .23, warmte: .24 }
 /** Van 0 tot 1. Elk scherm onthoudt zijn eigen stand. */
 export const stand = soort => Number(localStorage.getItem(`beeld-${soort}`) ?? BEGIN[soort])
 export const zetStand = (soort, w) => localStorage.setItem(`beeld-${soort}`, w)
