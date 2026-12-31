@@ -115,3 +115,6 @@ body:not(.open) :is(#datum, #weer)::after { content: ""; position: absolute; ins
 .nacht:not(.open) .laag, .nacht:not(.open) #verloop, .nacht:not(.open) #foto, .nacht:not(.open) #onder, .nacht #straks, .nacht #tips p:not(.los), .nacht #los { display: none }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+/* Over alles heen, behalve een alarm. De nachtklok is zelf al donker. */
+#dimmer { position: fixed; z-index: 10; inset: 0; pointer-events: none }
+.nacht:not(.open) #dimmer { display: none }

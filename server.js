@@ -8,7 +8,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 import { ipToegestaan, weerbeeld } from './public/regels.js'
-import { GETEKEND, MET_ZON } from './public/klokken.js'
+import { GETEKEND } from './public/klokken.js'
 import { zontijden } from './zon.js'
 import { SOORTEN, opPlek, stroomNu, toegestaan, vanzelfOp } from './huis.js'
 import { maakEnergie } from './energie.js'
@@ -32,7 +32,7 @@ const BESTANDEN = Object.fromEntries([
   ['/instellingen', 'instellingen.html'],
   ['/koppelen', 'koppelen.html'],
   ['/telefoon', 'telefoon.html'],
-  ...['logo.svg', 'stijl.css', 'start.js', 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'piep.js', 'schuif.js', 'menu.js', 'menu.css', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'telefoon.js', 'koppel.css', 'inter.ttf',
+  ...['logo.svg', 'stijl.css', 'start.js', 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'piep.js', 'schuif.js', 'dimmer.js', 'menu.js', 'menu.css', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'telefoon.js', 'koppel.css', 'inter.ttf',
     ...['lamp', 'zonwering', 'klimaat', 'mood', 'flow', 'speaker', 'schakelaar', 'camera', 'timer', 'huis', 'kruis', 'omhoog', 'omlaag', 'stop', 'vorig', 'volgend', 'speel', 'pauze', 'schudden', 'herhaal', 'herhaal-een', 'volume', 'kast', 'instellen', 'terug', 'deur', 'batterij', 'bel', 'los', 'slaapt', 'stroom'].map(b => `iconen/${b}.svg`), ...['zon', 'maan', 'half', 'wolk', 'regen', 'sneeuw'].map(b => `weer/${b}.svg`)].map(b => ['/' + b, b]),
 ])
 
@@ -203,7 +203,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     if (!Number.isFinite(value?.latitude) || !Number.isFinite(value?.longitude)) throw new Error('geen locatie in het antwoord')
     return value
   })
-  /** Alleen de tijden gaan naar het scherm; de locatie blijft hier. Null als het thema ze niet nodig heeft of Homey ze niet geeft. */
+  /** Alleen de tijden gaan naar het scherm; de locatie blijft hier. Null als Homey ze niet geeft. */
   const zon = async () => { const l = inst.homeyUrl && await locatie(); return l && zontijden(l.waarde, nu()) }
 
   // Een iCal-link is zelf een sleutel: hij mag nooit in een foutmelding of antwoord staan.
@@ -539,7 +539,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     if (pad === '/api/status') {
       const w = inst.homeyUrl ? await weer() : null
       for (const a of agendas) a() // alvast bijwerken, zodat het agendascherm meteen opent
-      return json({ versie: VERSIE, leeg: !inst.homeyUrl && !inst.immichUrl && !agendas.length && !eigen.lijst.size, fotos: eigen.versie, agenda: agendas.length > 0, straks: eerstvolgende(agendas.map(a => a.nu()), nu()), klok: keuzes.klok, thema: keuzes.thema, zon: keuzes.thema === 'automatisch' || MET_ZON.includes(keuzes.klok) ? await zon() : null, fotoSeconden: keuzes.fotoSeconden, nachtVan: keuzes.nachtVan, nachtTot: keuzes.nachtTot, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone, weer: w && nu() - w.tijd < WEER_GELDIG ? w.waarde : null })
+      return json({ versie: VERSIE, leeg: !inst.homeyUrl && !inst.immichUrl && !agendas.length && !eigen.lijst.size, fotos: eigen.versie, agenda: agendas.length > 0, straks: eerstvolgende(agendas.map(a => a.nu()), nu()), klok: keuzes.klok, thema: keuzes.thema, zon: await zon() || null, fotoSeconden: keuzes.fotoSeconden, nachtVan: keuzes.nachtVan, nachtTot: keuzes.nachtTot, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone, weer: w && nu() - w.tijd < WEER_GELDIG ? w.waarde : null })
     }
     if (pad === '/api/agenda') {
       const maand = new URL(req.url, 'http://x').searchParams.get('maand') ?? undefined

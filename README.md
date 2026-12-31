@@ -129,6 +129,14 @@ Het stilstaande logo, dat je direct na het aanzetten ziet, zit in de partitie `r
 
 Albums, fototijd en nachtstand uit `.env` gelden tot je op de instelpagina voor het eerst opslaat. Na een wijziging in `.env` start je de server opnieuw.
 
+### Helderheid
+
+Een fotolijst hoeft niet zo fel te zijn als een monitor. Op het scherm zelf, bij Instellingen, Scherm, veeg je de helderheid voor overdag en voor 's avonds, en hoe warm de kleuren zijn. Rond zonsondergang gaat de ene stand vloeiend over in de andere. Een alarm blijft altijd op volle sterkte in beeld.
+
+Heeft het scherm een lichtsensor en geeft de browser die door, dan volgt de helderheid het licht in de kamer. Dat kan een browser alleen via https, en in Chrome moet het nog apart aan staan. Op een Android-scherm met een lichtsensor zet je daarom beter in Android zelf Automatische helderheid aan; dat werkt samen met deze standen.
+
+HomeyView maakt het beeld donkerder, niet de lamp erachter. Is zwart nog te licht, zet dan ook de helderheid van het scherm zelf lager.
+
 ## Koppelen met een QR-code
 
 Homey, Immich en agenda's kun je toevoegen zonder `.env`: kies Instellingen, Koppelen, typ de pincode en scan de code met een telefoon op het eigen netwerk. Een paneel zonder koppelingen opent deze pagina zelf. `TOEGESTANE_IPS` blijft nodig in `.env`.

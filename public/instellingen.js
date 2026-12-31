@@ -2,6 +2,7 @@ import { fotosBijKlok, kleurPagina } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel } from '/piep.js'
+import { dim, metSensor, stand, zetStand } from '/dimmer.js'
 import { schuif } from '/schuif.js'
 
 const $ = id => document.getElementById(id)
@@ -234,9 +235,24 @@ $('form').addEventListener('submit', async e => {
 })
 // Het volume hoort bij het scherm waar je voor staat; op een telefoon zou je alleen die telefoon instellen.
 if (location.search === '?scherm') {
-  let stand = luid()
-  const laatZien = () => { $('volume').firstElementChild.style.height = `${stand * 100}%`; $('volume').setAttribute('aria-valuenow', Math.round(stand * 100)) }
-  schuif($('volume'), { van: () => stand, tijdens(w) { stand = w; laatZien() }, klaar() { localStorage.setItem('volume', stand); speel('wekker') } })
+  let terug
+  const nuDim = () => dim(alles?.zon)
+  $('beeld').hidden = false
+  $('beeld').firstElementChild.append(...[['dag', 'Overdag', 0], ['avond', "'s Avonds", 1], ['warmte', 'Warme kleuren']].map(([soort, naam, n]) => {
+    const vak = document.createElement('div'), balk = document.createElement('div'), vul = document.createElement('i'), t = document.createElement('b')
+    balk.className = 'balk'; balk.tabIndex = 0; t.append(naam)
+    for (const [k, w] of Object.entries({ role: 'slider', 'aria-orientation': 'vertical', 'aria-label': naam, 'aria-valuemin': 0, 'aria-valuemax': 100 })) balk.setAttribute(k, w)
+    const laatZien = () => { vul.style.height = `${stand(soort) * 100}%`; balk.setAttribute('aria-valuenow', Math.round(stand(soort) * 100)) }
+    // Tijdens het schuiven zie je die stand, ook als het nu nog geen avond is.
+    schuif(balk, { van: () => stand(soort), tijdens(w) { clearTimeout(terug); zetStand(soort, w); laatZien(); dim(alles?.zon, n) }, klaar() { terug = setTimeout(nuDim, 2000) } })
+    laatZien(); balk.append(vul); vak.append(balk, t)
+    return vak
+  }))
+  $('beelduitleg').textContent = `Veeg omhoog of omlaag voor de helderheid en de kleur van dit scherm; het is meteen bewaard. ${metSensor() ? 'De lichtsensor van dit scherm kiest zelf tussen overdag en \'s avonds.' : 'Rond zonsondergang gaat het vloeiend over in \'s avonds.'} Nog te fel? Zet dan ook de helderheid in de instellingen van het scherm zelf lager.`
+  nuDim(); setInterval(nuDim, 60_000)
+  let hard = luid()
+  const laatZien = () => { $('volume').firstElementChild.style.height = `${hard * 100}%`; $('volume').setAttribute('aria-valuenow', Math.round(hard * 100)) }
+  schuif($('volume'), { van: () => hard, tijdens(w) { hard = w; laatZien() }, klaar() { localStorage.setItem('volume', hard); speel('wekker') } })
   laatZien()
   const SOORT = { wekker: 'Wekker', klaar: 'Timer', bel: 'Deurbel', melding: 'Melding', alarm: 'Alarm' }
   const UITLEG = {

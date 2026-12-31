@@ -121,7 +121,5 @@ function egel(c) {
 
 /** Elke klok met zijn naam en tekening. */
 export const GETEKEND = { zwevend: ['Zwevend', zwevend], zonnestand: ['Zonnestand', zonnestand], woorden: ['Woorden', woorden], klap: ['Klapcijfers', klap], kalm: ['Kalme wijzers', kalm], lucht: ['Lucht', luchtklok], ring: ['Homey-ring', ring], egel: ['Egel', egel] }
-/** Deze klokken moeten weten wanneer de zon op- en ondergaat. */
-export const MET_ZON = ['zonnestand', 'lucht', 'egel']
 /** `stand`: tijd ("18:42"), staand, en waar het om gaat ook zon, nu, beeld en weertekst van het weer, en de vorige tijd. */
 export const tekenKlok = (id, stand) => `<svg viewBox="0 0 ${stand.staand ? '800 1280' : '1280 800'}" aria-hidden="true">${GETEKEND[id][1](stand)}</svg>`
