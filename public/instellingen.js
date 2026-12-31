@@ -247,7 +247,7 @@ if (HIER) {
     const vak = document.createElement('div'), balk = document.createElement('div'), vul = document.createElement('i'), t = document.createElement('b')
     balk.className = 'balk'; balk.tabIndex = 0; t.append(naam)
     for (const [k, w] of Object.entries({ role: 'slider', 'aria-orientation': 'vertical', 'aria-label': naam, 'aria-valuemin': 0, 'aria-valuemax': 100 })) balk.setAttribute(k, w)
-    const laatZien = () => { vul.style.height = `${stand(soort) * 100}%`; balk.setAttribute('aria-valuenow', Math.round(stand(soort) * 100)) }
+    const laatZien = () => { vul.style.transform = `translateY(${(1 - stand(soort)) * 100}%)`; balk.setAttribute('aria-valuenow', Math.round(stand(soort) * 100)) }
     // Tijdens het schuiven zie je die stand, ook als het nu nog geen avond is.
     schuif(balk, { van: () => stand(soort), tijdens(w) { clearTimeout(terug); zetStand(soort, w); laatZien(); dim(alles?.zon, n) }, klaar() { terug = setTimeout(nuDim, 2000) } })
     laatZien(); balk.append(vul); vak.append(balk, t)
@@ -284,7 +284,7 @@ if (HIER) {
     })
   }
   let hard
-  const laatZien = () => { $('volume').firstElementChild.style.height = `${hard * 100}%`; $('volume').setAttribute('aria-valuenow', Math.round(hard * 100)) }
+  const laatZien = () => { $('volume').firstElementChild.style.transform = `translateY(${(1 - hard) * 100}%)`; $('volume').setAttribute('aria-valuenow', Math.round(hard * 100)) }
   schuif($('volume'), { van: () => hard, tijdens(w) { hard = w; laatZien() }, klaar() { zetLuid(hard); lees(); speel('wekker') } })
   const lees = () => { hard = luid(); laatZien() }
   lees(); addEventListener('focus', lees) // terug uit Android kan het volume anders zijn

@@ -157,7 +157,7 @@ function kolom(d0, { soort = '', pictogram, deel, zeg, bij, tik, sleepbaar }) {
     el: el('div', { class: 'kolomvak' }, vlak, el('p', {}, el('span', {}, d0.naam), el('span', { class: 'stil' }, d0.waar))),
     bij(d) {
       const w = deel(d), t = d.beschikbaar ? zeg(d, w) : 'Weg'
-      vul.style.height = `${(soort === 'scherm' ? 1 - w : w) * 100}%`
+      vul.style.transform = `translateY(${(soort === 'scherm' ? -w : 1 - w) * 100}%)`
       vul.hidden = soort === 'scherm' ? w >= 1 : w <= 0
       tekst(cijfer, t)
       vlak.classList.toggle('weg', !d.beschikbaar)
@@ -201,7 +201,7 @@ function lampkaart() {
   let voorstel = null, groep = []
   const teken = () => {
     const l = brandt(), alle = vanSoort('lamp').filter(d => d.beschikbaar).length, w = voorstel ?? gem(l)
-    vul.style.height = procent(w); vul.hidden = !w
+    vul.style.transform = `translateY(${(1 - w) * 100}%)`; vul.hidden = !w
     tekst(groot, w ? procent(w) : 'Uit')
     tekst(klein, l.length ? `${l.length} van ${alle} aan` : 'Alles is uit')
   }
@@ -295,7 +295,7 @@ function volumebalk(d0) {
   const vul = el('div', { class: 'vul' })
   const balk = el('div', { class: 'volume', role: 'slider', tabindex: 0, 'aria-orientation': 'vertical', 'aria-label': `Volume van ${d0.naam}`, 'aria-valuemin': 0, 'aria-valuemax': 100 }, vul, icoon('volume'))
   schuif(balk, { van: () => alsDeel(o, stand(nu(), 'volume_set') ?? 0), tijdens: w => zet(nu(), 'volume_set', vanDeel(o, w)) })
-  return { el: balk, bij(d) { const v = alsDeel(o, stand(d, 'volume_set') ?? 0); vul.style.height = procent(v); balk.setAttribute('aria-valuenow', Math.round(v * 100)) } }
+  return { el: balk, bij(d) { const v = alsDeel(o, stand(d, 'volume_set') ?? 0); vul.style.transform = `translateY(${(1 - v) * 100}%)`; balk.setAttribute('aria-valuenow', Math.round(v * 100)) } }
 }
 
 function speelkaart(d0) {
@@ -379,23 +379,28 @@ function muziek() {
 function camerakaart(d, beeld) {
   const uitleg = el('span', { class: 'stil' }, 'Tik voor live beeld')
   const kaart = el('button', { class: 'kaart camera', onclick: () => { film = d; over(); herstart() } }, el('i', {}, eigenIcoon(d, 'camera')), el('span', {}, el('h2', {}, d.naam), uitleg))
-  let stop = () => {}, plaat = el('span', { hidden: '' }), elke = null
-  if (d.plaatje) {
-    kaart.prepend(plaat)
-    const ververs = async () => {
-      const nieuw = el('img', { class: 'plaatje', alt: '', src: `/camera/${d.id}/plaatje?${Date.now()}` })
-      try { await nieuw.decode() } catch { return }
-      plaat.replaceWith(nieuw); plaat = nieuw; kaart.classList.add('beeld')
+  let stop = () => {}, plaat = el('span', { hidden: '' }), elke = null, begonnen = false
+  // Pas beeld halen als het menu open is.
+  const start = () => {
+    if (begonnen) return
+    begonnen = true
+    if (d.plaatje) {
+      kaart.prepend(plaat)
+      const ververs = async () => {
+        const nieuw = el('img', { class: 'plaatje', alt: '', src: `/camera/${d.id}/plaatje?${Date.now()}` })
+        try { await nieuw.decode() } catch { return }
+        plaat.replaceWith(nieuw); plaat = nieuw; kaart.classList.add('beeld')
+      }
+      ververs(); elke = setInterval(ververs, PLAATJE)
     }
-    ververs(); elke = setInterval(ververs, PLAATJE)
+    if (beeld && !d.live) {
+      const video = el('video', { playsinline: '', autoplay: '', disableremoteplayback: '' })
+      video.addEventListener('playing', () => { kaart.classList.add('beeld', 'live'); tekst(uitleg, 'Live') })
+      const wacht = setTimeout(() => { kaart.querySelector('i').before(video); stop = verbind(d, video, () => { stop(); video.remove(); kaart.classList.remove('live'); kaart.classList.toggle('beeld', plaat.tagName === 'IMG'); tekst(uitleg, 'Tik voor live beeld') }) }, 500)
+      stop = () => clearTimeout(wacht)
+    }
   }
-  if (beeld && !d.live) {
-    const video = el('video', { playsinline: '', autoplay: '', disableremoteplayback: '' })
-    video.addEventListener('playing', () => { kaart.classList.add('beeld', 'live'); tekst(uitleg, 'Live') })
-    const wacht = setTimeout(() => { kaart.querySelector('i').before(video); stop = verbind(d, video, () => { stop(); video.remove(); kaart.classList.remove('live'); kaart.classList.toggle('beeld', plaat.tagName === 'IMG'); tekst(uitleg, 'Tik voor live beeld') }) }, 500)
-    stop = () => clearTimeout(wacht)
-  }
-  return { id: d.id, el: kaart, bij() {}, stop: () => { clearInterval(elke); stop() } }
+  return { id: d.id, el: kaart, bij() {}, start, stop: () => { clearInterval(elke); stop() } }
 }
 
 function pil(d, kleur, pictogram, onclick, stand2) {
@@ -654,10 +659,11 @@ function naarLos(t) {
 }
 function ga(naar) { tab = naar; blad = false; opbouw = ''; werkBij() }
 
-/** Bouwt alleen opnieuw op als er iets bijkomt of verdwijnt; anders krijgen de bestaande kaarten hun nieuwe stand. */
+/** Bouwt alleen opnieuw op als er iets bijkomt of verdwijnt; anders krijgen de bestaande kaarten hun nieuwe stand.
+ * Ook als het menu dicht is: het staat onzichtbaar klaar, want pas na een tik maken en tekenen duurt op een lijstje een seconde. */
 function ruimOp() { for (const k of kaarten) k.stop?.(); kaarten = [] }
 function werkBij() {
-  if (!open || film) return
+  if (film) return
   const soorten = beeld ? new Set(beeld.dingen.map(d => d.soort)) : new Set()
   const tabs = Object.keys(TABS).filter(t => t === 'thuis' || t === 'timer' || soorten.has(t))
   if (tab !== 'plekken' && !LOS[tab] && !tabs.includes(tab)) tab = 'thuis'
@@ -671,7 +677,7 @@ function werkBij() {
     document.querySelector('.kamers [aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }
   for (const t in LOS) $(LOS[t]).setAttribute('aria-pressed', toon === t)
-  for (const k of kaarten) k.bij(beeld?.dingen.find(d => d.id === k.id))
+  for (const k of kaarten) { k.bij(beeld?.dingen.find(d => d.id === k.id)); if (open) k.start?.() }
   tekst($('dok').querySelector('[data-tab=timer] span'), eind ? restTijd(eind - Date.now()) : 'Timer')
   tekst($('pleknaam'), beeld?.plek?.naam ?? 'Kies een plek')
   $('plek').hidden = !kan
@@ -703,7 +709,7 @@ function terug() {
   herstart()
 }
 function opent(naar = 'thuis') {
-  open = true; tab = 'thuis'; opbouw = ''
+  open = true; tab = 'thuis'
   const c = achtergrond()
   $('zacht').replaceChildren(...(c ? [c] : []))
   if (LOS[naar]) naarLos(naar); else werkBij()
@@ -714,6 +720,7 @@ function opent(naar = 'thuis') {
 }
 function sluit() {
   open = false; film = null; belFilm = false; clearTimeout(belEinde); blad = false; speaker = null; kamer = null; ruimOp(); over()
+  tab = 'thuis'; opbouw = ''; setTimeout(() => { if (!open) werkBij() }, 500) // na het uitfaden
   clearTimeout(wekker)
   $('menu').inert = true
   document.body.classList.remove('open')

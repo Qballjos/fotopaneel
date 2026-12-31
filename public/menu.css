@@ -26,7 +26,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .open #weertekst { overflow: hidden; text-overflow: ellipsis }
 .open #weerbeeld { width: 1.6rem; height: 1.6rem; flex: none }
 
-#menu { position: absolute; z-index: 5; inset: 0; opacity: 0; transition: opacity .25s }
+/* Dicht staat het menu onzichtbaar klaar: bij 0 slaat de browser het tekenen over, en dan hapert het openen. */
+#menu { position: absolute; z-index: 5; inset: 0; opacity: .002; transition: opacity .25s; color: rgb(var(--inkt)) }
 .open #menu { opacity: 1 }
 #links { position: absolute; left: 3.6rem; bottom: 2.1rem; width: 18.8rem; display: flex; flex-direction: column }
 #plek { display: flex; align-items: center; gap: .7rem; min-height: 4rem; font-size: 2.6rem; font-weight: 650; letter-spacing: -.035em; line-height: 1.05 }
@@ -63,7 +64,9 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .rij { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; flex: none }
 
 .lampkaart { touch-action: none }
-.lampkaart .vul { position: absolute; inset: auto 0 0; background: var(--lamp) }
+/* De vulling verschuift en wordt niet hoger: dan hoeft het lijstje tijdens het vegen niets opnieuw te tekenen. */
+.vul { position: absolute; inset: 0; will-change: transform }
+.lampkaart .vul { background: var(--lamp) }
 .vul::after { content: ""; position: absolute; border-radius: .2rem; background: rgb(var(--inkt) / .8); box-shadow: 0 .08rem .16rem rgb(0 0 0 / .18) }
 .lampkaart .vul, .kolom .vul { box-shadow: inset 0 .07rem 0 rgb(255 255 255 / .32), 0 -.3rem .8rem rgb(0 0 0 / .12) }
 /* Een schuivende lijst snijdt een lange schaduw zichtbaar af. */
@@ -149,7 +152,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .rij-speaker small { font-size: 1.06rem; color: rgb(var(--inkt) / .68) }
 .rij-speaker[aria-current=true] { background: rgb(var(--inkt) / .16) }
 .volume { position: relative; width: 5.5rem; min-height: 16rem; flex: none; border-radius: 1.5rem; background: rgb(var(--inkt) / .14); overflow: hidden; touch-action: none; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 1.4rem }
-.volume .vul { position: absolute; inset: auto 0 0; background: rgb(var(--inkt) / .38) }
+.volume .vul { background: rgb(var(--inkt) / .38) }
 .volume .vul::after { display: none }
 .volume img { position: relative; width: 2rem; height: 2rem }
 
@@ -157,13 +160,13 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .kolommen.meer { grid-auto-columns: calc((100% - 6rem) / 6.5) }
 .kolomvak { display: flex; flex-direction: column; min-width: 0; text-align: center }
 .kolom { position: relative; flex: 1; min-height: 0; border-radius: 2rem; background: var(--vlak); box-shadow: var(--rand); overflow: hidden; cursor: pointer }
-.kolom .vul { position: absolute; inset: auto 0 0; transition: height .2s; background: var(--lamp) }
+.kolom .vul { transition: transform .2s; background: var(--lamp) }
 .kolom .vul::after { left: 50%; margin-left: -1.4rem; top: .75rem; width: 2.8rem; height: .38rem }
 .kolom.vast .vul::after { display: none }
-.kolom.scherm .vul { inset: 0 0 auto; background: var(--doek); box-shadow: inset 0 -.07rem 0 rgb(255 255 255 / .32), 0 .3rem .8rem rgb(0 0 0 / .12) }
+.kolom.scherm .vul { background: var(--doek); box-shadow: inset 0 -.07rem 0 rgb(255 255 255 / .32), 0 .3rem .8rem rgb(0 0 0 / .12) }
 .kolom.scherm .vul::after { top: auto; bottom: .75rem }
 .kolom.sleep .vul { transition: none }
-.kolom b { position: absolute; top: 1.3rem; left: 0; right: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: -.03em; pointer-events: none }
+.kolom b { will-change: transform; position: absolute; top: 1.3rem; left: 0; right: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: -.03em; pointer-events: none }
 .kolom img { position: absolute; bottom: 1.5rem; left: 50%; width: 2.1rem; height: 2.1rem; margin-left: -1.05rem }
 .kolom .knoppen { position: absolute; inset: 4rem 0 4.6rem; display: grid; justify-items: center; align-content: space-evenly }
 .kolom .knoppen img { position: static; margin: 0 }

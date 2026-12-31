@@ -111,6 +111,7 @@ function vervaag(img, licht = .6) {
   const b = img.naturalWidth * schaal, h = img.naturalHeight * schaal
   g.filter = `blur(5px) brightness(${licht}) saturate(1.3)`
   g.drawImage(img, (c.width - b) / 2, (c.height - h) / 2, b, h)
+  g.getImageData(0, 0, 1, 1) // nu tekenen; anders stelt de browser het uit tot het beeld nodig is
   return c
 }
 
@@ -159,6 +160,7 @@ async function zetLos(img, foto, nogZichtbaar) {
   } catch { /* dan staan de cijfers gewoon over de foto */ }
 }
 
+let zachteFoto = null // de zichtbare foto, vervaagd voor achter het menu
 let door = false // iemand veegde: de volgende foto hoeft niet op zijn beurt te wachten
 /** Hoogstens twee foto's tegelijk: de zichtbare en de volgende. */
 async function voorstelling() {
@@ -172,7 +174,7 @@ async function voorstelling() {
     document.body.classList.remove('met-foto')
     losWeg()
     zet('fotodatum', ''); zet('plaats', '')
-    zichtbaar = null
+    zichtbaar = zachteFoto = null
     tik()
   }
   for (;;) {
@@ -189,7 +191,7 @@ async function voorstelling() {
       continue
     }
     // Vooraf uitrekenen en klaarzetten: tijdens de overgang laat elk extra werk het beeld op een lijstje schokken.
-    const wordtLicht = [...achter.querySelectorAll('img')].some(isLicht)
+    const wordtLicht = [...achter.querySelectorAll('img')].some(isLicht), wordtZacht = vervaag(achter.querySelector('img'), 1)
     achter.classList.add('klaar')
     while (zichtbaar && !uit() && !door && Date.now() - sinds < status.fotoSeconden * 1000) await wacht(100)
     if (uit()) { leeg(); continue }
@@ -198,7 +200,7 @@ async function voorstelling() {
     achter.classList.add('zichtbaar')
     document.body.classList.add('met-foto')
     zet('fotodatum', fotoDatum(foto.datum)); zet('plaats', foto.plaats)
-    zichtbaar = foto.id; sinds = Date.now(); door = false
+    zichtbaar = foto.id; zachteFoto = wordtZacht; sinds = Date.now(); door = false
     const img = achter.querySelector('img')
     licht = wordtLicht; tik()
     const los = !achter.querySelector('.paar') && status.klok === 'foto'
@@ -234,4 +236,4 @@ function bijgewerkt(s) {
 ververs('/api/status', s => { bijgewerkt(s); if (statusTijd && s.fotos !== status.fotos) haal(fotosAdres()).then(neemFotos, () => {}); status = { ...s, ...vanScherm() }; statusTijd = Date.now(); zetTijdzone(s.tijdzone); document.body.classList.toggle('met-agenda', Boolean(s.agenda)); tik(); eersteKeer(s) }, STATUS)
 setTimeout(() => { geprobeerd = true }, 5000)
 voorstelling()
-startMenu(() => { const img = document.querySelector('.laag.zichtbaar img'); return img && vervaag(img, 1) }, () => { door = true })
+startMenu(() => zachteFoto, () => { door = true })
