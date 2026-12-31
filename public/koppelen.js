@@ -1,4 +1,5 @@
 import { kleurPagina, vanScherm } from '/regels.js'
+import { schuiftZelf } from '/schuif.js'
 
 const $ = id => document.getElementById(id)
 const wacht = ms => new Promise(klaar => setTimeout(klaar, ms))
@@ -10,6 +11,8 @@ const kiest = () => nieuw || !stand.pin
 /** Een code waarvan de tekening hier niet (meer) staat telt niet: dan kan er met de pincode een nieuwe komen. */
 const loopt = () => slot ? null : stand.code === 'wacht' && !$('qr').firstChild ? null : stand.code
 const tijd = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+
+schuiftZelf(document)
 
 function toon() {
   const code = loopt(), vraagPin = !code && (!kiest() || (stand.magPin && !slot))

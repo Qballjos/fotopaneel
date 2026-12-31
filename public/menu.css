@@ -350,7 +350,7 @@ body { touch-action: none }
 #vel * { touch-action: pan-y }
 #vel .kolom, #vel .kolom *, #vel .lampkaart, #vel .volume, #vel .cijfers strong, #vel .klimaat svg { touch-action: none }
 #vel .kamers, #vel .kamers *, #vel .meer, #vel .meer * { touch-action: pan-x }
-/* Een kwartslag gedraaid schuift de browser niet betrouwbaar; dan doet menu.js het (zelfSchuiven). */
+/* Een kwartslag gedraaid schuift de browser niet betrouwbaar; dan doet schuif.js het (schuiftZelf). */
 body.kwart, .kwart #vel, .kwart #vel * { touch-action: none !important }
 
 /* Iconen uit Homey zijn zwart of gekleurd en hebben elke verhouding. */

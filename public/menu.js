@@ -1,6 +1,6 @@
 import { alsDeel, berichten, houVol, inRust, lampDeel, langOpen, maandrooster, metMensen, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, vanScherm, wanneer, wekkerGaat } from '/regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from '/piep.js'
-import { schuif } from '/schuif.js'
+import { schuif, schuiftZelf } from '/schuif.js'
 
 const TERUG = 30_000, ONGEVOELIG = 400, KIJKTIJD = 5 * 60_000, GEEN_BEELD = 25_000, STIL = 60_000, BELTIJD = 30_000, PLAATJE = 10_000, ACHTERSTAND = 1
 const $ = id => document.getElementById(id)
@@ -930,27 +930,6 @@ function verbind(d, video, mis) {
 
 // ---------- vegen ----------
 
-/** In een gedraaid kader: laat lijsten en rijen de vinger volgen. */
-function zelfSchuiven() {
-  let v = null
-  const past = (e, as) => as === 'y' ? e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY === 'auto' : e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'auto'
-  $('vel').addEventListener('pointerdown', e => { v = e.button ? null : { id: e.pointerId, doel: e.target, x: e.clientX, y: e.clientY } })
-  document.addEventListener('pointermove', e => {
-    if (v?.id !== e.pointerId) return
-    const dx = e.clientX - v.x, dy = e.clientY - v.y
-    if (!v.vak) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 12) return
-      v.as = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
-      if (v.as === 'y' && v.doel.closest('.kolom, .lampkaart, .volume, .klimaat svg')) { v = null; return }
-      for (v.vak = v.doel; v.vak && !past(v.vak, v.as);) v.vak = v.vak.parentElement
-      if (!v.vak) { v = null; return }
-    }
-    if (v.as === 'x') v.vak.scrollLeft -= dx; else v.vak.scrollTop -= dy
-    v.x = e.clientX; v.y = e.clientY
-  })
-  for (const s of ['pointerup', 'pointercancel']) document.addEventListener(s, () => { v = null })
-}
-
 /** Opzij vegen gaat naar het volgende scherm of, in de agenda, de volgende maand. Opzij vegen over een foto geeft de volgende foto; het menu opent alleen met een tik. */
 function vegen(volgendeFoto) {
   const vel = $('vel'), rustig = matchMedia('(prefers-reduced-motion: reduce)')
@@ -1017,7 +996,7 @@ function volg() {
 export function startMenu(maakAchtergrond, volgendeFoto) {
   achtergrond = maakAchtergrond
   vegen(volgendeFoto)
-  if (document.body.classList.contains('kwart')) zelfSchuiven()
+  schuiftZelf($('vel'))
   document.addEventListener('click', e => {
     if (!open) { if (!overNu) opent(e.target.closest?.('#datum') ? 'agenda' : e.target.closest?.('#weer') ? 'weer' : e.target.closest?.('#klok') ? 'wekker' : 'thuis') } else if (e.target.id === 'menu') sluit()
   })

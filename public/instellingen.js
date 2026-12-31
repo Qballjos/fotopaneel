@@ -3,7 +3,7 @@ import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel } from '/piep.js'
 import { dim, metSensor, stand, zetStand } from '/dimmer.js'
-import { schuif } from '/schuif.js'
+import { schuif, schuiftZelf } from '/schuif.js'
 
 const $ = id => document.getElementById(id)
 const KOP = {
@@ -219,6 +219,7 @@ function toonDeel(id) {
 }
 $('delen').addEventListener('click', e => { if (e.target.value) toonDeel(e.target.value) })
 toonDeel('rust')
+schuiftZelf(document)
 // Een fout ingevuld veld kan in een deel staan dat niet te zien is.
 $('form').addEventListener('invalid', e => toonDeel(e.target.closest('section').id), true)
 
