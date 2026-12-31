@@ -116,5 +116,7 @@ body:not(.open) :is(#datum, #weer)::after { content: ""; position: absolute; ins
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 /* Over alles heen, behalve een alarm. De nachtklok is zelf al donker. */
+/* De eigen achtergrond van een pagina doet in een kader niet mee met mengen (Chrome 106); een vlak in de pagina wel. */
+body::before { content: ""; position: fixed; z-index: -1; inset: 0; background: inherit }
 #dimmer { position: fixed; z-index: 10; inset: 0; pointer-events: none }
 .nacht:not(.open) #dimmer { display: none }

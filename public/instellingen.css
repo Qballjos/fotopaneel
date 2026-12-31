@@ -104,4 +104,6 @@ summary::before { content: "›"; margin-right: 12px; font-size: 24px }
 .balken { display: flex; gap: 28px; margin-bottom: 12px }
 .balken > div { display: grid; justify-items: center; gap: 8px }
 #beeld { margin-bottom: 22px }
+/* De eigen achtergrond van een pagina doet in een kader niet mee met mengen (Chrome 106); een vlak in de pagina wel. */
+body::before { content: ""; position: fixed; z-index: -1; inset: 0; background: inherit }
 #dimmer { position: fixed; z-index: 10; inset: 0; pointer-events: none }
