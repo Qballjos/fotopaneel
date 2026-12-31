@@ -1,7 +1,7 @@
 import { fotosBijKlok, kleurPagina } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
-import { geluid, luid, toon as piep } from '/piep.js'
+import { bel, geluid, luid, metBel, toon as piep } from '/piep.js'
 import { schuif } from '/schuif.js'
 
 const $ = id => document.getElementById(id)
@@ -238,6 +238,8 @@ if (location.search === '?scherm') {
   const laatZien = () => { $('volume').firstElementChild.style.height = `${stand * 100}%`; $('volume').setAttribute('aria-valuenow', Math.round(stand * 100)) }
   schuif($('volume'), { van: () => stand, tijdens(w) { stand = w; laatZien() }, klaar() { localStorage.setItem('volume', stand); geluid().then(piep) } })
   laatZien()
+  $('belkeuze').append(vink('Bel bij aanbellen', 'Alleen op dit scherm', metBel(), ja => { localStorage.setItem('bel', ja ? 'aan' : 'uit'); if (ja) bel() }))
+  $('belkeuze').addEventListener('input', e => e.stopPropagation()) // is al bewaard, dus Opslaan hoeft niet
 } else { $('volume').hidden = true; $('volumeuitleg').textContent = 'Dit stel je in op het scherm zelf: tik daar in het menu op Instellingen en kies Geluid.' }
 
 // Geopend vanaf het scherm zelf: na een tijd zonder aanraking komen de foto's terug.

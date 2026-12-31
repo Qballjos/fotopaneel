@@ -1,5 +1,5 @@
 import { alsDeel, berichten, houVol, lampDeel, maandrooster, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
-import { geluid, klinkt as magKlinken, luid, toon } from '/piep.js'
+import { bel as dingdong, geluid, klinkt as magKlinken, luid, metBel, toon } from '/piep.js'
 import { schuif } from '/schuif.js'
 
 const TERUG = 30_000, ONGEVOELIG = 400, KIJKTIJD = 5 * 60_000, GEEN_BEELD = 25_000, STIL = 60_000, BELTIJD = 30_000, PLAATJE = 10_000, ACHTERSTAND = 1
@@ -776,6 +776,7 @@ function belt() {
   const bel = beeld.bel, d = bel && beeld.dingen.find(x => x.id === bel.id)
   if (!d || bel.nr === belNr) return
   belNr = bel.nr; belFilm = true
+  if (metBel()) dingdong()
   if (film?.id !== d.id) overNu = '' // ook als er al een andere camera open stond
   film = d
   clearTimeout(belEinde); belEinde = setTimeout(filmDicht, BELTIJD)

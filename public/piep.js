@@ -1,4 +1,4 @@
-// Het geluid van het scherm zelf, voor de wekker, de timer en het voorbeeld in de instellingen.
+// Het geluid van het scherm zelf, voor de wekker, de timer, de deurbel en de voorbeelden in de instellingen.
 
 let audio = null
 export const klinkt = () => audio?.state === 'running'
@@ -7,13 +7,20 @@ export const luid = () => Number(localStorage.getItem('volume') ?? .55)
 
 /** Geluid mag in een browser pas na een tik; de timer starten is zo'n tik. */
 export async function geluid() { try { audio ??= new AudioContext(); await audio.resume() } catch { /* dan alleen het scherm */ } }
-export function toon() {
+function noot(hoog, na, duur) {
   if (!klinkt()) return
-  for (const t of [0, .25, .5]) {
-    const o = audio.createOscillator(), g = audio.createGain(), nu = audio.currentTime + t
-    o.frequency.value = 880
-    g.gain.setValueAtTime(luid() ** 2, nu); // kwadraat: zo klinkt halverwege ook half zo hard
-    g.gain.exponentialRampToValueAtTime(.001, nu + .18)
-    o.connect(g).connect(audio.destination); o.start(nu); o.stop(nu + .2)
-  }
+  const o = audio.createOscillator(), g = audio.createGain(), nu = audio.currentTime + na
+  o.frequency.value = hoog
+  g.gain.setValueAtTime(luid() ** 2, nu) // kwadraat: zo klinkt halverwege ook half zo hard
+  g.gain.exponentialRampToValueAtTime(.001, nu + duur)
+  o.connect(g).connect(audio.destination); o.start(nu); o.stop(nu + duur + .02)
+}
+export const toon = () => { for (const na of [0, .25, .5]) noot(880, na, .18) }
+
+export const metBel = () => localStorage.getItem('bel') !== 'uit'
+/** Ding-dong. Mag de browser nog geen geluid geven, dan niet alsnog bij een tik van veel later. */
+export async function bel() {
+  const begin = Date.now()
+  await geluid()
+  if (Date.now() - begin < 2000) { noot(659, 0, 1.2); noot(523, .6, 1.8) }
 }

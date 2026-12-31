@@ -179,7 +179,7 @@ De link bevat een sleutel. Wordt het adres van de server anders, maak dan de lin
 
 ## Geluid
 
-Heeft je scherm een luidspreker, dan piept het zelf bij de wekker en de timer. Hoe hard kies je op dat scherm zelf, bij Instellingen, Geluid.
+Heeft je scherm een luidspreker, dan piept het zelf bij de wekker en de timer, en klinkt er een bel als de deurbel in beeld komt. Hoe hard, en of de bel klinkt, kies je op dat scherm zelf bij Instellingen, Geluid.
 
 Niet elk scherm heeft een luidspreker. Laat dan een speaker in huis klinken, met een flow in Homey. Dat kan met elke speaker die in Homey iets kan afspelen of uitspreken; de namen van de kaarten verschillen per merk. Deze stappen staan ook op de instelpagina, bij Geluid.
 
