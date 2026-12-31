@@ -78,7 +78,7 @@ Nodig: Node 22 of nieuwer, en `ffmpeg` voor camera's die geen WebRTC geven en om
 3. Open `http://localhost:8090`, tik op het scherm en kies waar het staat: het hele huis, een verdieping of een kamer.
 4. Kies op `http://localhost:8090/instellingen` de klok, albums, camera's, flows en wat er per plek op staat.
 
-Testen: `npm test`, en de container met `docker build -t homeyview .` en daarna `bash test/container.sh homeyview`. Het menu uitproberen zonder iets in huis te schakelen: `node --env-file=.env naspelen.js` (verzonnen huis, eigen foto's en weer) en open `http://localhost:8095`.
+Testen: `npm test` (opent het paneel ook in Chrome, als die er is), en de container met `docker build -t homeyview .` en daarna `bash test/container.sh homeyview`. Het menu uitproberen zonder iets in huis te schakelen: `node --env-file=.env naspelen.js` (verzonnen huis, eigen foto's en weer) en open `http://localhost:8095`.
 
 ## Het scherm
 
@@ -210,7 +210,8 @@ Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat
 - Veeg opzij voor het volgende menu, of in de agenda voor een andere maand.
 - Veeg opzij over een foto voor de volgende foto. Een tik opent het menu: die eerste tik schakelt niets. Na 30 seconden zonder aanraking komt de foto terug; bij een camera na 5 minuten. Loopt er een timer, dan blijft die in beeld tot hij klaar is. Sluit je het menu zelf, dan telt hij door op het rustscherm.
 - Een nieuw apparaat van een plek verschijnt vanzelf. Camera's, flows, stopcontacten en zonneschermen pas na een vinkje.
-- Op een huis of verdieping heeft elke soort (lampen, zonwering, klimaat, schakelaars, moods, flows) een rij kamerknoppen. Daaronder staat wat er in de gekozen kamer is. Met Aan/Uit en Open/Dicht rechtsboven bedien je de hele kamer. Let op bij schakelaars: Uit zet elk aangevinkt stopcontact in die kamer uit.
+- Op een huis of verdieping heeft elke soort (lampen, zonwering, klimaat, schakelaars, moods, flows) een rij kamerknoppen. Daaronder staat wat er in de gekozen kamer is. Lampen en zonwering openen op Alles, met alle kamers samen. Met Aan/Uit en Open/Dicht rechtsboven bedien je de hele kamer, of bij Alles elke kamer tegelijk; zonneschermen doen daar niet aan mee. Let op bij schakelaars: Uit zet elk aangevinkt stopcontact in die kamer uit.
+- Een lamp met kleur of wittinten heeft onderin een ring. Een tik daarop opent helderheid, wit (van koel naar warm) en kleur. Met de schakelaar rechtsboven kies je tussen twaalf stalen en een kleurwiel; elk scherm onthoudt zijn eigen keuze. Een lamp die uit was, gaat aan zodra je een kleur kiest.
 - Wat er op Thuis te zien is (lampen, klimaat, camera, muziek, moods) kies je in de instellingen bij Thuis, net als welke camera daar staat. Per plek kun je ook zelf apparaten kiezen: hoogstens 4 kaarten (lampen, thermostaat, camera, muziek) en 4 knoppen (moods, flows, schakelaars). Zonder keuze kiest het scherm zelf.
 - Kleuren van het menu: donker, licht of automatisch. Automatisch glijdt rond zonsopkomst en zonsondergang in een uur over. De tijden rekent de server uit met de locatie uit Homey; die locatie gaat niet naar het scherm.
 - In rust toont het scherm de eerstvolgende afspraak binnen een dag, deuren en ramen die 10 minuten openstaan en batterijen tot 10%. Uitzetten kan per scherm: op het scherm zelf bij Instellingen, Scherm. Afspraken van een hele dag staan alleen in de agenda. 's Nachts blijft alleen de klok staan.

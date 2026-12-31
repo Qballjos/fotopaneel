@@ -75,6 +75,26 @@ export const vanDeel = ({ min, max }, deel) => Math.min(max, Math.max(min, min +
 /** Hoe fel een lamp brandt, van 0 (uit) tot 1. Een lamp zonder dimmer is 0 of 1. */
 export const lampDeel = (opties, { onoff, dim }) => !onoff ? 0 : opties.dim ? Math.max(.01, alsDeel(opties.dim, dim ?? opties.dim.max)) : 1
 
+/** De kleur die een lamp nu heeft: { tint, vol } of { wit }, van 0 tot 1 zoals in Homey (wit: 0 is koel, 1 is warm). Null als Homey het niet weet. */
+export function kleurVan({ kleur: o }, { light_hue: tint, light_saturation: vol, light_temperature: wit, light_mode: stand }) {
+  if (!o) return null
+  const kleurig = Number.isFinite(tint) && Number.isFinite(vol) && { tint, vol }, witte = Number.isFinite(wit) && { wit }
+  return (stand === 'temperature' ? witte : stand === 'color' || vol > 0 ? kleurig : witte) || null
+}
+const KOEL = [207, 224, 255], NEUTRAAL = [255, 244, 226], WARM = [255, 180, 94]
+/** Die kleur voor op het scherm, als rgb. Iets zachter dan de lamp: vol rood of blauw is op een scherm schreeuwerig. */
+export function schermkleur({ tint, vol, wit }) {
+  const meng = (a, b, n) => a.map((x, i) => Math.round(x + (b[i] - x) * n))
+  if (wit !== undefined) return wit < .5 ? meng(KOEL, NEUTRAAL, wit * 2) : meng(NEUTRAAL, WARM, wit * 2 - 1)
+  const puur = [0, 8, 4].map(n => { const k = (n + tint * 12) % 12; return 255 * (.58 - .4 * Math.max(-1, Math.min(k - 3, 9 - k, 1))) })
+  return meng([255, 255, 255], puur, vol)
+}
+/** Is wit erop slecht te lezen? */
+export const isBleek = ([r, g, b]) => r * .3 + g * .59 + b * .11 > 150
+/** Een plek op het kleurwiel, vanaf het midden en met de straal als 1: rondom de tint (rood boven), naar buiten toe voller. */
+export const vanWiel = (x, y) => ({ tint: (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1, vol: Math.min(1, Math.hypot(x, y)) })
+export const opWiel = ({ tint, vol }) => [Math.sin(tint * 2 * Math.PI) * vol, -Math.cos(tint * 2 * Math.PI) * vol]
+
 export const restTijd = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 // Dagen zijn teksten als "2026-12-29". Rekenen gaat in UTC, zodat de zomertijd geen dag overslaat.

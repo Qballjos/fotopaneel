@@ -46,7 +46,7 @@ export function schuiftZelf(binnen) {
     if (!v.vak) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 12) return
       v.as = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
-      if (v.as === 'y' && v.doel.closest('.balk, .kolom, .lampkaart, .volume, .klimaat svg')) { v = null; return }
+      if (v.as === 'y' && v.doel.closest('.balk, .kolom, .lampkaart, .volume, .wiel, .klimaat svg')) { v = null; return }
       for (v.vak = v.doel; v.vak && !past(v.vak, v.as);) v.vak = v.vak.parentElement
       if (!v.vak) { v = null; return }
     }

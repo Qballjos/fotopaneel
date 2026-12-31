@@ -106,8 +106,14 @@ export function maakHomey(maakApi, { ververs = VERVERS, opnieuw = OPNIEUW } = {}
         if (c in ding.waarden && !/^speaker_(next|prev)$/.test(c) && ding.waarden[c] !== w) { if (ding.soort === 'speaker') hertel(ding, c); ding.waarden[c] = w }
       }
       const wasUit = ding.waarden.onoff === false // vóór het wachten: wie intussen 'uit' zegt, krijgt uit
-      await zet(stand, waarde)
-      if (stand === 'dim' && waarde > 0 && wasUit) await zet('onoff', true) // niet elke lamp gaat vanzelf aan
+      if (stand === 'kleur') {
+        const wit = waarde.wit !== undefined
+        // Tegelijk: Homey voegt tint en verzadiging dan samen tot één verandering van de lamp.
+        await Promise.all(wit ? [zet('light_temperature', waarde.wit)] : [zet('light_hue', waarde.tint), zet('light_saturation', waarde.vol)])
+        const soort = wit ? 'temperature' : 'color'
+        if (ding.opties.kleur.stand && ding.waarden.light_mode !== soort) await zet('light_mode', soort)
+      } else await zet(stand, waarde)
+      if ((stand === 'kleur' || (stand === 'dim' && waarde > 0)) && wasUit) await zet('onoff', true) // niet elke lamp gaat vanzelf aan
       meld()
     },
     videoAntwoord: async (ding, offer) => (await api.videos.videoOffer({ id: ding.video.id, offer })).answerSdp,

@@ -54,6 +54,34 @@ test('opdrachten: alleen wat er staat, met een geldige waarde', () => {
   ]) assert.ok(!mag(fout), JSON.stringify(fout))
 })
 
+const kleurhuis = () => {
+  const h = nepAntwoorden(), c = (id, value, setable = true) => [id, { id, type: 'number', value, getable: true, setable }]
+  Object.assign(h.devices['lamp-salon'].capabilitiesObj, Object.fromEntries([c('light_hue', .1), c('light_saturation', .5), c('light_temperature', .3), c('light_mode', 'temperature')]))
+  Object.assign(h.devices['lamp-kook'].capabilitiesObj, Object.fromEntries([c('light_temperature', .3), c('light_hue', .3, false)]))
+  return h
+}
+test('lampkleur: alleen wat de lamp kan, en alleen geldige waarden', () => {
+  const alle = opPlek(maakHuis(kleurhuis()), 'onder'), mag = (id, waarde) => Boolean(toegestaan(alle, { id, stand: 'kleur', waarde }))
+  assert.ok(mag('lamp-salon', { tint: 0, vol: 1 }) && mag('lamp-salon', { wit: 1 }) && mag('lamp-kook', { wit: 0 }))
+  for (const w of [null, undefined, 1, {}, { tint: .5 }, { tint: 2, vol: 1 }, { tint: '0', vol: 1 }, { wit: -1 }, { wit: null }]) assert.ok(!mag('lamp-salon', w), JSON.stringify(w))
+  assert.ok(!mag('lamp-kook', { tint: .5, vol: 1 }) && !mag('stekkerlamp', { wit: 1 }))
+  assert.ok(!toegestaan(alle, { id: 'lamp-salon', stand: 'light_hue', waarde: .5 }))
+})
+
+test('lampkleur: Homey krijgt de kleur, daarna de stand, en een lamp die uit was gaat aan', async t => {
+  const h = kleurhuis(); h.devices['lamp-salon'].capabilitiesObj.onoff.value = false
+  const api = nepApi(h), homey = maakHomey(async () => api)
+  t.after(() => homey.stop())
+  await homey.werkBij()
+  const lamp = homey.huis.dingen.get('lamp-salon')
+  await homey.doe(lamp, 'kleur', { tint: .6, vol: .9 })
+  assert.deepEqual(api.gedaan.splice(0), [['lamp-salon', 'light_hue', .6], ['lamp-salon', 'light_saturation', .9], ['lamp-salon', 'light_mode', 'color'], ['lamp-salon', 'onoff', true]])
+  await homey.doe(lamp, 'kleur', { wit: .8 })
+  assert.deepEqual(api.gedaan.splice(0), [['lamp-salon', 'light_temperature', .8], ['lamp-salon', 'light_mode', 'temperature']])
+  await homey.doe(homey.huis.dingen.get('lamp-kook'), 'kleur', { wit: .1 })
+  assert.deepEqual(api.gedaan, [['lamp-kook', 'light_temperature', .1], ['lamp-kook', 'onoff', true]])
+})
+
 test('namen worden kort', () => {
   assert.equal(flownaam('AB | Beneden | Lampen aan -> Alles aan'), 'Lampen aan')
   assert.equal(flownaam('Weg'), 'Weg')

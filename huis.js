@@ -17,7 +17,7 @@ export const SOORTEN = {
   rook: { huis: true, vast: true, vanzelf: () => true, is: (k, c) => c.alarm_smoke || (k === 'sensor' && ALARMEN.some(a => c[a])), lees: ALARMEN, bedien: [] },
   camera: { huis: true, vanzelf: () => false, is: (k, c, a) => camera(a), lees: [], bedien: [] },
   contact: { huis: true, vanzelf: () => true, is: (k, c) => k === 'sensor' && c.alarm_contact, lees: ['alarm_contact'], bedien: [] },
-  lamp: { vanzelf: () => true, is: (k, c) => k === 'light' && c.onoff, lees: ['onoff', 'dim'], bedien: ['onoff', 'dim'] },
+  lamp: { vanzelf: () => true, is: (k, c) => k === 'light' && c.onoff, lees: ['onoff', 'dim', 'light_hue', 'light_saturation', 'light_temperature', 'light_mode'], bedien: ['onoff', 'dim'] },
   // Een zonnescherm uitdraaien zonder naar buiten te kijken is niet altijd slim: pas na een vinkje.
   // Sommige melden zich als stopcontact, dus alleen wat zeker voor een raam hangt verschijnt vanzelf.
   zonwering: {
@@ -108,6 +108,9 @@ export function maakHuis({ zones, devices, moods = {}, flows = {}, advanced = {}
         opties[c] = type === 'number' ? { type, min: min ?? 0, max: max ?? 1 } : type === 'enum' ? { type, keuzes: values?.map(v => ({ id: v.id, naam: v.title })) ?? [] } : { type }
       }
     }
+    // Tint en verzadiging horen bij elkaar, en kleur sluit wit uit: daarom één stand `kleur` in plaats van vier losse.
+    const zetbaar = c => caps[c]?.setable === true, tint = zetbaar('light_hue') && zetbaar('light_saturation'), wit = zetbaar('light_temperature')
+    if (soort === 'lamp' && (tint || wit)) opties.kleur = { type: 'kleur', tint, wit, stand: zetbaar('light_mode') }
     const meter = soort === 'stroom' ? tellers(klasse, caps, a) : {}
     for (const [k, c] of Object.entries(meter.caps ?? {})) waarden[k] = caps[c].value ?? null
     dingen.set(a.id, { ...meter, id: a.id, soort, naam: a.name.trim(), zone: a.zone, vanzelf: vanzelf(klasse), beschikbaar: a.available !== false, scherm: klasse === 'sunshade' || a.class === 'sunshade', icoon: a.iconObj?.url ?? undefined, opties, waarden, video: soort === 'camera' ? camera(a) : null, plaatje: soort === 'camera' ? a.images?.find(i => i.imageObj?.url)?.imageObj.url : null, op: soort === 'speaker' ? telling(caps, waarden) : soort === 'contact' ? Date.parse(caps.alarm_contact.lastUpdated) || Date.now() : undefined, hoes: soort === 'speaker' ? a.images?.find(i => i.type === 'media')?.imageObj?.url : null })
@@ -169,9 +172,10 @@ export function toegestaan(dingen, { id, stand, waarde } = {}) {
   if (!d) return null
   if (d.soort === 'mood' || d.soort === 'flow') return stand === undefined ? d : null
   if (typeof stand !== 'string' || !Object.hasOwn(d.opties, stand)) return null
-  const o = d.opties[stand]
+  const o = d.opties[stand], deel = x => Number.isFinite(x) && x >= 0 && x <= 1
   const goed = o.type === 'number' ? Number.isFinite(waarde) && waarde >= o.min && waarde <= o.max
     : o.type === 'enum' ? o.keuzes.some(k => k.id === waarde)
-      : o.type === 'boolean' && typeof waarde === 'boolean'
+      : o.type === 'kleur' ? Boolean(waarde) && (waarde.wit === undefined ? o.tint && deel(waarde.tint) && deel(waarde.vol) : o.wit && deel(waarde.wit))
+        : o.type === 'boolean' && typeof waarde === 'boolean'
   return goed ? d : null
 }

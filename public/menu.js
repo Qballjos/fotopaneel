@@ -1,4 +1,4 @@
-import { alsDeel, anderStil, berichten, houVol, inRust, isStil, lampDeel, langOpen, maandrooster, metMensen, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, stilKeuze, vanDeel, vanScherm, wanneer, wekkerGaat, zetStilKeuze } from '/regels.js'
+import { alsDeel, anderStil, berichten, houVol, inRust, isBleek, isStil, kleurVan, lampDeel, langOpen, maandrooster, metMensen, opWiel, pasMensen, restTijd, schermkleur, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, stilKeuze, vanDeel, vanScherm, vanWiel, wanneer, wekkerGaat, zetStilKeuze } from '/regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from '/piep.js'
 import { schuif, schuiftZelf } from '/schuif.js'
 
@@ -110,7 +110,7 @@ function perKamer(soort, inhoud, { klein, acties = [], alles } = {}) {
   const groepen = [...beeld.plaatsen.map(p => [p.id, p.naam, dingen.filter(d => d.zone === p.id)]), ['', 'Overig', rest]].filter(g => g[2].length)
   const met = groepen.length > 1 || beeld.plaatsen.some(p => p.ouder === plek)
   const alle = ['alles', 'Alles', dingen], rij = alles && groepen.length > 1 ? [alle, ...groepen] : groepen
-  const [gekozen, naam, hier] = met ? rij.find(g => g[0] === kamer) ?? groepen[0] : alle
+  const [gekozen, naam, hier] = met ? rij.find(g => g[0] === kamer) ?? rij[0] : alle
   const vers = l => l.map(d => ding(d.id)).filter(d => d?.beschikbaar)
   // Een zonnescherm draai je niet blind uit: dat gaat alleen met zijn eigen knoppen.
   const samen = hier.filter(d => !d.scherm)
@@ -142,9 +142,9 @@ function zetLamp(d, deel) {
   if (!stand(d, 'onoff')) { eigen.set(sleutel(d, 'onoff'), true); werkBij() }
 }
 
-function kolom(d0, { soort = '', pictogram, deel, zeg, bij, tik, sleepbaar }) {
+function kolom(d0, { soort = '', pictogram, deel, zeg, bij, tik, sleepbaar, ring }) {
   const vul = el('div', { class: 'vul' }), cijfer = el('b')
-  const vlak = el('div', { class: `kolom ${soort}`, tabindex: 0, role: sleepbaar ? 'slider' : 'button', 'aria-label': d0.naam, ...(sleepbaar && { 'aria-valuemin': 0, 'aria-valuemax': 100 }) }, vul, cijfer, eigenIcoon(d0, pictogram))
+  const vlak = el('div', { class: `kolom ${soort}`, tabindex: 0, role: sleepbaar ? 'slider' : 'button', 'aria-label': d0.naam, ...(sleepbaar && { 'aria-valuemin': 0, 'aria-valuemax': 100 }) }, vul, cijfer, ...(ring ? [] : [eigenIcoon(d0, pictogram)]))
   const nu = () => ding(d0.id) ?? d0
   if (sleepbaar) schuif(vlak, { van: () => deel(nu()), tijdens: w => bij(nu(), w), tik: () => tik?.(nu()) })
   else {
@@ -154,13 +154,21 @@ function kolom(d0, { soort = '', pictogram, deel, zeg, bij, tik, sleepbaar }) {
   }
   return {
     id: d0.id,
-    el: el('div', { class: 'kolomvak' }, vlak, el('p', {}, el('span', {}, d0.naam), el('span', { class: 'stil' }, d0.waar))),
+    el: el('div', { class: 'kolomvak' }, vlak, ...(ring ? [ring] : []), el('p', {}, el('span', {}, d0.naam), el('span', { class: 'stil' }, d0.waar))),
     bij(d) {
       const w = deel(d), t = d.beschikbaar ? zeg(d, w) : 'Weg'
       vul.style.transform = `translateY(${(soort === 'scherm' ? -w : 1 - w) * 100}%)`
       vul.hidden = soort === 'scherm' ? w >= 1 : w <= 0
       tekst(cijfer, t)
       vlak.classList.toggle('weg', !d.beschikbaar)
+      if (ring) ring.disabled = !d.beschikbaar
+      if (d.opties.kleur) {
+        const k = kleurNu(d), rgb = k && schermkleur(k)
+        if (rgb) vlak.style.setProperty('--lamp', `linear-gradient(rgb(${rgb}), rgb(${rgb.map(x => Math.round(x * .85))}))`); else vlak.style.removeProperty('--lamp')
+        const bleek = Boolean(rgb) && isBleek(rgb) && w > 0
+        vlak.classList.toggle('bleek', bleek)
+        vlak.classList.toggle('vol', bleek && w > .88) // dan ligt ook het cijfer op de vulling
+      }
       if (sleepbaar) { vlak.setAttribute('aria-valuenow', Math.round(w * 100)); vlak.setAttribute('aria-valuetext', t) }
       else vlak.setAttribute('aria-pressed', w > 0)
     },
@@ -168,11 +176,86 @@ function kolom(d0, { soort = '', pictogram, deel, zeg, bij, tik, sleepbaar }) {
 }
 
 const procent = w => `${Math.round(w * 100)}%`
-const lampkolom = d => kolom(d, {
-  pictogram: 'lamp', deel: deelVan, sleepbaar: Boolean(d.opties.dim),
+const lampkolom = (d, ring) => kolom(d, {
+  ring, pictogram: 'lamp', deel: deelVan, sleepbaar: Boolean(d.opties.dim),
   zeg: (x, w) => !w ? 'Uit' : x.opties.dim ? procent(w) : 'Aan',
   bij: zetLamp, tik: x => x.opties.onoff && zet(x, 'onoff', !stand(x, 'onoff')),
 })
+
+// ---------- lampkleur ----------
+
+let kleurlamp = null // de lamp waarvan de kleuren open staan
+const kleurNu = d => eigen.get(sleutel(d, 'kleur')) ?? kleurVan(d.opties, d.waarden)
+const STALEN = [['Rood', 0, .95], ['Oranje', .06, .9], ['Geel', .125, .85], ['Limoen', .2, .8], ['Groen', .35, .8], ['Turquoise', .46, .8], ['Lichtblauw', .56, .85], ['Blauw', .63, .95], ['Violet', .71, .8], ['Paars', .79, .85], ['Roze', .91, .8], ['Zachtroze', .96, .45]]
+const kleurring = d => el('button', { class: `ring${d.opties.kleur.tint ? '' : ' wit'}`, 'aria-label': `Kleur van ${d.naam}`, onclick: () => { kleurlamp = d.id; werkBij() } }, eigenIcoon(d, 'lamp'))
+
+function stalen(d0) {
+  const knoppen = STALEN.map(([naam, tint, vol]) => {
+    const b = el('button', { 'aria-label': naam, onclick: () => zet(ding(d0.id), 'kleur', { tint, vol }) })
+    b.style.background = `rgb(${schermkleur({ tint, vol })})`
+    return b
+  })
+  kaarten.push({ id: d0.id, bij(d) {
+    const k = kleurNu(d) ?? {}
+    // Een lamp rondt zijn kleur af, dus bijna gelijk telt ook.
+    knoppen.forEach((b, i) => { const ver = Math.abs(k.tint - STALEN[i][1]); b.setAttribute('aria-pressed', Math.min(ver, 1 - ver) < .015 && Math.abs(k.vol - STALEN[i][2]) < .04) })
+  } })
+  return el('div', { class: 'stalen' }, ...knoppen)
+}
+
+function kleurwiel(d0) {
+  const punt = el('i'), wiel = el('div', { class: 'wiel', role: 'slider', tabindex: 0, 'aria-label': `Kleur van ${d0.naam}`, 'aria-valuemin': 0, 'aria-valuemax': 360 }, punt)
+  let vinger = null
+  const kies = e => { const r = wiel.getBoundingClientRect(), straal = r.width / 2; zet(ding(d0.id), 'kleur', vanWiel((e.clientX - r.left) / straal - 1, (e.clientY - r.top) / straal - 1)) }
+  wiel.addEventListener('pointerdown', e => { if (e.button || vinger !== null) return; vinger = e.pointerId; wiel.setPointerCapture(vinger); kies(e) })
+  wiel.addEventListener('pointermove', e => { if (e.pointerId === vinger) kies(e) })
+  for (const s of ['pointerup', 'pointercancel']) wiel.addEventListener(s, e => { if (e.pointerId === vinger) vinger = null })
+  // Opzij is een andere tint, omhoog en omlaag voller of bleker.
+  wiel.addEventListener('keydown', e => {
+    const [t, v] = { ArrowRight: [.02, 0], ArrowLeft: [-.02, 0], ArrowUp: [0, .05], ArrowDown: [0, -.05] }[e.key] ?? []
+    if (t === undefined) return
+    e.preventDefault()
+    const { tint = 0, vol = 1 } = kleurNu(ding(d0.id)) ?? {}
+    zet(ding(d0.id), 'kleur', { tint: (tint + t + 1) % 1, vol: Math.min(1, Math.max(0, vol + v)) })
+  })
+  kaarten.push({ id: d0.id, bij(d) {
+    const k = kleurNu(d)
+    punt.hidden = k?.tint === undefined
+    if (punt.hidden) return
+    const [x, y] = opWiel(k)
+    punt.style.left = fijn((x + 1) / 2); punt.style.top = fijn((y + 1) / 2)
+    punt.style.background = `rgb(${schermkleur(k)})`
+    wiel.setAttribute('aria-valuenow', Math.round(k.tint * 360))
+  } })
+  return wiel
+}
+const fijn = w => `${(w * 100).toFixed(2)}%`
+
+/** Koel boven, warm onder. De streep staat er alleen als de lamp wit geeft. */
+function witkolom(d0) {
+  const streep = el('div', { class: 'vul' }), vlak = el('div', { class: 'kolom warm', tabindex: 0, role: 'slider', 'aria-label': `Warmte van ${d0.naam}`, 'aria-valuemin': 0, 'aria-valuemax': 100 }, streep)
+  schuif(vlak, { van: () => 1 - (kleurNu(ding(d0.id))?.wit ?? .5), tijdens: w => zet(ding(d0.id), 'kleur', { wit: 1 - w }), tik: () => zet(ding(d0.id), 'kleur', { wit: kleurNu(ding(d0.id))?.wit ?? .5 }) })
+  kaarten.push({ id: d0.id, bij(d) {
+    const { wit } = kleurNu(d) ?? {}
+    streep.hidden = wit === undefined
+    if (streep.hidden) return
+    streep.style.transform = `translateY(${fijn(wit)})`
+    vlak.setAttribute('aria-valuenow', Math.round((1 - wit) * 100)); vlak.setAttribute('aria-valuetext', `${Math.round(wit * 100)}% warm`)
+  } })
+  return el('div', { class: 'kolomvak' }, vlak, el('p', {}, el('span', {}, 'Wit')))
+}
+
+/** Eén lamp: helderheid, wit en kleur. De schakelaar tussen stalen en wiel onthoudt elk scherm zelf. */
+function kleurscherm(d) {
+  const { tint, wit } = d.opties.kleur, wiel = localStorage.getItem('kleurkeuze') === 'wiel', licht = lampkolom({ ...d, naam: d.opties.dim ? 'Helderheid' : 'Aan en uit', waar: '' })
+  kaarten.push(licht)
+  const kant = (naam, waarde, aan) => el('button', { 'aria-pressed': aan, onclick: () => { localStorage.setItem('kleurkeuze', waarde); werkBij() } }, naam)
+  return [
+    el('div', { class: 'balk kleurbalk' }, el('button', { class: 'glasknop', 'aria-label': `Terug naar alle lampen, nu ${d.naam}`, onclick: () => { kleurlamp = null; werkBij() } }, icoon('terug'), el('span', {}, d.naam)),
+      ...(tint ? [el('div', { class: 'wissel', role: 'group', 'aria-label': 'Kleur kiezen met' }, kant('Stalen', 'stalen', !wiel), kant('Wiel', 'wiel', wiel))] : [])),
+    el('div', { class: `kleurblad${wit ? ' metwit' : ''}` }, licht.el, ...(wit ? [witkolom(d)] : []), ...(tint ? [el('div', { class: 'kaart' }, wiel ? kleurwiel(d) : stalen(d))] : [])),
+  ]
+}
 
 /** Bij Homey is 1 helemaal open en 0 dicht. Het blauwe vlak is het doek: dat komt van boven. */
 function schermkolom(d) {
@@ -613,7 +696,7 @@ const SCHERM = {
     const moods = toont('mood').slice(0, 4).map(moodpil)
     return thuisIndeling(lijst, moods)
   },
-  lamp: () => perKamer('lamp', kolommen(lampkolom), { klein: aantalAan(d => deelVan(d) > 0), acties: AANUIT, alles: true }),
+  lamp: () => kleurbare() ? kleurscherm(kleurbare()) : perKamer('lamp', kolommen(d => lampkolom(d, d.opties.kleur && kleurring(d))), { klein: aantalAan(d => deelVan(d) > 0), acties: AANUIT, alles: true }),
   zonwering: () => perKamer('zonwering', kolommen(schermkolom), { acties: [['Open', scherm(true)], ['Dicht', scherm(false)]], alles: true }),
   klimaat: () => perKamer('klimaat', lijst(d => klimaatkaart(d, true))),
   camera: () => [vak('lijst', vanSoort('camera').map(d => camerakaart(d)))],
@@ -651,13 +734,15 @@ const SCHERM = {
   },
 }
 
+const kleurbare = () => { const d = kleurlamp && ding(kleurlamp); return d?.opties.kleur && d.beschikbaar ? d : null }
+
 /** Tijd, datum en weer links zijn elk een knop naar hun eigen scherm. */
 const LOS = { wekker: 'wekker', agenda: 'agenda', weer: 'weerknop' }
 function naarLos(t) {
   if (t === 'agenda') { maand = dag = ''; agenda = null; haalAgenda() }
   ga(t)
 }
-function ga(naar) { tab = naar; blad = false; opbouw = ''; werkBij() }
+function ga(naar) { tab = naar; blad = false; kleurlamp = null; opbouw = ''; werkBij() }
 
 /** Bouwt alleen opnieuw op als er iets bijkomt of verdwijnt; anders krijgen de bestaande kaarten hun nieuwe stand.
  * Ook als het menu dicht is: het staat onzichtbaar klaar, want pas na een tik maken en tekenen duurt op een lijstje een seconde. */
@@ -669,7 +754,7 @@ function werkBij() {
   if (tab !== 'plekken' && !LOS[tab] && !tabs.includes(tab)) tab = 'thuis'
   const kan = beeld?.bereikt && verbonden, toon = LOS[tab] || tab === 'timer' ? tab : !kan ? 'weg' : !beeld.plek && tab !== 'camera' ? 'plekken' : tab
   const speelt = toon === 'thuis' && beeld.dingen.filter(d => d.soort === 'speaker' && d.waarden.speaker_playing).map(d => d.id)
-  const vorm = JSON.stringify([toon, kamer, beeld?.thuis, beeld?.thuisUit, beeld?.thuisCamera, toon === 'agenda' && [maand, dag, agenda, agendaStuk], toon === 'weer' && [weer, hier.dag, new Date().getHours()], plek, speelt, tabs, localStorage.getItem('plek'), toon === 'plekken' && [beeld.plaatsen, beeld.kanMensen], beeld?.dingen.map(d => [d.id, d.naam, d.waar, d.beschikbaar, d.opties])])
+  const vorm = JSON.stringify([toon, kamer, kleurlamp, localStorage.getItem('kleurkeuze'), beeld?.thuis, beeld?.thuisUit, beeld?.thuisCamera, toon === 'agenda' && [maand, dag, agenda, agendaStuk], toon === 'weer' && [weer, hier.dag, new Date().getHours()], plek, speelt, tabs, localStorage.getItem('plek'), toon === 'plekken' && [beeld.plaatsen, beeld.kanMensen], beeld?.dingen.map(d => [d.id, d.naam, d.waar, d.beschikbaar, d.opties])])
   if (vorm !== opbouw) {
     opbouw = vorm; ruimOp()
     $('vel').replaceChildren(...toon === 'weg' ? [kop('Geen verbinding'), leeg('Homey is nu niet bereikbaar. Het paneel probeert het vanzelf opnieuw; de foto\'s lopen gewoon door.')] : SCHERM[toon]())
@@ -719,7 +804,7 @@ function opent(naar = 'thuis') {
   herstart()
 }
 function sluit() {
-  open = false; film = null; belFilm = false; clearTimeout(belEinde); blad = false; speaker = null; kamer = null; ruimOp(); over()
+  open = false; film = null; belFilm = false; clearTimeout(belEinde); blad = false; speaker = null; kamer = null; kleurlamp = null; ruimOp(); over()
   tab = 'thuis'; opbouw = ''; setTimeout(() => { if (!open) werkBij() }, 500) // na het uitfaden
   clearTimeout(wekker)
   $('menu').inert = true
@@ -966,7 +1051,7 @@ function vegen(volgendeFoto) {
   const speel = (van, naar, duur) => { if (!rustig.matches) vel.animate([van, naar], { duration: duur, easing: 'ease-out' }) }
   document.addEventListener('pointerdown', e => {
     // Wat zelf opzij schuift, houdt zijn eigen beweging.
-    veeg = e.button || overNu || (open && (!vel.contains(e.target) || e.target.closest('.kamers, .meer, .blad'))) ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, bezig: false }
+    veeg = e.button || overNu || (open && (!vel.contains(e.target) || e.target.closest('.kamers, .meer, .blad, .wiel'))) ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, bezig: false }
   })
   document.addEventListener('pointermove', e => {
     if (veeg?.id !== e.pointerId) return

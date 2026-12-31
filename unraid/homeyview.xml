@@ -5,6 +5,7 @@
   <Registry>https://github.com/Qballjos/homeyview/pkgs/container/homeyview</Registry>
   <Network>bridge</Network>
   <Shell>sh</Shell>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
   <Privileged>false</Privileged>
   <Support>https://github.com/Qballjos/homeyview/issues</Support>
   <Project>https://github.com/Qballjos/homeyview</Project>

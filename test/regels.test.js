@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { anderStil, isStil, fotosAdres, fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
+import { isBleek, kleurVan, opWiel, schermkleur, vanWiel, anderStil, isStil, fotosAdres, fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
 
 test('stil: met de knop, elke dag, en allebei door elkaar', () => {
   const om = t => Date.parse(`2026-12-31T${t}:00Z`), s = { elke: false, van: '22:00', tot: '07:00', hand: null }, uur = 3_600_000
@@ -176,4 +176,25 @@ test('snooze: gaat af op tijd en tot een uur te laat', () => {
 
 test('het adres van de foto\'s: zelf gekozen albums, bewust geen, of die van de server', () => {
   assert.deepEqual([fotosAdres({}), fotosAdres({ albums: [] }), fotosAdres({ albums: ['Zee & zon', 'b'] })], ['/api/fotos', '/api/fotos?album=', '/api/fotos?album=Zee+%26+zon&album=b'])
+})
+
+test('lampkleur: de stand van de lamp bepaalt of het kleur of wit is', () => {
+  const o = { kleur: { tint: true, wit: true } }, alles = { light_hue: .6, light_saturation: .9, light_temperature: .2 }
+  assert.deepEqual(kleurVan(o, { ...alles, light_mode: 'color' }), { tint: .6, vol: .9 })
+  assert.deepEqual(kleurVan(o, { ...alles, light_mode: 'temperature' }), { wit: .2 })
+  assert.deepEqual(kleurVan(o, { light_temperature: .2 }), { wit: .2 })
+  assert.equal(kleurVan(o, { light_hue: null, light_mode: 'color' }), null)
+  assert.equal(kleurVan({}, alles), null)
+})
+
+test('kleurwiel: een plek en een kleur horen bij elkaar, en buiten de rand blijft het de rand', () => {
+  for (const k of [{ tint: 0, vol: 1 }, { tint: .25, vol: .5 }, { tint: .9, vol: .3 }]) {
+    const t = vanWiel(...opWiel(k))
+    assert.ok(Math.abs(t.tint - k.tint) < 1e-9 && Math.abs(t.vol - k.vol) < 1e-9)
+  }
+  assert.deepEqual(vanWiel(3, 0), { tint: .25, vol: 1 })
+  const [r, g, b] = schermkleur({ tint: 0, vol: 1 })
+  assert.ok(r > 200 && g < 100 && b < 100)
+  assert.deepEqual(schermkleur({ tint: .4, vol: 0 }), [255, 255, 255])
+  assert.ok(isBleek(schermkleur({ wit: .5 })) && !isBleek(schermkleur({ tint: .65, vol: 1 })))
 })

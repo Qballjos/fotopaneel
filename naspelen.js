@@ -12,6 +12,10 @@ for (const [i, naam] of ['Schemerlamp', 'Eettafel', 'Boekenkast', 'Aanrecht', 'E
   a.devices[`extra-${i}`] = { ...structuredClone(a.devices['lamp-salon']), id: `extra-${i}`, name: naam, zone: i % 2 ? 'kook' : 'salon' }
   a.devices[`extra-${i}`].capabilitiesObj.dim.value = [.25, .45, .8, .3, 1, .6][i]
 }
+// Vier lampen met kleur en wit, één met alleen wit.
+for (const [id, waarden] of [['lamp-salon', { light_hue: .91, light_saturation: .8, light_temperature: .5, light_mode: 'color' }], ['extra-0', { light_hue: 0, light_saturation: 0, light_temperature: .7, light_mode: 'temperature' }], ['extra-2', { light_hue: .56, light_saturation: .85, light_temperature: .5, light_mode: 'color' }], ['extra-4', { light_hue: .2, light_saturation: .8, light_temperature: .5, light_mode: 'color' }], ['extra-3', { light_temperature: .2 }]]) {
+  for (const [c, value] of Object.entries(waarden)) a.devices[id].capabilitiesObj[c] = { id: c, type: c === 'light_mode' ? 'enum' : 'number', value, getable: true, setable: true }
+}
 for (const naam of ['Film', 'Helder', 'Rustig']) a.moods[naam] = { id: naam, name: `Parterre · ${naam}`, zone: 'onder' }
 a.devices.klimaat.capabilitiesObj.nest_thermostat_eco = { id: 'nest_thermostat_eco', type: 'boolean', value: true, getable: true, setable: true }
 Object.assign(a.devices.speaker.capabilitiesObj.speaker_position, { lastUpdated: new Date().toISOString() })
