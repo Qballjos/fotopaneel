@@ -4,9 +4,9 @@
 
 Een fotolijst voor in huis: foto's uit Immich of van je eigen telefoon of computer, met grote glazen cijfers achter wie er op de foto staat, de datum en het weer uit Homey. 's Nachts een zwart scherm met een donkerrode klok. Na een tik verschijnt een menu voor lampen, zonwering, klimaat, camera's, muziek, stopcontacten, moods, flows en een timer. Immich mag ontbreken: dan staat de klok op een kleurverloop of heeft hij wijzers. Gemaakt voor elke Homey Pro; getest met één Homey Pro en Immich 3.4.3. De schermen zijn in het Nederlands.
 
-[![Container](https://github.com/Qballjos/fotopaneel/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/Qballjos/fotopaneel/actions/workflows/container.yml) [![Testen](https://github.com/Qballjos/fotopaneel/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Qballjos/fotopaneel/actions/workflows/test.yml)
+[![Container](https://github.com/Qballjos/homeyview/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/Qballjos/homeyview/actions/workflows/container.yml) [![Testen](https://github.com/Qballjos/homeyview/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Qballjos/homeyview/actions/workflows/test.yml)
 
-**[Bekijk de site](https://qballjos.github.io/fotopaneel/)** · **[Bekijk de container](https://github.com/Qballjos/fotopaneel/pkgs/container/fotopaneel)**
+**[Bekijk de site](https://qballjos.github.io/homeyview/)** · **[Bekijk de container](https://github.com/Qballjos/homeyview/pkgs/container/homeyview)**
 
 ![Het paneel in rust: de tijd in glazen cijfers achter een hond](docs/beeld/rust.webp)
 
@@ -20,7 +20,7 @@ De beelden tonen een verzonnen huis.
 
 ## Installeren met Docker
 
-De container bevat alles wat de server nodig heeft. Op het scherm zelf installeer je niets van het paneel: dat opent alleen de pagina van de server. GitHub Actions bouwt en test het beeld bij elke wijziging aan de code en zet het [openbaar klaar](https://github.com/Qballjos/fotopaneel/pkgs/container/fotopaneel) als `ghcr.io/qballjos/fotopaneel:latest`, voor computers met een Intel- of AMD-processor (`amd64`).
+De container bevat alles wat de server nodig heeft. Op het scherm zelf installeer je niets van het paneel: dat opent alleen de pagina van de server. GitHub Actions bouwt en test het beeld bij elke wijziging aan de code en zet het [openbaar klaar](https://github.com/Qballjos/homeyview/pkgs/container/homeyview) als `ghcr.io/qballjos/homeyview:latest`, voor computers met een Intel- of AMD-processor (`amd64`).
 
 ### Unraid
 
@@ -29,10 +29,10 @@ Getest als container, nog niet op een Unraid-server.
 1. Open de terminal van Unraid en haal het sjabloon op:
 
    ```bash
-   wget -O /boot/config/plugins/dockerMan/templates-user/my-fotopaneel.xml https://raw.githubusercontent.com/Qballjos/fotopaneel/main/unraid/fotopaneel.xml
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-homeyview.xml https://raw.githubusercontent.com/Qballjos/homeyview/main/unraid/homeyview.xml
    ```
 
-2. Kies **Docker**, **Add Container** en bij **Template** `fotopaneel`.
+2. Kies **Docker**, **Add Container** en bij **Template** `homeyview`.
 3. Vul bij **Schermen** de IP-adressen van je schermen in en bij **Beheer** die van je eigen computer. Is poort 8090 bezet, kies dan een andere.
 4. Heb je een Intel- of AMD-videochip, voeg dan een **Device** `/dev/dri` toe en zet **Videohardware** op `vaapi`. Dat ontlast de processor bij camerabeeld.
 5. Kies **Apply** en open `http://<adres van de server>:8090`.
@@ -42,13 +42,13 @@ Getest als container, nog niet op een Unraid-server.
 Een Linux-computer met Docker, bijvoorbeeld:
 
 ```bash
-docker run -d --name fotopaneel --restart unless-stopped \
+docker run -d --name homeyview --restart unless-stopped \
   -p 8090:8090 \
-  -v fotopaneel:/gegevens \
+  -v homeyview:/gegevens \
   -e TZ=Europe/Amsterdam \
   -e TOEGESTANE_IPS=192.168.1.50 \
   -e BEHEER_IPS=192.168.1.10 \
-  ghcr.io/qballjos/fotopaneel:latest
+  ghcr.io/qballjos/homeyview:latest
 ```
 
 ### Goed om te weten
@@ -78,7 +78,7 @@ Nodig: Node 22 of nieuwer, en `ffmpeg` voor camera's die geen WebRTC geven en om
 3. Open `http://localhost:8090`, tik op het scherm en kies waar het staat: het hele huis, een verdieping of een kamer.
 4. Kies op `http://localhost:8090/instellingen` de klok, albums, camera's, flows en wat er per plek op staat.
 
-Testen: `npm test`, en de container met `docker build -t fotopaneel .` en daarna `bash test/container.sh fotopaneel`. Het menu uitproberen zonder iets in huis te schakelen: `node --env-file=.env naspelen.js` (verzonnen huis, eigen foto's en weer) en open `http://localhost:8095`.
+Testen: `npm test`, en de container met `docker build -t homeyview .` en daarna `bash test/container.sh homeyview`. Het menu uitproberen zonder iets in huis te schakelen: `node --env-file=.env naspelen.js` (verzonnen huis, eigen foto's en weer) en open `http://localhost:8095`.
 
 ## Het scherm
 

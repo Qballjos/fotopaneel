@@ -1,21 +1,21 @@
 <?xml version="1.0"?>
 <Container version="2">
-  <Name>fotopaneel</Name>
-  <Repository>ghcr.io/qballjos/fotopaneel:latest</Repository>
-  <Registry>https://github.com/Qballjos/fotopaneel/pkgs/container/fotopaneel</Registry>
+  <Name>homeyview</Name>
+  <Repository>ghcr.io/qballjos/homeyview:latest</Repository>
+  <Registry>https://github.com/Qballjos/homeyview/pkgs/container/homeyview</Registry>
   <Network>bridge</Network>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Support>https://github.com/Qballjos/fotopaneel/issues</Support>
-  <Project>https://github.com/Qballjos/fotopaneel</Project>
+  <Support>https://github.com/Qballjos/homeyview/issues</Support>
+  <Project>https://github.com/Qballjos/homeyview</Project>
   <Overview>Een scherm in huis met je foto's (uit Immich of zelf toegevoegd) en de bediening van Homey. Alleen voor je thuisnetwerk: zet deze container niet achter een proxy of tunnel. Homey, Immich en agenda's koppel je daarna op het scherm. Heb je een Intel- of AMD-videochip, voeg dan een Device /dev/dri toe en zet Videohardware op vaapi.</Overview>
   <Category>HomeAutomation: MediaApp:Photos</Category>
   <WebUI>http://[IP]:[PORT:8090]/</WebUI>
-  <TemplateURL>https://raw.githubusercontent.com/Qballjos/fotopaneel/main/unraid/fotopaneel.xml</TemplateURL>
-  <Icon>https://raw.githubusercontent.com/Qballjos/fotopaneel/main/unraid/icoon.png</Icon>
+  <TemplateURL>https://raw.githubusercontent.com/Qballjos/homeyview/main/unraid/homeyview.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/Qballjos/homeyview/main/unraid/icoon.png</Icon>
   <Config Name="Poort" Target="8090" Default="8090" Mode="tcp" Description="Is 8090 al bezet, kies hier dan een andere." Type="Port" Display="always" Required="true" Mask="false">8090</Config>
   <Config Name="Schermen" Target="TOEGESTANE_IPS" Default="" Mode="" Description="IP-adressen van je schermen, met komma's ertussen. Alleen deze krijgen antwoord." Type="Variable" Display="always" Required="true" Mask="false"/>
   <Config Name="Beheer" Target="BEHEER_IPS" Default="" Mode="" Description="IP-adressen van de computers waarop je de instellingen wilt openen, met komma's ertussen." Type="Variable" Display="always" Required="true" Mask="false"/>
-  <Config Name="Gegevens" Target="/gegevens" Default="/mnt/user/appdata/fotopaneel" Mode="rw" Description="Je keuzes, koppelingen en eigen foto's. Hier staan ook sleutels in: deel deze map niet." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/fotopaneel</Config>
+  <Config Name="Gegevens" Target="/gegevens" Default="/mnt/user/appdata/homeyview" Mode="rw" Description="Je keuzes, koppelingen en eigen foto's. Hier staan ook sleutels in: deel deze map niet." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/homeyview</Config>
   <Config Name="Videohardware" Target="VIDEO_HARDWARE" Default="geen|vaapi|nvidia" Mode="" Description="Waarmee camerabeeld wordt omgezet. geen gebruikt de processor." Type="Variable" Display="always" Required="false" Mask="false">geen</Config>
 </Container>

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Probeert een gebouwd beeld: bash test/container.sh <beeld>
 set -euo pipefail
-beeld=$1 naam=fotopaneel-proef-$$ poort=18090
+beeld=$1 naam=homeyview-proef-$$ poort=18090
 trap 'docker rm -fv $naam >/dev/null 2>&1 || true' EXIT
 start() { docker rm -fv $naam >/dev/null 2>&1 || true; docker run -d --name $naam -p 127.0.0.1:$poort:8090 -e TZ=Asia/Tokyo -e BEHEER_IPS=192.0.2.2 -e TOEGESTANE_IPS="$1" --health-interval=2s "$beeld" >/dev/null; }
 code() { curl -s -o /dev/null -w '%{http_code}' --retry 30 --retry-delay 1 --retry-all-errors "http://127.0.0.1:$poort/api/status"; }

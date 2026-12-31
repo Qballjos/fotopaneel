@@ -8,8 +8,8 @@
 <meta property="og:title" content="HomeyView">
 <meta property="og:description" content="Een fotolijst met je eigen foto's, die na een tik je huis bedient via Homey.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://qballjos.github.io/fotopaneel/">
-<meta property="og:image" content="https://qballjos.github.io/fotopaneel/beeld/delen.jpg">
+<meta property="og:url" content="https://qballjos.github.io/homeyview/">
+<meta property="og:image" content="https://qballjos.github.io/homeyview/beeld/delen.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="beeld/icoon.svg" type="image/svg+xml">
@@ -27,7 +27,7 @@
       <h1>HomeyView</h1>
       <p>Een fotolijst voor in huis, met je eigen foto's en de tijd erachter. Tik erop en je bedient je lampen, muziek, camera's en meer via Homey.</p>
     </div>
-    <div class="knoppen"><a class="knop eerst" href="#zelf">Zelf installeren</a><a class="knop" href="https://github.com/Qballjos/fotopaneel">Bekijk de code</a></div>
+    <div class="knoppen"><a class="knop eerst" href="#zelf">Zelf installeren</a><a class="knop" href="https://github.com/Qballjos/homeyview">Bekijk de code</a></div>
   </div>
 </header>
 
@@ -135,16 +135,16 @@
       </div>
       <div>
         <h3>Installeren</h3>
-        <pre>docker run -d --name fotopaneel \
+        <pre>docker run -d --name homeyview \
   --restart unless-stopped \
   -p 8090:8090 \
-  -v fotopaneel:/gegevens \
+  -v homeyview:/gegevens \
   -e TZ=Europe/Amsterdam \
   -e TOEGESTANE_IPS=192.168.1.50 \
   -e BEHEER_IPS=192.168.1.10 \
-  ghcr.io/qballjos/fotopaneel</pre>
+  ghcr.io/qballjos/homeyview</pre>
         <p>Vul het adres van je scherm en van je eigen computer in, en open daarna op die computer <code>http://</code>, het adres van de server en <code>:8090</code>. Homey, Immich en je agenda koppel je op het scherm, of met je telefoon via een QR-code.</p>
-        <p>Voor Unraid is er een <a href="https://github.com/Qballjos/fotopaneel#unraid">sjabloon</a>. Zonder Docker <a href="https://github.com/Qballjos/fotopaneel#starten-zonder-docker">kan ook</a>. GitHub bouwt de <a href="https://github.com/Qballjos/fotopaneel/pkgs/container/fotopaneel">container</a> vanzelf bij elke wijziging aan de code.</p>
+        <p>Voor Unraid is er een <a href="https://github.com/Qballjos/homeyview#unraid">sjabloon</a>. Zonder Docker <a href="https://github.com/Qballjos/homeyview#starten-zonder-docker">kan ook</a>. GitHub bouwt de <a href="https://github.com/Qballjos/homeyview/pkgs/container/homeyview">container</a> vanzelf bij elke wijziging aan de code.</p>
       </div>
       <div>
         <h3>Alleen op je eigen netwerk</h3>
@@ -152,7 +152,7 @@
         <p>Dit is een hobbyproject in ontwikkeling, getest met één Homey Pro. De container wordt bij elke wijziging getest, maar heeft nog niet op een Unraid-server gedraaid.</p>
       </div>
     </div>
-    <a class="knop eerst" href="https://github.com/Qballjos/fotopaneel#readme">Lees de hele handleiding</a>
+    <a class="knop eerst" href="https://github.com/Qballjos/homeyview#readme">Lees de hele handleiding</a>
   </div>
 </section>
 </main>
@@ -160,7 +160,7 @@
 <footer>
   <div class="binnen">
     <p>De schermen tonen een verzonnen huis. Foto's van <a href="https://unsplash.com/photos/915UJQaxtrk">Jf Brou</a>, <a href="https://unsplash.com/photos/106n31yd7uY">Andreas Conrad FrontRowSociety</a>, <a href="https://unsplash.com/photos/7cdFZmLlWOM">William Bout</a>, <a href="https://unsplash.com/photos/XAfyShV-bAo">Daniel J. Schwarz</a>, <a href="https://unsplash.com/photos/yihlaRCCvd4">Oscar Sutton</a> en <a href="https://unsplash.com/photos/uzNUoanh8ok">Josh Lemmon</a> op <a href="https://unsplash.com">Unsplash</a>.</p>
-    <p>De code valt onder de <a href="https://github.com/Qballjos/fotopaneel/blob/main/LICENSE">MIT-licentie</a>. Geen product van Homey, Athom, Apple, Google of Immich.</p>
+    <p>De code valt onder de <a href="https://github.com/Qballjos/homeyview/blob/main/LICENSE">MIT-licentie</a>. Geen product van Homey, Athom, Apple, Google of Immich.</p>
   </div>
 </footer>
 </body>
