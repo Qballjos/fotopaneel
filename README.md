@@ -103,6 +103,8 @@ In de kiosk-app regelt Android de hardware, en HomeyView bedient Android. Er zit
 | Draaien | Android, ook het toetsenbord | Zelf kiezen bij Instellingen, Scherm |
 | Android-instellingen | Knop bij Instellingen, Scherm | Niet |
 
+Het menu dat de kiosk-app zelf heeft (twee vingers stilhouden) zit er in deze versie niet in: dat ging om de pincode heen. Zonder verbinding toont de app nog wel een knop voor de wifi.
+
 De aanpassing hoort bij [wesbos/photo-frame-dashboard](https://github.com/wesbos/photo-frame-dashboard) (MIT), versie `346b712`. Zet hem daarin met `git apply homeyview.patch` en bouw daarna met `dashboard/kiosk/build.sh`. Installeren over de bestaande app kan alleen met dezelfde sleutel; je adres en instellingen blijven dan staan.
 
 Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt. Zet het adres van het scherm in `TOEGESTANE_IPS`.
