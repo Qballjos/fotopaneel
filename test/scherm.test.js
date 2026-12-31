@@ -52,7 +52,7 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
   Object.assign(huis.devices['lamp-salon'].capabilitiesObj, Object.fromEntries([['light_hue', .1], ['light_saturation', .5], ['light_temperature', .3], ['light_mode', 'temperature']].map(([id, value]) => [id, { id, type: 'number', value, getable: true, setable: true }])))
   const api = nepApi(huis), homey = maakHomey(async () => api)
   await homey.werkBij()
-  const inst = leesInstellingen({ HOMEY_URL: 'http://homey', HOMEY_TOKEN: 'x', TOEGESTANE_IPS: '127.0.0.1', BEHEER_IPS: '127.0.0.1', GEGEVENS: map })
+  const inst = leesInstellingen({ HOMEY_URL: 'http://homey', HOMEY_TOKEN: 'x', TOEGESTANE_IPS: '127.0.0.1', BEHEER_IPS: '127.0.0.1', GEGEVENS: map, NACHT_VAN: '00:00', NACHT_TOT: '00:00' }) // geen nacht, anders blijft het scherm 's avonds laat zwart
   const server = maakServer(inst, async () => Response.json({}, { status: 404 }), Date.now, homey).listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => { homey.stop(); server.close(); server.closeAllConnections(); rmSync(map, { recursive: true, force: true }) })
