@@ -105,7 +105,16 @@ In de kiosk-app regelt Android de hardware, en HomeyView bedient Android. Er zit
 
 Het menu dat de kiosk-app zelf heeft (twee vingers stilhouden) zit er in deze versie niet in: dat ging om de pincode heen. Zonder verbinding toont de app nog wel een knop voor de wifi.
 
-De aanpassing hoort bij [wesbos/photo-frame-dashboard](https://github.com/wesbos/photo-frame-dashboard) (MIT), versie `346b712`. Zet hem daarin met `git apply homeyview.patch` en bouw daarna met `dashboard/kiosk/build.sh`. Installeren over de bestaande app kan alleen met dezelfde sleutel; je adres en instellingen blijven dan staan.
+De app staat klaar als [public/homeyview.apk](public/homeyview.apk) en komt met de container mee: `http://<server>:<poort>/homeyview.apk`. Zet hem één keer met de kabel op het scherm en open je eigen server:
+
+```sh
+adb install -r homeyview.apk
+adb shell am start -a android.intent.action.VIEW -d http://<server>:<poort>/ -n com.wesbos.homehq/.MainActivity
+```
+
+Staat er al een kiosk-app met een andere sleutel op, dan weigert Android dit. Je moet die eerst verwijderen, en dan ben je de instellingen van dat scherm kwijt.
+
+De app is gemaakt van [wesbos/photo-frame-dashboard](https://github.com/wesbos/photo-frame-dashboard) ([MIT](kiosk/LICENSE)), versie `346b712`, met [kiosk/homeyview.patch](kiosk/homeyview.patch). Zelf bouwen: `git apply homeyview.patch` en daarna `dashboard/kiosk/build.sh`.
 
 Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt. Zet het adres van het scherm in `TOEGESTANE_IPS`.
 
@@ -154,6 +163,14 @@ Albums, fototijd en nachtstand uit `.env` gelden tot je op de instelpagina voor 
 Een fotolijst hoeft niet zo fel te zijn als een monitor. Op het scherm zelf, bij Instellingen, Scherm, veeg je de helderheid voor overdag en voor 's avonds, en hoe warm de kleuren zijn. Rond zonsondergang gaat de ene stand vloeiend over in de andere. Een alarm blijft altijd op volle sterkte in beeld. Een nieuw aanraakscherm begint op 53% overdag, 23% 's avonds en 24% warm; een computer met een muis begint op volle helderheid. Elk scherm onthoudt zijn eigen stand, dus één container bedient zoveel schermen als je wilt.
 
 Met de aangepaste [kiosk-app](#kiosk-app) regel je zo de lamp van het scherm zelf, en kiest een lichtsensor tussen overdag en 's avonds. Een gewone browser kan niet bij de lamp en maakt het beeld donkerder; is zwart dan nog te licht, zet dan ook de helderheid van het scherm zelf lager. De lichtsensor geeft een browser alleen door via https, en in Chrome moet dat nog apart aan staan. Warme kleuren zijn overal een laag over het beeld.
+
+## Schermen bijwerken
+
+Zet je een nieuwe versie van de container neer, dan werken de schermen zichzelf bij zodra niemand ze gebruikt: eerst de pagina, daarna de kiosk-app. Per scherm uitzetten kan bij Instellingen, Scherm, Bijwerken. Uit betekent dat een scherm niet vanzelf herlaadt; na een herstart opent het wel de nieuwe pagina.
+
+De kiosk-app haalt een update alleen van je eigen server, en installeert alleen een nieuwere versie van zichzelf met dezelfde sleutel. Zonder kabel kan dat alleen op schermen waar een app zelf mag installeren (root), zoals het lijstje hierboven. Op andere schermen zet je een nieuwe app met de kabel erop. Een zelf gebouwde app heeft een eigen sleutel en werkt zich niet bij met de onze.
+
+De container zelf werkt zich niet bij. Op Unraid kan dat met de plugin CA Auto Update Applications.
 
 ## Geluid
 

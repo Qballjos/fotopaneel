@@ -1,5 +1,5 @@
 diff --git a/dashboard/kiosk/AndroidManifest.xml b/dashboard/kiosk/AndroidManifest.xml
-index c2059df..e42236a 100644
+index c2059df..3406729 100644
 --- a/dashboard/kiosk/AndroidManifest.xml
 +++ b/dashboard/kiosk/AndroidManifest.xml
 @@ -30,7 +30,7 @@
@@ -11,8 +11,20 @@ index c2059df..e42236a 100644
          android:configChanges="orientation|screenSize|keyboardHidden|keyboard">
        <intent-filter>
          <action android:name="android.intent.action.MAIN" />
+@@ -66,5 +66,11 @@
+         <action android:name="android.intent.action.BOOT_COMPLETED" />
+       </intent-filter>
+     </receiver>
++    <!-- An update stops the app; this opens it again. -->
++    <receiver android:name=".UpdatedReceiver" android:exported="false">
++      <intent-filter>
++        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
++      </intent-filter>
++    </receiver>
+   </application>
+ </manifest>
 diff --git a/dashboard/kiosk/build.sh b/dashboard/kiosk/build.sh
-index ffa8ea4..c104c60 100755
+index ffa8ea4..8f059ba 100755
 --- a/dashboard/kiosk/build.sh
 +++ b/dashboard/kiosk/build.sh
 @@ -32,7 +32,7 @@ fi
@@ -20,15 +32,22 @@ index ffa8ea4..c104c60 100755
  # launch. Targets of 30 and up need manifest changes (package visibility, exported), so stay at 28.
  "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml ${ASSETS[@]+"${ASSETS[@]}"} build/res.zip \
 -  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 3 --version-name 1.2
-+  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 5 --version-name 1.4
++  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 7 --version-name 1.6
  
  javac -nowarn -source 8 -target 8 -classpath "$JAR" -d build/classes \
    src/com/wesbos/homehq/*.java build/gen/com/wesbos/homehq/R.java
 diff --git a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
-index eed40a9..b1eeee8 100644
+index eed40a9..a79b745 100644
 --- a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
 +++ b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
-@@ -13,6 +13,11 @@ import android.content.pm.ResolveInfo;
+@@ -8,11 +8,18 @@ import android.content.ContentResolver;
+ import android.content.Context;
+ import android.content.Intent;
+ import android.content.IntentFilter;
++import android.content.SharedPreferences;
++import android.content.pm.PackageInfo;
+ import android.content.pm.PackageManager;
+ import android.content.pm.ResolveInfo;
  import android.graphics.Bitmap;
  import android.graphics.Color;
  import android.graphics.drawable.GradientDrawable;
@@ -40,7 +59,7 @@ index eed40a9..b1eeee8 100644
  import android.net.ConnectivityManager;
  import android.net.NetworkInfo;
  import android.net.Uri;
-@@ -29,6 +34,7 @@ import android.view.InputDevice;
+@@ -29,6 +36,7 @@ import android.view.InputDevice;
  import android.view.MotionEvent;
  import android.view.View;
  import android.view.WindowManager;
@@ -48,7 +67,22 @@ index eed40a9..b1eeee8 100644
  import android.webkit.SslErrorHandler;
  import android.webkit.WebResourceRequest;
  import android.webkit.WebResourceResponse;
-@@ -50,8 +56,8 @@ import java.util.Map;
+@@ -39,6 +47,8 @@ import android.widget.Button;
+ import android.widget.FrameLayout;
+ import android.widget.LinearLayout;
+ import android.widget.TextView;
++import java.io.File;
++import java.io.FileOutputStream;
+ import java.io.IOException;
+ import java.io.InputStream;
+ import java.net.HttpURLConnection;
+@@ -46,12 +56,14 @@ import java.net.URL;
+ import java.util.HashMap;
+ import java.util.Locale;
+ import java.util.Map;
++import java.util.Scanner;
++import java.util.concurrent.atomic.AtomicBoolean;
+ 
  /**
   * Full-screen kiosk WebView for the Home HQ wall tablet.
   * - Immersive mode hides the status + navigation bars (true 1280x800).
@@ -59,7 +93,7 @@ index eed40a9..b1eeee8 100644
   * - Offline: a failed page load shows a native screen instead of WebView's error page (which
   *   prints the full URL, including any token in it). With no Wi-Fi it offers Wi-Fi settings.
   * - Remote debugging is OFF unless launched with the debug extra (every app on this device
-@@ -77,13 +83,11 @@ public class MainActivity extends Activity {
+@@ -77,13 +89,11 @@ public class MainActivity extends Activity {
    static final String PREF_URL = "url";
    static final String PREF_MENU_BUTTON = "menu_button";
    static final String PREF_BOOTANIM_EXIT = "bootanim_exit";
@@ -73,7 +107,7 @@ index eed40a9..b1eeee8 100644
    static final String LOCAL_HOST = "127.0.0.1";
    static final int LOCAL_PORT = 8765;
    static final String LOCAL_ASSETS = "site";
-@@ -100,12 +104,9 @@ public class MainActivity extends Activity {
+@@ -100,12 +110,9 @@ public class MainActivity extends Activity {
    private Button menuButton;
    private Thread bootanimThread;
    private final Handler handler = new Handler(Looper.getMainLooper());
@@ -87,7 +121,7 @@ index eed40a9..b1eeee8 100644
    private String retryUrl;
    private String mainUrl;
    private boolean pageFailed;
-@@ -166,8 +167,6 @@ public class MainActivity extends Activity {
+@@ -166,8 +173,6 @@ public class MainActivity extends Activity {
    private final Runnable showControls = new Runnable() {
      @Override
      public void run() {
@@ -96,7 +130,7 @@ index eed40a9..b1eeee8 100644
        Log.i(TAG, "Opening kiosk controls");
        cancelPageTouches();
        new AlertDialog.Builder(MainActivity.this)
-@@ -198,6 +197,8 @@ public class MainActivity extends Activity {
+@@ -198,6 +203,8 @@ public class MainActivity extends Activity {
      WebSettings s = web.getSettings();
      s.setJavaScriptEnabled(true);
      s.setDomStorageEnabled(true);
@@ -105,7 +139,7 @@ index eed40a9..b1eeee8 100644
      s.setUseWideViewPort(true);
      s.setMediaPlaybackRequiresUserGesture(false);
      // Keep navigation inside the kiosk. When the kiosk starts at boot before Wi-Fi is up, the
-@@ -354,7 +355,6 @@ public class MainActivity extends Activity {
+@@ -354,7 +361,6 @@ public class MainActivity extends Activity {
    @Override
    protected void onPause() {
      resumed = false;
@@ -113,7 +147,7 @@ index eed40a9..b1eeee8 100644
      // pauseTimers affects every WebView in this app process. Native retries need pausing too.
      web.onPause();
      web.pauseTimers();
-@@ -429,6 +429,78 @@ public class MainActivity extends Activity {
+@@ -429,6 +435,142 @@ public class MainActivity extends Activity {
      web.loadUrl(url);
    }
  
@@ -124,6 +158,7 @@ index eed40a9..b1eeee8 100644
 +    private final Runnable restore = this::restore;
 +    private volatile float lux = -1;
 +    private int before = -1;
++    private final AtomicBoolean updating = new AtomicBoolean();
 +
 +    Hardware() {
 +      SensorManager sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
@@ -184,6 +219,69 @@ index eed40a9..b1eeee8 100644
 +      return Math.max(1, id == 0 ? 1 : getResources().getInteger(id)) / 255f;
 +    }
 +
++    @JavascriptInterface public String versie() {
++      try {
++        return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
++      } catch (PackageManager.NameNotFoundException e) {
++        return "";
++      }
++    }
++
++    /**
++     * Installs /homeyview.apk from the dashboard's own server when it is a newer version of this app.
++     * No arguments: a Wi-Fi sign-in page in this WebView could call this too.
++     */
++    @JavascriptInterface public void werkBij() {
++      if (!updating.compareAndSet(false, true)) return;
++      new Thread(() -> {
++        try {
++          update();
++        } catch (IOException | PackageManager.NameNotFoundException e) {
++          Log.w(TAG, "No update: " + e);
++        } catch (InterruptedException e) {
++          Thread.currentThread().interrupt();
++        } finally {
++          updating.set(false);
++        }
++      }, "update").start();
++    }
++
++    private void update() throws IOException, InterruptedException, PackageManager.NameNotFoundException {
++      File apk = new File(getFilesDir(), "update.apk");
++      HttpURLConnection c = (HttpURLConnection) new URL(new URL(savedUrl()), "/homeyview.apk").openConnection();
++      c.setInstanceFollowRedirects(false);
++      c.setConnectTimeout(10_000);
++      c.setReadTimeout(10_000);
++      try {
++        if (c.getResponseCode() != 200) return;
++        try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(apk)) {
++          byte[] buf = new byte[8192];
++          int size = 0;
++          for (int n; (n = in.read(buf)) > 0; out.write(buf, 0, n)) {
++            if ((size += n) > 20_000_000) throw new IOException("Too big");
++          }
++        }
++      } finally {
++        c.disconnect();
++      }
++      // Android checks the signature, but only against an app with the same name: any other app would just install.
++      PackageInfo next = getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
++      SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
++      if (next == null || !getPackageName().equals(next.packageName)
++          || next.versionCode <= getPackageManager().getPackageInfo(getPackageName(), 0).versionCode
++          || next.versionCode == prefs.getInt("tried", 0)) return;
++      prefs.edit().putInt("tried", next.versionCode).commit(); // one try per version, so a refused one never loops
++      Log.i(TAG, "Updating to " + next.versionName);
++      // shortcut: silent only with this style of su (Rockchip frames); add PackageInstaller for frames without root.
++      String tmp = "/data/local/tmp/homeyview.apk";
++      Process p = new ProcessBuilder("su", "0", "sh", "-c", "cp " + apk + " " + tmp + " && chmod 644 " + tmp
++          + " && pm install -r " + tmp + "; rm -f " + tmp).redirectErrorStream(true).start();
++      try (Scanner s = new Scanner(p.getInputStream())) {
++        while (s.hasNextLine()) Log.i(TAG, "Update: " + s.nextLine());
++      }
++      p.waitFor();
++    }
++
 +    @JavascriptInterface public void instellingen() {
 +      runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_SETTINGS)));
 +    }
@@ -192,7 +290,7 @@ index eed40a9..b1eeee8 100644
    private String savedUrl() {
      return getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_URL, DEFAULT_URL);
    }
-@@ -808,6 +880,7 @@ public class MainActivity extends Activity {
+@@ -808,6 +950,7 @@ public class MainActivity extends Activity {
    protected void onDestroy() {
      unregisterReceiver(networkChange);
      handler.removeCallbacksAndMessages(null);
@@ -200,7 +298,7 @@ index eed40a9..b1eeee8 100644
      if (web != null) web.destroy();
      super.onDestroy();
    }
-@@ -916,58 +989,13 @@ public class MainActivity extends Activity {
+@@ -916,58 +1059,13 @@ public class MainActivity extends Activity {
      Log.i(TAG, "Start after boot " + (boot ? "on" : "off"));
    }
  
@@ -261,3 +359,23 @@ index eed40a9..b1eeee8 100644
    /**
     * Ends any touch the page thinks is still down. On a PF1007L (2026-10-16) the WebView sometimes
     * kept one touch "down" for good after the two-finger controls opened (not every time), while
+diff --git a/dashboard/kiosk/src/com/wesbos/homehq/UpdatedReceiver.java b/dashboard/kiosk/src/com/wesbos/homehq/UpdatedReceiver.java
+new file mode 100644
+index 0000000..9c730a9
+--- /dev/null
++++ b/dashboard/kiosk/src/com/wesbos/homehq/UpdatedReceiver.java
+@@ -0,0 +1,14 @@
++package com.wesbos.homehq;
++
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++
++/** Opens the kiosk again after it was updated. */
++public class UpdatedReceiver extends BroadcastReceiver {
++  @Override
++  public void onReceive(Context context, Intent intent) {
++    if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) return;
++    context.startActivity(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
++  }
++}

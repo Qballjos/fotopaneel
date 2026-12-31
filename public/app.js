@@ -1,4 +1,4 @@
-import { fotoDatum, fotosAdres, fotosBijKlok, inRust, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, vanScherm, weergave } from '/regels.js'
+import { fotoDatum, fotosAdres, fotosBijKlok, inRust, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, vanScherm, weergave, werktZichBij } from '/regels.js'
 import { rustig, startMenu, tikMenu } from '/menu.js'
 import { cijferklok, wijzerplaat, wijzerstand } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
@@ -222,11 +222,14 @@ tik()
 setInterval(tik, 1000)
 const neemFotos = l => { fotos = l; if (!l.length) geprobeerd = true }
 ververs(fotosAdres(), neemFotos, VERVERS)
-let versie = null
-/** Na een update draait dit scherm nog de oude pagina. Herladen kan alleen als niemand het gebruikt. */
+let versie = null, appBekeken = false
+/** Na een update draait dit scherm nog de oude pagina, en misschien de oude kiosk-app. Bijwerken kan alleen als niemand het gebruikt. */
 function bijgewerkt(s) {
   versie ??= s.versie
-  if (s.versie !== versie && rustig()) top.location.reload()
+  if (!werktZichBij() || !rustig()) return
+  if (s.versie !== versie) return top.location.reload()
+  // Een nieuwe app verandert ook de versie, dus één keer kijken na elk herladen is genoeg.
+  if (!appBekeken) { appBekeken = true; globalThis.android?.werkBij?.() }
 }
 ververs('/api/status', s => { bijgewerkt(s); if (statusTijd && s.fotos !== status.fotos) haal(fotosAdres()).then(neemFotos, () => {}); status = { ...s, ...vanScherm() }; statusTijd = Date.now(); zetTijdzone(s.tijdzone); document.body.classList.toggle('met-agenda', Boolean(s.agenda)); tik(); eersteKeer(s) }, STATUS)
 setTimeout(() => { geprobeerd = true }, 5000)

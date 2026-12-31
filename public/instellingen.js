@@ -1,4 +1,4 @@
-import { fotosAdres, fotosBijKlok, inRust, kleurPagina, metMensen, rustUit, vanScherm, VAN_SCHERM, zetVanScherm } from '/regels.js'
+import { fotosAdres, fotosBijKlok, inRust, kleurPagina, metMensen, rustUit, vanScherm, VAN_SCHERM, werktZichBij, zetVanScherm } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel, zetLuid } from '/piep.js'
@@ -273,6 +273,7 @@ if (HIER) {
   $('inrust').append(...[['straks', 'Volgende afspraak'], ['deuren', 'Wat open staat'], ['batterijen', 'Lege batterijen']].map(([id, naam]) =>
     vink(naam, '', inRust(id), ja => localStorage.setItem('rustUit', ja ? rustUit().filter(x => x !== id) : [...rustUit(), id]))),
   vink('Huisgenoten', 'Ook in het menu', metMensen(), ja => localStorage.setItem('mensen', ja ? 'aan' : 'uit')))
+  $('bijwerken').append(vink('Dit scherm werkt zichzelf bij', `Als niemand het gebruikt${globalThis.android?.versie ? `. Kiosk-app ${android.versie()}` : ''}`, werktZichBij(), ja => localStorage.setItem('bijwerken', ja ? 'ja' : 'nee')))
   for (const deel of [$('rust'), $('opthuis')]) {
     deel.addEventListener('input', e => e.stopPropagation()) // is meteen bewaard, dus Opslaan hoeft niet
     deel.addEventListener('change', () => {

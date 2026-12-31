@@ -181,6 +181,9 @@ export const rustUit = () => (localStorage.getItem('rustUit') ?? '').split(',').
 export const metMensen = () => localStorage.getItem('mensen') === 'aan'
 export const inRust = naam => !rustUit().includes(naam)
 
+/** Elk scherm kiest zelf of het zich bijwerkt; standaard wel. */
+export const werktZichBij = () => localStorage.getItem('bijwerken') !== 'nee'
+
 /** Wat elk scherm zelf onthoudt. Wat het nog niet koos, komt van de server. */
 export const VAN_SCHERM = ['klok', 'thema', 'albums', 'fotoSeconden', 'nachtVan', 'nachtTot', 'thuisUit', 'thuisCamera']
 export const vanScherm = () => { try { return JSON.parse(localStorage.getItem('scherm')) ?? {} } catch { return {} } }
