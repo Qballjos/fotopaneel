@@ -1,9 +1,10 @@
 /* Kleuren van het menu; app.js zet ze bij elke stand tussen licht en donker. */
 body { --inkt: 255 255 255; --glas: 20 18 32; --glasdek: .5; --waas: 10 8 18; --dek: .42; --icoon: none; --eigen: invert(1); --rustig: rgb(var(--inkt) / .76); --lamp: linear-gradient(#ffb12e, #f08400 60%, #c96100); --doek: linear-gradient(#1b5fa8, #2f94e0); --nu: #ff6961; --ring: #fff }
 .dag { --icoon: brightness(0) opacity(.85); --eigen: opacity(.85); --lamp: linear-gradient(#ffc866, #f5a93a 60%, #e8952a); --doek: linear-gradient(#7db9ea, #9fd0f5); --nu: #b3261e; --ring: #15161c }
+/* De binnenrand is bewust scherp (vervaging 0): vervagen maakt het openen van het menu op het lijstje bijna een seconde traag, en je ziet het niet. */
 /* Helder glas: het licht loopt langs de randen (--rim), en alles ligt los van de achtergrond (--rand panelen, --bol knoppen). Het wit loopt met --glasdek mee, zodat de overgang bij zonsondergang vloeiend blijft. */
-body { --vlak: radial-gradient(120% 90% at 0 0, rgb(255 255 255 / calc(var(--glasdek) * .16)), transparent 55%), rgb(var(--glas) / var(--glasdek)); --knop: rgb(255 255 255 / calc(.06 + var(--glasdek) * .14)); --sch: 0 0 0; --rim: inset .07rem .07rem .05rem rgb(255 255 255 / calc(var(--glasdek) * .52)), inset -.06rem -.06rem .05rem rgb(255 255 255 / calc(var(--glasdek) * .2)); --rand: var(--rim), 0 .7rem 1.6rem rgb(var(--sch) / .18); --bol: var(--rim), 0 .3rem .7rem rgb(var(--sch) / .16) }
-.dag { --vlak: radial-gradient(120% 90% at 0 0, rgb(255 255 255 / calc(var(--glasdek) * .24)), transparent 55%), rgb(var(--glas) / var(--glasdek)); --knop: rgb(255 255 255 / calc(.06 + var(--glasdek) * .18)); --sch: 30 30 60; --rim: inset .07rem .07rem .05rem rgb(255 255 255 / calc(var(--glasdek) * .95)), inset -.06rem -.06rem .05rem rgb(255 255 255 / calc(var(--glasdek) * .45)); --rand: var(--rim), 0 .7rem 1.5rem rgb(var(--sch) / .1); --bol: var(--rim), 0 .25rem .6rem rgb(var(--sch) / .1) }
+body { --vlak: radial-gradient(120% 90% at 0 0, rgb(255 255 255 / calc(var(--glasdek) * .16)), transparent 55%), rgb(var(--glas) / var(--glasdek)); --knop: rgb(255 255 255 / calc(.06 + var(--glasdek) * .14)); --sch: 0 0 0; --rim: inset .07rem .07rem 0 rgb(255 255 255 / calc(var(--glasdek) * .52)), inset -.06rem -.06rem 0 rgb(255 255 255 / calc(var(--glasdek) * .2)); --rand: var(--rim), 0 .7rem 1.6rem rgb(var(--sch) / .18); --bol: var(--rim), 0 .3rem .7rem rgb(var(--sch) / .16) }
+.dag { --vlak: radial-gradient(120% 90% at 0 0, rgb(255 255 255 / calc(var(--glasdek) * .24)), transparent 55%), rgb(var(--glas) / var(--glasdek)); --knop: rgb(255 255 255 / calc(.06 + var(--glasdek) * .18)); --sch: 30 30 60; --rim: inset .07rem .07rem 0 rgb(255 255 255 / calc(var(--glasdek) * .95)), inset -.06rem -.06rem 0 rgb(255 255 255 / calc(var(--glasdek) * .45)); --rand: var(--rim), 0 .7rem 1.5rem rgb(var(--sch) / .1); --bol: var(--rim), 0 .25rem .6rem rgb(var(--sch) / .1) }
 .open { color: rgb(var(--inkt)) }
 /* Wat zelf een donkere of felle kleur heeft, houdt witte tekst en iconen. */
 #dok i, .pil i, .hoes, .speler, .camera, #melding, .muziek, .kamers [aria-pressed=true], .rooster .vandaag span, .portal, #over, .met-agenda [aria-current=true]#agenda { --inkt: 255 255 255; --icoon: none; --eigen: invert(1); --rustig: rgb(255 255 255 / .76); color: #fff }
@@ -33,7 +34,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 #plek img { width: 1.6rem; flex: none; opacity: .7 }
 #zin { font-size: 1.25rem; line-height: 1.5; color: rgb(var(--inkt) / .8); white-space: pre-line }
 
-#vel { position: absolute; left: 24.5rem; right: 2.75rem; top: 2.75rem; bottom: 9.1rem; display: flex; flex-direction: column }
+#vel { position: absolute; left: 24.5rem; right: 2.75rem; top: 2.75rem; bottom: 9.1rem; display: flex; flex-direction: column; will-change: transform }
 #vel > .portal { align-self: flex-start; margin-top: 1.5rem }
 .kop { flex: none; display: flex; justify-content: space-between; align-items: center; height: 4rem; margin-bottom: 1.5rem }
 .kop h1 { font-size: 1.9rem; font-weight: 650; letter-spacing: -.03em }
@@ -64,7 +65,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .lampkaart { touch-action: none }
 .lampkaart .vul { position: absolute; inset: auto 0 0; background: var(--lamp) }
 .vul::after { content: ""; position: absolute; border-radius: .2rem; background: rgb(var(--inkt) / .8); box-shadow: 0 .08rem .16rem rgb(0 0 0 / .18) }
-.lampkaart .vul, .kolom .vul { box-shadow: inset 0 .07rem .05rem rgb(255 255 255 / .32), 0 -.3rem .8rem rgb(0 0 0 / .12) }
+.lampkaart .vul, .kolom .vul { box-shadow: inset 0 .07rem 0 rgb(255 255 255 / .32), 0 -.3rem .8rem rgb(0 0 0 / .12) }
 /* Een schuivende lijst snijdt een lange schaduw zichtbaar af. */
 .lijst, .plekken { --rand: var(--bol) }
 /* De vulling of het camerabeeld bedekt de rand van het glas, dus die ligt er nog eens overheen. */
@@ -159,7 +160,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .kolom .vul { position: absolute; inset: auto 0 0; transition: height .2s; background: var(--lamp) }
 .kolom .vul::after { left: 50%; margin-left: -1.4rem; top: .75rem; width: 2.8rem; height: .38rem }
 .kolom.vast .vul::after { display: none }
-.kolom.scherm .vul { inset: 0 0 auto; background: var(--doek); box-shadow: inset 0 -.07rem .05rem rgb(255 255 255 / .32), 0 .3rem .8rem rgb(0 0 0 / .12) }
+.kolom.scherm .vul { inset: 0 0 auto; background: var(--doek); box-shadow: inset 0 -.07rem 0 rgb(255 255 255 / .32), 0 .3rem .8rem rgb(0 0 0 / .12) }
 .kolom.scherm .vul::after { top: auto; bottom: .75rem }
 .kolom.sleep .vul { transition: none }
 .kolom b { position: absolute; top: 1.3rem; left: 0; right: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: -.03em; pointer-events: none }

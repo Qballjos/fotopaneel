@@ -2,8 +2,8 @@
 * { box-sizing: border-box; margin: 0 }
 [hidden] { display: none !important }
 /* Dezelfde kleuren als het menu: regels.js zet --waas, --glas en --inkt. */
-body { color-scheme: dark; --inkt: 255 255 255; --waas: 10 8 18; --glas: 20 18 32; --grond: rgb(var(--waas)); --vlak: rgb(var(--inkt) / .05); --veld: rgb(var(--inkt) / .07); --gekozen: rgb(var(--inkt) / .18); --lijn: rgb(var(--inkt) / .3); --rustig: rgb(var(--inkt) / .76); --icoon: invert(1); --rim: inset 1px 1px 1px rgb(255 255 255 / .2), inset -1px -1px 1px rgb(255 255 255 / .08); --bol: var(--rim), 0 3px 8px rgb(0 0 0 / .16) }
-body.dag { color-scheme: light; --vlak: rgb(var(--glas) / .3); --veld: rgb(var(--glas) / .55); --gekozen: rgb(var(--inkt) / .13); --lijn: rgb(var(--inkt) / .35); --icoon: opacity(.85); --rim: inset 1px 1px 1px rgb(255 255 255 / .55), inset -1px -1px 1px rgb(255 255 255 / .25); --bol: var(--rim), 0 3px 8px rgb(30 30 60 / .09) }
+body { color-scheme: dark; --inkt: 255 255 255; --waas: 10 8 18; --glas: 20 18 32; --grond: rgb(var(--waas)); --vlak: rgb(var(--inkt) / .05); --veld: rgb(var(--inkt) / .07); --gekozen: rgb(var(--inkt) / .18); --lijn: rgb(var(--inkt) / .3); --rustig: rgb(var(--inkt) / .76); --icoon: invert(1); --rim: inset 1px 1px 0 rgb(255 255 255 / .2), inset -1px -1px 0 rgb(255 255 255 / .08); --bol: var(--rim), 0 3px 8px rgb(0 0 0 / .16) }
+body.dag { color-scheme: light; --vlak: rgb(var(--glas) / .3); --veld: rgb(var(--glas) / .55); --gekozen: rgb(var(--inkt) / .13); --lijn: rgb(var(--inkt) / .35); --icoon: opacity(.85); --rim: inset 1px 1px 0 rgb(255 255 255 / .55), inset -1px -1px 0 rgb(255 255 255 / .25); --bol: var(--rim), 0 3px 8px rgb(30 30 60 / .09) }
 option { background: var(--grond) }
 body { background: var(--grond); color: rgb(var(--inkt)); font: 16px/1.5 Inter, sans-serif; letter-spacing: -.011em }
 /* Vult het scherm: links de onderdelen en opslaan, rechts het gekozen deel. Alleen dat deel schuift. */

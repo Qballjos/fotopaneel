@@ -23,6 +23,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Deze vlakken blijven los bewaard: anders tekent het lijstje ze bij elk openen en sluiten van het menu opnieuw. */
+.laag, #glas, #los, #zacht, #klok, #menu { will-change: opacity }
 .laag { position: absolute; inset: 0; opacity: 0 }
 .laag.zichtbaar { opacity: 1; transition: opacity 1s }
 .laag > * { position: absolute; width: 100%; height: 100%; object-fit: cover }
@@ -50,7 +52,8 @@ body {
 .wijzers #wijzers { opacity: 1 }
 .wijzers #glas { display: none }
 #wijzers text { fill: #160500 }
-#wijzers i { position: absolute; left: 50%; top: 50%; width: 0; height: 0; will-change: transform }
+#wijzers i { position: absolute; left: 50%; top: 50%; width: 0; height: 0 }
+.wijzers #wijzers i { will-change: transform }
 #wijzers i::before, #wijzers i::after { content: ""; position: absolute; border-radius: 1rem; background: #fff }
 #wijzers i::before { left: -.28rem; width: .56rem; bottom: 0; height: 5rem }
 #wijzers i::after { left: -.94rem; width: 1.88rem; bottom: 3.8rem; height: 9.6rem }
@@ -82,7 +85,7 @@ body:not(.open) :is(#datum, #weer)::after { content: ""; position: absolute; ins
 #straks b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .wijzers:not(.open) #straks { color: #160500 }
 #tips { position: absolute; z-index: 5; right: 3.25rem; bottom: 6.3rem; max-width: 46rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; pointer-events: none }
-#tips p { display: flex; align-items: center; gap: .6rem; padding: .6rem 1.2rem .6rem .9rem; border-radius: 2rem; background: rgb(20 18 32 / .72); box-shadow: inset .07rem .07rem .05rem rgb(255 255 255 / .24), inset -.06rem -.06rem .05rem rgb(255 255 255 / .1), 0 .3rem .7rem rgb(0 0 0 / .16); font-size: 1.15rem; font-weight: 600 }
+#tips p { display: flex; align-items: center; gap: .6rem; padding: .6rem 1.2rem .6rem .9rem; border-radius: 2rem; background: rgb(20 18 32 / .72); box-shadow: inset .07rem .07rem 0 rgb(255 255 255 / .24), inset -.06rem -.06rem 0 rgb(255 255 255 / .1), 0 .3rem .7rem rgb(0 0 0 / .16); font-size: 1.15rem; font-weight: 600 }
 #tips img { width: 1.6rem; height: 1.6rem }
 /* De getekende klokken vullen het hele scherm, ook als dat niet precies de maat van de tekening heeft. */
 .getekend #glas svg { overflow: visible }

@@ -2,9 +2,9 @@
 * { box-sizing: border-box; margin: 0 }
 [hidden] { display: none !important }
 /* Dezelfde kleuren als het menu: regels.js zet --waas, --glas en --inkt. */
-body { color-scheme: dark; --inkt: 255 255 255; --waas: 10 8 18; --glas: 20 18 32; --vlak: rgb(var(--inkt) / .05); --veld: rgb(var(--inkt) / .09); --lijn: rgb(var(--inkt) / .3); --rustig: rgb(var(--inkt) / .76); --goed: #5bd48c; --mis: #ff8a80; --rim: inset 1px 1px 1px rgb(255 255 255 / .2), inset -1px -1px 1px rgb(255 255 255 / .08); --bol: var(--rim), 0 3px 8px rgb(0 0 0 / .16);
+body { color-scheme: dark; --inkt: 255 255 255; --waas: 10 8 18; --glas: 20 18 32; --vlak: rgb(var(--inkt) / .05); --veld: rgb(var(--inkt) / .09); --lijn: rgb(var(--inkt) / .3); --rustig: rgb(var(--inkt) / .76); --goed: #5bd48c; --mis: #ff8a80; --rim: inset 1px 1px 0 rgb(255 255 255 / .2), inset -1px -1px 0 rgb(255 255 255 / .08); --bol: var(--rim), 0 3px 8px rgb(0 0 0 / .16);
   background: rgb(var(--waas)); color: rgb(var(--inkt)); font: 17px/1.5 Inter, sans-serif; letter-spacing: -.011em }
-body.dag { color-scheme: light; --vlak: rgb(var(--glas) / .3); --veld: rgb(var(--glas) / .6); --lijn: rgb(var(--inkt) / .35); --goed: #12603a; --mis: #9c1c14; --rim: inset 1px 1px 1px rgb(255 255 255 / .55), inset -1px -1px 1px rgb(255 255 255 / .25); --bol: var(--rim), 0 3px 8px rgb(30 30 60 / .09) }
+body.dag { color-scheme: light; --vlak: rgb(var(--glas) / .3); --veld: rgb(var(--glas) / .6); --lijn: rgb(var(--inkt) / .35); --goed: #12603a; --mis: #9c1c14; --rim: inset 1px 1px 0 rgb(255 255 255 / .55), inset -1px -1px 0 rgb(255 255 255 / .25); --bol: var(--rim), 0 3px 8px rgb(30 30 60 / .09) }
 main { max-width: 34rem; margin: 0 auto; padding: 24px 20px 48px }
 h1 { font-size: 30px; line-height: 1.2; font-weight: 650; letter-spacing: -.03em; margin-bottom: 8px }
 h2 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
