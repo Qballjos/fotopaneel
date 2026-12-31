@@ -329,14 +329,28 @@ function hoes(klaar = () => {}) {
   }
 }
 
+function balk(naam, schuiven) {
+  const vul = el('div', { class: 'vul' })
+  const b = el('div', { class: 'volume', role: 'slider', tabindex: 0, 'aria-orientation': 'vertical', 'aria-label': naam, 'aria-valuemin': 0, 'aria-valuemax': 100 }, vul, icoon('volume'))
+  schuif(b, schuiven)
+  return { el: b, toon(v) { vul.style.height = procent(v); b.setAttribute('aria-valuenow', Math.round(v * 100)) } }
+}
 /** De volumebalk staat altijd in beeld. Null bij een speaker die geen volume heeft. */
 function volumebalk(d0) {
   const o = d0.opties.volume_set, nu = () => ding(d0.id) ?? d0
   if (!o) return null
-  const vul = el('div', { class: 'vul' })
-  const balk = el('div', { class: 'volume', role: 'slider', tabindex: 0, 'aria-orientation': 'vertical', 'aria-label': `Volume van ${d0.naam}`, 'aria-valuemin': 0, 'aria-valuemax': 100 }, vul, icoon('volume'))
-  schuif(balk, { van: () => alsDeel(o, stand(nu(), 'volume_set') ?? 0), tijdens: w => zet(nu(), 'volume_set', vanDeel(o, w)) })
-  return { el: balk, bij(d) { const v = alsDeel(o, stand(d, 'volume_set') ?? 0); vul.style.height = procent(v); balk.setAttribute('aria-valuenow', Math.round(v * 100)) } }
+  const b = balk(`Volume van ${d0.naam}`, { van: () => alsDeel(o, stand(nu(), 'volume_set') ?? 0), tijdens: w => zet(nu(), 'volume_set', vanDeel(o, w)) })
+  return { el: b.el, bij(d) { b.toon(alsDeel(o, stand(d, 'volume_set') ?? 0)) } }
+}
+/** Hoe hard dit scherm zelf piept. Loslaten geeft een voorbeeld. */
+let luid = Number(localStorage.getItem('volume') ?? .55)
+function schermvolume() {
+  const b = balk('Volume van dit scherm', {
+    van: () => luid, tijdens(w) { luid = w; b.toon(w) },
+    klaar() { localStorage.setItem('volume', luid); geluid(); audio?.resume().then(toon); tips() },
+  })
+  b.toon(luid)
+  return b.el
 }
 
 function speelkaart(d0) {
@@ -539,7 +553,7 @@ function wekkerscherm() {
     const wanneer = wek.dagen.length === 7 ? 'elke dag' : wek.dagen.length ? `elke ${WEEK.filter(d => wek.dagen.includes(d)).map(d => dagnaam(d)).join(', ')}` : `${wek.klaar === hier.dag ? 'morgen' : 'vandaag'}, één keer`
     tekst(uitleg, wek.snooze ? `Gaat om ${wek.snooze.tijd} weer af.` : wek.aan ? `Gaat af om ${wek.tijd}: ${wanneer}.` : 'De wekker staat uit.')
   } })
-  return [el('div', { class: `wek` }, el('div', { class: 'cijfers' }, uur.el, el('b', {}, ':'), minuut.el), el('div', { class: 'weekdagen' }, ...dagen), klankkeuze('wekker'), knopAan, uitleg)]
+  return [el('div', { class: `wek` }, el('div', { class: 'getal' }, el('div', { class: 'cijfers' }, uur.el, el('b', {}, ':'), minuut.el), schermvolume()), el('div', { class: 'weekdagen' }, ...dagen), klankkeuze('wekker'), knopAan, uitleg)]
 }
 
 const weerplaat = beeld => el('img', { src: `/weer/${beeld}.svg`, alt: '' })
@@ -664,7 +678,7 @@ const SCHERM = {
     const rest = el('strong'), stop = el('button', { class: 'portal', onclick: () => { zetTimer(0); werkBij() } }, 'Stop')
     const erbij = m => el('button', { class: 'tijd', onclick: () => { zetTimer(Math.max(eind, Date.now()) + m * 60_000); geluid(); werkBij() } }, `+${m} min`)
     kaarten.push({ id: 'timer', bij() { tekst(rest, restTijd(eind ? eind - Date.now() : 0)); stop.hidden = !eind } })
-    return [el('div', { class: 'timer' }, rest, el('div', {}, ...[1, 5, 10, 30].map(erbij)), klankkeuze('klaar'), stop)]
+    return [el('div', { class: 'timer' }, el('div', { class: 'getal' }, rest, schermvolume()), el('div', {}, ...[1, 5, 10, 30].map(erbij)), klankkeuze('klaar'), stop)]
   },
   plekken() {
     const vast = localStorage.getItem('plek'), anders = beeld.plek && beeld.plek.id !== vast
@@ -798,7 +812,7 @@ function tips() {
   const lijst = Object.entries(b).flatMap(([soort, regels]) => inRust(soort) ? regels.map(r => [soort, r]) : [])
   if (Date.now() - contact > STIL) lijst.push(['los', verbonden ? 'Geen verbinding met Homey' : 'Geen verbinding met de server'])
   if (wek.snooze) lijst.push(['los bel', `De wekker gaat om ${wek.snooze.tijd} weer af`])
-  if ((wek.aan || wek.snooze) && !klank.wekker.flow && audio?.state !== 'running') lijst.push(['los bel', 'Tik op het scherm, anders heeft de wekker geen geluid'])
+  if ((wek.aan || wek.snooze) && !klank.wekker.flow && (!luid || audio?.state !== 'running')) lijst.push(['los bel', luid ? 'Tik op het scherm, anders heeft de wekker geen geluid' : 'Het volume staat op nul: de wekker geeft geen geluid'])
   const vorm = JSON.stringify(lijst)
   if ($('tips').dataset.vorm === vorm) return
   $('tips').dataset.vorm = vorm
@@ -917,7 +931,8 @@ function toon() {
   for (const t of [0, .25, .5]) {
     const o = audio.createOscillator(), g = audio.createGain(), nu = audio.currentTime + t
     o.frequency.value = 880
-    g.gain.setValueAtTime(.3, nu); g.gain.exponentialRampToValueAtTime(.001, nu + .18)
+    g.gain.setValueAtTime(luid ** 2, nu); // kwadraat: zo klinkt halverwege ook half zo hard
+    g.gain.exponentialRampToValueAtTime(.001, nu + .18)
     o.connect(g).connect(audio.destination); o.start(nu); o.stop(nu + .2)
   }
 }
