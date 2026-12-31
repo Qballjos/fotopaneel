@@ -20,9 +20,10 @@ export const HARDWARE = {
   apple: { voor: ['-hwaccel', 'videotoolbox'], na: ['-vf', `fps=15,scale=${KLEIN}:-2`, '-c:v', 'h264_videotoolbox', '-realtime', '1', '-pix_fmt', 'yuv420p'] },
 }
 
+// Elk stuk begint met een heel beeld en gaat pas weg als het af is: -g 5 is bij 15 beelden per seconde dus een derde seconde.
 const opdracht = (adres, { voor, na }) => [
   '-v', 'error', ...voor, ...(adres.startsWith('rtsp') ? ['-rtsp_transport', 'tcp'] : []), '-i', adres, '-an', ...na,
-  '-profile:v', 'main', '-b:v', '2M', '-maxrate', '3M', '-bufsize', '3M', '-g', '15', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-f', 'mp4', 'pipe:1',
+  '-profile:v', 'main', '-b:v', '2M', '-maxrate', '3M', '-bufsize', '3M', '-g', '5', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-f', 'mp4', 'pipe:1',
 ]
 
 /**

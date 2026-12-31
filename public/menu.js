@@ -1,6 +1,6 @@
 import { alsDeel, berichten, houVol, lampDeel, maandrooster, pasMensen, restTijd, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, vanDeel, wanneer, wekkerGaat } from '/regels.js'
 
-const TERUG = 30_000, ONGEVOELIG = 400, KIJKTIJD = 5 * 60_000, GEEN_BEELD = 25_000, STIL = 60_000, BELTIJD = 30_000, PLAATJE = 10_000
+const TERUG = 30_000, ONGEVOELIG = 400, KIJKTIJD = 5 * 60_000, GEEN_BEELD = 25_000, STIL = 60_000, BELTIJD = 30_000, PLAATJE = 10_000, ACHTERSTAND = 1
 const $ = id => document.getElementById(id)
 const mooi = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const graden = g => `${mooi.format(g)}°`
@@ -431,7 +431,7 @@ function camerakaart(d, beeld) {
     ververs(); elke = setInterval(ververs, PLAATJE)
   }
   if (beeld && !d.live) {
-    const video = el('video', { playsinline: '', autoplay: '' })
+    const video = el('video', { playsinline: '', autoplay: '', disableremoteplayback: '' })
     video.addEventListener('playing', () => { kaart.classList.add('beeld', 'live'); tekst(uitleg, 'Live') })
     const wacht = setTimeout(() => { kaart.querySelector('i').before(video); stop = verbind(d, video, () => { stop(); video.remove(); kaart.classList.remove('live'); kaart.classList.toggle('beeld', plaat.tagName === 'IMG'); tekst(uitleg, 'Tik voor live beeld') }) }, 500)
     stop = () => clearTimeout(wacht)
@@ -923,7 +923,7 @@ function toon() {
 }
 
 function speelAf(d, o) {
-  const video = el('video', { playsinline: '', autoplay: '' }), uitleg = el('div', { class: 'uitleg' }, 'Verbinden…')
+  const video = el('video', { playsinline: '', autoplay: '', disableremoteplayback: '' }), uitleg = el('div', { class: 'uitleg' }, 'Verbinden…')
   const live = el('b', { hidden: '' }, 'Live')
   video.addEventListener('playing', () => { uitleg.hidden = true; live.hidden = false })
   o.replaceChildren(video, uitleg, el('p', { class: 'titel' }, d.naam, live), ...(belFilm ? [el('p', { class: 'belt', role: 'alert' }, icoon('bel'), 'Er wordt aangebeld')] : []), knop('kruis', 'Sluiten', e => { e.stopPropagation(); filmDicht() }, 'rond sluit'))
@@ -935,11 +935,11 @@ function speelAf(d, o) {
 
 /** Haalt live beeld op. Geeft een functie die alles weer sluit; `mis` wordt hoogstens één keer aangeroepen. */
 function verbind(d, video, mis) {
-  let pc = null, dood = false
+  let pc = null, dood = false, bijhouden
   const stop = () => {
     if (dood) return
     dood = true
-    clearTimeout(wacht); pc?.close()
+    clearTimeout(wacht); clearInterval(bijhouden); pc?.close()
     video.srcObject = null; video.removeAttribute('src'); video.load() // anders blijft de server beeld sturen
   }
   const fout = () => { if (!dood) { stop(); mis() } }
@@ -948,7 +948,12 @@ function verbind(d, video, mis) {
   video.addEventListener('playing', () => clearTimeout(wacht))
   video.addEventListener('error', fout)
   video.addEventListener('ended', fout)
-  if (!d.live) { video.src = `/camera/${d.id}`; return stop }
+  if (!d.live) {
+    video.src = `/camera/${d.id}`
+    // De speler bewaart zelf een paar seconden en haalt die nooit in. Iets sneller spelen houdt het beeld bij de tijd.
+    bijhouden = setInterval(() => { if (video.buffered.length) video.playbackRate = video.buffered.end(video.buffered.length - 1) - video.currentTime > ACHTERSTAND ? 1.25 : 1 }, 250)
+    return stop
+  }
   ;(async () => {
     pc = new RTCPeerConnection()
     // Volgorde geluid, beeld, gegevens: sommige deurbellen weigeren een andere.
