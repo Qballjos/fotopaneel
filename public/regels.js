@@ -1,4 +1,5 @@
 // Rekenregels zonder schermwerk: gebruikt door de server, de pagina en de testen.
+import { klokTekst, notatie, nu as hier, t } from './taal.js'
 
 export const ipToegestaan = (adres, lijst) => Boolean(adres) && lijst.includes(adres.replace(/^::ffff:/, ''))
 
@@ -20,7 +21,7 @@ export function kiesFoto(fotos, gezien, willekeurig = Math.random) {
 /** Tijden als "HH:MM". Is `van` later dan `tot`, dan loopt de nacht over middernacht. */
 export const isNacht = (tijd, van, tot) => van <= tot ? tijd >= van && tijd < tot : tijd >= van || tijd < tot
 
-const datumNotatie = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const datumNotatie = new Intl.DateTimeFormat(notatie(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 /** Immich geeft plaatselijke tijd met een Z erachter. Daarom UTC: omrekenen zou de datum verschuiven. */
 export function fotoDatum(localDateTime) {
@@ -100,26 +101,26 @@ export const restTijd = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); ret
 // Dagen zijn teksten als "2026-12-29". Rekenen gaat in UTC, zodat de zomertijd geen dag overslaat.
 export const schuifDag = (dag, n) => new Date(Date.parse(dag) + n * 86_400_000).toISOString().slice(0, 10)
 export const schuifMaand = (maand, n) => { const [j, m] = maand.split('-').map(Number); return new Date(Date.UTC(j, m - 1 + n, 1)).toISOString().slice(0, 7) }
-/** Hele weken, van maandag tot en met zondag, waar deze maand in valt. */
+/** Hele weken, vanaf de eerste dag van de week in deze regio, waar deze maand in valt. */
 export function maandrooster(maand) {
   const eerste = `${maand}-01`, over = `${schuifMaand(maand, 1)}-01`, dagen = []
-  let d = schuifDag(eerste, -((new Date(eerste).getUTCDay() + 6) % 7))
+  let d = schuifDag(eerste, -((new Date(eerste).getUTCDay() - hier.weekbegin + 7) % 7))
   while (d < over || dagen.length % 7) { dagen.push(d); d = schuifDag(d, 1) }
   return dagen
 }
 /** Wanneer een afspraak op deze dag is; een afspraak kan over meer dagen lopen. */
 export function wanneer({ dag, totDag, van, tot }, op) {
-  if (!van || (op > dag && op < totDag)) return 'Hele dag'
-  if (dag === totDag) return van === tot ? van : `${van} – ${tot}`
-  return op === dag ? `Vanaf ${van}` : `Tot ${tot}`
+  if (!van || (op > dag && op < totDag)) return t('Hele dag')
+  if (dag === totDag) return van === tot ? klokTekst(van) : `${klokTekst(van)} – ${klokTekst(tot)}`
+  return op === dag ? t('Vanaf {tijd}', { tijd: klokTekst(van) }) : t('Tot {tijd}', { tijd: klokTekst(tot) })
 }
 
 /** Wanneer een afspraak begint, kort gezegd. `tijd` en `datum` zijn de notaties van het scherm. */
 export function straksTekst(begin, nu, tijd, datum) {
-  const min = Math.ceil((begin - nu) / 60_000), om = tijd.format(begin)
-  if (min <= 0) return `Nu, ${om}`
-  if (min <= 60) return `Over ${min} ${min === 1 ? 'minuut' : 'minuten'}, ${om}`
-  return datum.format(begin) === datum.format(nu) ? om : `Morgen, ${om}`
+  const min = Math.ceil((begin - nu) / 60_000), om = klokTekst(tijd.format(begin))
+  if (min <= 0) return t('Nu, {om}', { om })
+  if (min <= 60) return t('Over {n} minuut, {om}|Over {n} minuten, {om}', { n: min, om })
+  return datum.format(begin) === datum.format(nu) ? om : t('Morgen, {om}', { om })
 }
 
 /** Deuren die al even open staan. */
@@ -128,10 +129,10 @@ export const langOpen = (deuren, nu) => deuren.filter(d => d.beschikbaar && d.wa
 /** Korte regels voor op het rustscherm: deuren die al even open staan en batterijen die bijna leeg zijn. */
 export function berichten(deuren, leeg, nu) {
   const open = langOpen(deuren, nu)
-  const duur = ms => { const m = Math.floor(ms / 60_000); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)} uur` : `${Math.floor(m / 1440)} dagen` }
+  const duur = ms => { const m = Math.floor(ms / 60_000); return m < 60 ? t('{n} min', { n: m }) : m < 48 * 60 ? t('{n} uur', { n: Math.floor(m / 60) }) : t('{n} dagen', { n: Math.floor(m / 1440) }) }
   return {
-    deuren: open.length > 2 ? [`${open.length} deuren of ramen open`] : open.map(d => `${d.naam} al ${duur(nu - d.op)} open`),
-    batterijen: leeg.length > 1 ? [`${leeg.length} batterijen bijna leeg`] : leeg.map(n => `Batterij ${n} bijna leeg`),
+    deuren: open.length > 2 ? [t('{n} deuren of ramen open', { n: open.length })] : open.map(d => t('{naam} al {duur} open', { naam: d.naam, duur: duur(nu - d.op) })),
+    batterijen: leeg.length > 1 ? [t('{n} batterijen bijna leeg', { n: leeg.length })] : leeg.map(n => t('Batterij {naam} bijna leeg', { naam: n })),
   }
 }
 
@@ -160,10 +161,22 @@ export function themakleuren(n) {
   }
 }
 
-let gekleurd = null
+/** Het thema van het menu. Dit scherm kiest zelf; anders geldt wat de server in de pagina zette. */
+export const stijl = () => vanScherm().stijl ?? document.documentElement.dataset.stijl
+
+/** `tegen`: met de zon-maanschuif anders gekozen dan automatisch nu is. Dat geldt tot de zon er zelf bij is. */
+let gekleurd = null, tegen = null
+export function wisselLicht(thema) {
+  const licht = !document.body.classList.contains('dag')
+  if (thema === 'automatisch') tegen = licht
+  else zetVanScherm({ thema: licht ? 'licht' : 'donker' })
+}
 /** Kleurt het menu of de instelpagina. Rond zonsondergang schuift dit in kleine stapjes op. */
 export function kleurPagina(thema, zon, nu) {
-  const n = Math.round(duister(thema, zon, nu) * 240) / 240
+  const s = stijl()
+  let n = Math.round(duister(s === 'amethist' ? 'donker' : thema, zon, nu) * 240) / 240 // Amethist is altijd donker
+  if (tegen !== null && s === 'porselein' && thema === 'automatisch') { if (n < .5 === tegen) tegen = null; else n = tegen ? 0 : 1 }
+  for (const x of ['amethist', 'porselein']) document.body.classList.toggle(x, s === x)
   if (n === gekleurd) return
   gekleurd = n
   const { dag, ...kleuren } = themakleuren(n)
@@ -217,7 +230,7 @@ export function anderStil(s, tijd, nu) {
 export const werktZichBij = () => localStorage.getItem('bijwerken') !== 'nee'
 
 /** Wat elk scherm zelf onthoudt. Wat het nog niet koos, komt van de server. */
-export const VAN_SCHERM = ['klok', 'thema', 'albums', 'fotoSeconden', 'nachtVan', 'nachtTot', 'thuisUit', 'thuisCamera']
+export const VAN_SCHERM = ['taal', 'regio', 'klok', 'stijl', 'thema', 'albums', 'fotoSeconden', 'nachtVan', 'nachtTot', 'thuisUit', 'thuisCamera']
 export const vanScherm = () => { try { return JSON.parse(localStorage.getItem('scherm')) ?? {} } catch { return {} } }
 export const zetVanScherm = nieuw => localStorage.setItem('scherm', JSON.stringify({ ...vanScherm(), ...nieuw }))
 /** Het adres van de foto's voor dit scherm. Een lege naam betekent: bewust geen album. */

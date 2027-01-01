@@ -1,5 +1,6 @@
 import { CIJFER, CIJFERS, SCHERM } from '/regels.js'
 import { VORM } from '/klokken.js'
+import { notatie, vierCijfers } from '/taal.js'
 
 const H = 538, DIK = 62
 const svg = (inhoud, { b, h } = SCHERM) => `<svg viewBox="0 0 ${b} ${h}" aria-hidden="true">${inhoud}</svg>`
@@ -10,7 +11,7 @@ export function cijferklok(tijd, soort, staand) {
   const y = soort === 'nacht' ? (SCHERM.h - H) / 2 : CIJFER.y + DIK / 2, maat = staand ? STAAND : SCHERM
   // Staand komen de minuten onder de uren.
   const plek = i => staand ? `${i % 2 ? 442 : 188} ${(i > 1 ? 625 : 60) + (soort === 'nacht' ? 50 : 0)}) scale(.9` : `${CIJFERS[i] + DIK / 2} ${y}`
-  const paden = [...tijd.replace(':', '')].map((c, i) => `<path transform="translate(${plek(i)})" d="${VORM[c]}"/>`).join('')
+  const paden = [...vierCijfers(tijd).replace(':', '')].map((c, i) => `<path transform="translate(${plek(i)})" d="${VORM[c]}"/>`).join('')
   const lijn = (dik, kleur) => `<g fill="none" stroke="${kleur}" stroke-width="${dik}" stroke-linecap="round" stroke-linejoin="round">${paden}</g>`
   if (soort === 'nacht') return svg(lijn(DIK, '#5a0b0b'), maat)
   const vlak = (id, kleur) => `<rect width="100%" height="100%" fill="${kleur}" mask="url(#${id})"/>`, masker = (id, inhoud) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${maat.b}" height="${maat.h}">${inhoud}</mask>`
@@ -24,7 +25,7 @@ export const wijzerplaat = staand => svg((staand ? [['12', 400, 330, 390, -16], 
   .map(([t, x, y, maat, tussen]) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${maat}" font-weight="350" letter-spacing="${tussen}">${t}</text>`).join(''), staand ? STAAND : SCHERM)
 
 /** Voorbeeld van de kleine tijd linksonder op de foto. */
-export const hoekvoorbeeld = staand => { const m = staand ? STAAND : SCHERM; return svg(`<text x="60" y="${m.h - 130}" font-size="190" font-weight="500" letter-spacing="-8">10:09</text><text x="66" y="${m.h - 60}" font-size="48" font-weight="600">maandag 4 mei</text>`, m) }
+export const hoekvoorbeeld = staand => { const m = staand ? STAAND : SCHERM; return svg(`<text x="60" y="${m.h - 130}" font-size="190" font-weight="500" letter-spacing="-8">10:09</text><text x="66" y="${m.h - 60}" font-size="48" font-weight="600">${new Intl.DateTimeFormat(notatie(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 4, 4))}</text>`, m) }
 
 /** De wijzerplaat met stilstaande wijzers, als voorbeeld op de instelpagina. */
 export function wijzervoorbeeld(u, m, s, staand) {

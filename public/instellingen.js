@@ -4,15 +4,16 @@ import { GETEKEND, tekenKlok } from '/klokken.js'
 import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel, zetLuid } from '/piep.js'
 import { dim, metSensor, stand, zetStand } from '/dimmer.js'
 import { schuif, schuiftZelf } from '/schuif.js'
+import { TALEN, klokTekst, notatie, nu as geldt, t } from '/taal.js'
 
 const $ = id => document.getElementById(id)
 /** Uur en minuten van 00:00 tot 23:55. Het tijdvak van de browser volgt de taal van het apparaat, en toont op een Engels lijstje AM en PM. */
 function tijdveld(id, tijd, bij) {
   const twee = n => String(n).padStart(2, '0'), nu = tijd.split(':')
-  const vakken = [['Uur', 24, 1], ['Minuten', 60, 5]].map(([naam, tot, stap], i) => {
+  const vakken = [[t('Uur'), 24, 1], [t('Minuten'), 60, 5]].map(([naam, tot, stap], i) => {
     const s = document.createElement('select'), keuzes = Array.from({ length: tot / stap }, (_, n) => twee(n * stap))
     if (!keuzes.includes(nu[i])) keuzes.push(nu[i]) // een eerder gekozen 22:47 blijft staan
-    s.append(...keuzes.sort().map(k => new Option(k, k)))
+    s.append(...keuzes.sort().map(k => new Option(i || !geldt.uur12 ? k : klokTekst(`${k}:00`).replace(':00', ''), k)))
     s.value = nu[i]
     s.setAttribute('aria-label', naam)
     s.addEventListener('input', () => bij(vakken.map(v => v.value).join(':')))
@@ -21,8 +22,8 @@ function tijdveld(id, tijd, bij) {
   $(id).replaceChildren(vakken[0], ':', vakken[1])
 }
 const KOP = {
-  camera: 'Camera\'s', contact: 'Deuren en ramen', lamp: 'Lampen', zonwering: 'Zonwering', klimaat: 'Klimaat',
-  speaker: 'Muziek', schakelaar: 'Stopcontacten', mood: 'Moods', flow: 'Flows', mens: 'Huisgenoten',
+  camera: t('Camera\'s'), contact: t('Deuren en ramen'), lamp: t('Lampen'), zonwering: t('Zonwering'), klimaat: t('Klimaat'),
+  speaker: t('Muziek'), schakelaar: t('Stopcontacten'), mood: t('Moods'), flow: t('Flows'), mens: t('Huisgenoten'),
 }
 /** Geopend op het scherm zelf: Scherm en Thuis gelden dan voor dit apparaat en worden meteen bewaard. */
 const HIER = location.search === '?scherm'
@@ -74,7 +75,7 @@ function perPlek() {
   // Eén soort tegelijk, zodat het op het scherm past. Zoeken gaat door alle soorten heen.
   $('soorten').replaceChildren(...['thuis', ...Object.keys(KOP).filter(s => dingen.some(d => d.soort === s))].map(s => {
     const b = document.createElement('button')
-    b.type = 'button'; b.append(KOP[s] ?? 'Op Thuis'); b.setAttribute('aria-pressed', !zoek && s === soort)
+    b.type = 'button'; b.append(KOP[s] ?? t('Op Thuis')); b.setAttribute('aria-pressed', !zoek && s === soort)
     b.onclick = () => { soort = s; $('zoek').value = ''; perPlek(); $('perplek').scrollTop = 0 }
     if (!zoek && s === soort) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
     return b
@@ -94,10 +95,10 @@ function thuis() {
   const dingen = alles.dingen.filter(d => hier(d) && !uitBijMuziek(d))
   $('thuis').replaceChildren(...VAKKEN.flatMap(([naam, soorten]) => {
     const lijst = soorten.flatMap(s => dingen.filter(d => d.soort === s))
-    if (naam === 'Kaarten' && dingen.some(d => d.soort === 'lamp')) lijst.unshift({ id: 'lamp', naam: 'Alle lampen' })
+    if (naam === 'Kaarten' && dingen.some(d => d.soort === 'lamp')) lijst.unshift({ id: 'lamp', naam: t('Alle lampen') })
     if (!lijst.length) return []
     const h = document.createElement('h4'), div = document.createElement('div'), gekozen = k?.thuis ?? [], vol = lijst.filter(d => gekozen.includes(d.id)).length >= 4
-    h.append(naam); div.className = 'lijst'
+    h.append(t(naam)); div.className = 'lijst'
     div.append(...lijst.map(d => {
       const l = vink(d.naam, [KOP[d.soort], d.waar].filter(Boolean).join(' · '), gekozen.includes(d.id), ja => {
         const p = keuzes.plaatsen[plek] ??= { erbij: [], weg: [] }
@@ -130,18 +131,18 @@ function thuisCameras() {
 
 function toon() {
   const metFotoklok = alles.immich || alles.eigenFotos > 0
-  $('eigen').textContent = alles.eigenFotos ? `Eigen foto's (${alles.eigenFotos}) ›` : 'Foto\'s toevoegen ›'
+  $('eigen').textContent = alles.eigenFotos ? t('Eigen foto\'s ({n}) ›', { n: alles.eigenFotos }) : t('Foto\'s toevoegen ›')
   if (HIER) $('eigen').href = '/koppelen' // kiezen doe je op je telefoon, na de QR-code
   const bekend = new Map((alles.albums ?? []).map(a => [a.naam, a.aantal]))
-  $('albums').replaceChildren(...[...new Set([...bekend.keys(), ...keuzes.albums])].map(a => vink(a, bekend.has(a) ? `${bekend.get(a) ?? 0} foto's en video's` : alles.albums ? 'Niet gevonden in Immich' : '', keuzes.albums.includes(a), ja => {
+  $('albums').replaceChildren(...[...new Set([...bekend.keys(), ...keuzes.albums])].map(a => vink(a, bekend.has(a) ? t('{n} foto\'s en video\'s', { n: bekend.get(a) ?? 0 }) : alles.albums ? t('Niet gevonden in Immich') : '', keuzes.albums.includes(a), ja => {
     keuzes.albums = keuzes.albums.filter(x => x !== a).concat(ja ? a : [])
   })))
-  $('fotouitleg').textContent = !alles.immich ? alles.eigenFotos ? 'Het scherm toont de foto\'s die je zelf hebt toegevoegd.' : 'Er zijn nog geen foto\'s, dus het scherm toont alleen de klok. Voeg ze hieronder zelf toe, of koppel Immich.'
-    : bekend.size ? 'Kies welke albums op het scherm komen. Je eigen foto\'s staan er altijd bij.' : 'Er zijn nog geen albums. Maak er een in Immich.'
+  $('fotouitleg').textContent = !alles.immich ? alles.eigenFotos ? t('Het scherm toont de foto\'s die je zelf hebt toegevoegd.') : t('Er zijn nog geen foto\'s, dus het scherm toont alleen de klok. Voeg ze hieronder zelf toe, of koppel Immich.')
+    : bekend.size ? t('Kies welke albums op het scherm komen. Je eigen foto\'s staan er altijd bij.') : t('Er zijn nog geen albums. Maak er een in Immich.')
   const gekozenKlok = () => document.querySelector('[name=klok]:checked')?.value
   const staand = HIER && matchMedia('(orientation: portrait)').matches, cijfers = cijferklok('10:09', 'glas', staand)
-  const klokken = [...(metFotoklok ? [['foto', 'Cijfers op je foto\'s', cijfers], ['hoek', 'Tijd in de hoek', hoekvoorbeeld(staand)]] : []), ['kleur', 'Cijfers op kleur', cijfers], ['wijzers', 'Wijzers', wijzervoorbeeld(10, 9, 36, staand)],
-    ...Object.entries(GETEKEND).map(([id, [naam]]) => [id, naam, tekenKlok(id, { tijd: '10:09', staand, beeld: id === 'egel' ? 'regen' : 'half' })])]
+  const klokken = [...(metFotoklok ? [['foto', t('Cijfers op je foto\'s'), cijfers], ['hoek', t('Tijd in de hoek'), hoekvoorbeeld(staand)]] : []), ['kleur', t('Cijfers op kleur'), cijfers], ['wijzers', t('Wijzers'), wijzervoorbeeld(10, 9, 36, staand)],
+    ...Object.entries(GETEKEND).map(([id, [naam]]) => [id, t(naam), tekenKlok(id, { tijd: '10:09', staand, beeld: id === 'egel' ? 'regen' : 'half' })])]
   $('klok').append(...klokken.map(([id, naam, tekening]) => {
     const l = document.createElement('label'), v = document.createElement('input'), beeld = document.createElement('span')
     v.type = 'radio'; v.name = 'klok'; v.value = id
@@ -168,10 +169,24 @@ function toon() {
     $('fotouitleg').hidden = $('eigen').hidden = metFotoklok && !metFotos
     $('liggend').hidden = gekozenKlok() !== 'foto'
   }
+  // De namen van de talen staan in hun eigen taal: zo vind je de jouwe ook terug als het scherm op een andere staat.
+  const landen = new Intl.DisplayNames(notatie(), { type: 'region' }), letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
+  const regios = letters.flatMap(a => letters.map(b => a + b)).filter(c => landen.of(c) !== c && Intl.getCanonicalLocales(`und-${c}`)[0] === `und-${c}` && !['EU', 'EZ', 'UN', 'XA', 'XB', 'ZZ', 'QO'].includes(c))
+  $('taal').replaceChildren(new Option(t('Automatisch'), ''), ...Object.entries(TALEN).map(([id, naam]) => new Option(naam, id)))
+  $('regio').replaceChildren(new Option(t('Automatisch, waar het huis staat'), ''), ...regios.map(c => [landen.of(c), c]).sort((a, b) => a[0].localeCompare(b[0], geldt.taal)).map(([naam, c]) => new Option(naam, c)))
+  for (const k of ['taal', 'regio']) {
+    $(k).value = keuzes[k] ?? ''
+    $(k).addEventListener('change', () => { keuzes[k] = $(k).value || null; if (HIER) setTimeout(() => location.reload()) }) // eerst bewaren
+  }
   const bijThema = () => {
     kleurPagina(keuzes.thema, alles.zon, Date.now())
-    $('themauitleg').hidden = keuzes.thema !== 'automatisch' || Boolean(alles.zon)
+    const donker = keuzes.stijl === 'amethist'
+    $('kleuren').hidden = donker
+    for (const s of ['amethist', 'porselein']) $(`stijl-${s}`).hidden = keuzes.stijl !== s
+    $('themauitleg').hidden = donker || keuzes.thema !== 'automatisch' || Boolean(alles.zon)
   }
+  $('stijl').value = keuzes.stijl ??= 'homeyview'
+  $('stijl').addEventListener('change', () => { keuzes.stijl = $('stijl').value; setTimeout(bijThema) }) // eerst bewaren
   $('thema').value = keuzes.thema ??= 'donker'
   $('thema').addEventListener('change', () => { keuzes.thema = $('thema').value; bijThema() })
   bijThema()
@@ -197,9 +212,9 @@ function toon() {
   $('bel').onclick = async () => {
     const cameras = alles.dingen.filter(d => d.soort === 'camera' && keuzes.huis.erbij.includes(d.id)), p = document.createElement('p')
     try {
-      if (!cameras.length) throw new Error('Vink eerst een camera aan en sla dat op.')
+      if (!cameras.length) throw new Error(t('Vink eerst een camera aan en sla dat op.'))
       const r = await fetch('/api/bel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
-      if (!r.ok) throw new Error(await r.text())
+      if (!r.ok) throw new Error(t(await r.text()))
       const { link } = await r.json()
       $('bellen').replaceChildren(...cameras.map(d => {
         const l = document.createElement('label'), v = document.createElement('input')
@@ -218,11 +233,11 @@ function toon() {
   $('zoek').addEventListener('input', perPlek)
   perPlek()
   const mis = [
-    !alles.albums && 'Immich is niet bereikbaar, dus de albums ontbreken.', !alles.bereikt && 'Homey is niet bereikbaar, dus apparaten kunnen ontbreken.',
-    alles.fouten.length && `De Homey-sleutel mag dit niet lezen: ${alles.fouten.join(', ')}.`,
+    !alles.albums && t('Immich is niet bereikbaar, dus de albums ontbreken.'), !alles.bereikt && t('Homey is niet bereikbaar, dus apparaten kunnen ontbreken.'),
+    alles.fouten.length && t('De Homey-sleutel mag dit niet lezen: {wat}.', { wat: alles.fouten.map(f => t(f)).join(', ') }),
   ].filter(Boolean)
-  $('stand').textContent = mis.join(' ') || 'Kies wat er op je schermen staat.'
-  for (const p of document.querySelectorAll('.voorwie')) p.textContent = HIER ? 'Geldt alleen voor dit scherm en is meteen bewaard.' : 'Hiermee begint een nieuw scherm. Wat je op een scherm zelf kiest, gaat daar voor.'
+  $('stand').textContent = mis.join(' ') || t('Kies wat er op je schermen staat.')
+  for (const p of document.querySelectorAll('.voorwie')) p.textContent = HIER ? t('Geldt alleen voor dit scherm en is meteen bewaard.') : t('Hiermee begint een nieuw scherm. Wat je op een scherm zelf kiest, gaat daar voor.')
   $('form').hidden = false
 }
 
@@ -236,19 +251,19 @@ schuiftZelf(document)
 // Een fout ingevuld veld kan in een deel staan dat niet te zien is.
 $('form').addEventListener('invalid', e => toonDeel(e.target.closest('section').id), true)
 
-const zetVeranderd = ja => { veranderd = ja; $('knop').disabled = !ja; if (ja) $('bewaard').textContent = 'Nog niet opgeslagen' }
+const zetVeranderd = ja => { veranderd = ja; $('knop').disabled = !ja; if (ja) $('bewaard').textContent = t('Nog niet opgeslagen') }
 $('form').addEventListener('input', e => { if (e.target.id !== 'zoek' && e.target.id !== 'plek') zetVeranderd(true) })
 $('form').addEventListener('submit', async e => {
   e.preventDefault()
   $('knop').disabled = true
   try {
     const r = await fetch('/api/instellingen', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...keuzes, ...gedeeld }) })
-    if (!r.ok) throw new Error(await r.text())
+    if (!r.ok) throw new Error(t(await r.text()))
     zetVeranderd(false)
-    $('bewaard').textContent = 'Opgeslagen'
+    $('bewaard').textContent = t('Opgeslagen')
   } catch (fout) {
     zetVeranderd(true)
-    $('bewaard').textContent = `Opslaan mislukt: ${fout.message}`
+    $('bewaard').textContent = t('Opslaan mislukt: {fout}', { fout: fout.message })
   }
 })
 // Het volume hoort bij het scherm waar je voor staat; op een telefoon zou je alleen die telefoon instellen.
@@ -256,7 +271,7 @@ if (HIER) {
   let terug
   const nuDim = () => dim(alles?.zon)
   $('beeld').hidden = false
-  $('beeld').firstElementChild.append(...[['dag', 'Overdag', 0], ['avond', "'s Avonds", 1], ['warmte', 'Warme kleuren']].map(([soort, naam, n]) => {
+  $('beeld').firstElementChild.append(...[['dag', t('Overdag'), 0], ['avond', t("'s Avonds"), 1], ['warmte', t('Warme kleuren')]].map(([soort, naam, n]) => {
     const vak = document.createElement('div'), balk = document.createElement('div'), vul = document.createElement('i'), t = document.createElement('b')
     balk.className = 'balk'; balk.tabIndex = 0; t.append(naam)
     for (const [k, w] of Object.entries({ role: 'slider', 'aria-orientation': 'vertical', 'aria-label': naam, 'aria-valuemin': 0, 'aria-valuemax': 100 })) balk.setAttribute(k, w)
@@ -266,7 +281,7 @@ if (HIER) {
     laatZien(); balk.append(vul); vak.append(balk, t)
     return vak
   }))
-  $('beelduitleg').textContent = `${globalThis.android ? "Overdag en 's Avonds regelen via Android de lamp van dit scherm. Warme kleuren legt HomeyView over het beeld" : 'Veeg omhoog of omlaag voor de helderheid en de kleur van dit scherm'}; het is meteen bewaard. ${metSensor() ? 'De lichtsensor van dit scherm kiest zelf tussen overdag en \'s avonds.' : 'Rond zonsondergang gaat het vloeiend over in \'s avonds.'}${globalThis.android ? '' : ' Nog te fel? Zet dan ook de helderheid in de instellingen van het scherm zelf lager.'}`
+  $('beelduitleg').textContent = `${globalThis.android ? t("Overdag en 's Avonds regelen via Android de lamp van dit scherm. Warme kleuren legt HomeyView over het beeld; het is meteen bewaard.") : t('Veeg omhoog of omlaag voor de helderheid en de kleur van dit scherm; het is meteen bewaard.')} ${metSensor() ? t('De lichtsensor van dit scherm kiest zelf tussen overdag en \'s avonds.') : t('Rond zonsondergang gaat het vloeiend over in \'s avonds.')}${globalThis.android ? '' : ' ' + t('Nog te fel? Zet dan ook de helderheid in de instellingen van het scherm zelf lager.')}`
   nuDim(); setInterval(nuDim, 60_000)
 
   $('ditscherm').hidden = false
@@ -276,17 +291,17 @@ if (HIER) {
   }
   const gedraaid = Number(localStorage.getItem('draai')) || 0, breed = top.innerWidth > top.innerHeight
   $('hangt').append(...[[0, ''], [90, ''], [270, ' andersom'], [180, ' andersom']].map(([slag, om]) => {
-    const l = vink((breed === !(slag % 180) ? 'Liggend' : 'Staand') + om, '', slag === gedraaid, () => {
+    const l = vink(t((breed === !(slag % 180) ? 'Liggend' : 'Staand') + om), '', slag === gedraaid, () => {
       localStorage.setItem('draai', slag)
       zetVeranderd(false); top.location.href = '/' // het draaien begint bij het openen van het paneel
     })
     Object.assign(l.querySelector('input'), { type: 'radio', name: 'draai', checked: slag === gedraaid })
     return l
   }))
-  $('inrust').append(...[['straks', 'Volgende afspraak'], ['deuren', 'Wat open staat'], ['batterijen', 'Lege batterijen']].map(([id, naam]) =>
+  $('inrust').append(...[['straks', t('Volgende afspraak')], ['deuren', t('Wat open staat')], ['batterijen', t('Lege batterijen')]].map(([id, naam]) =>
     vink(naam, '', inRust(id), ja => localStorage.setItem('rustUit', ja ? rustUit().filter(x => x !== id) : [...rustUit(), id]))),
-  vink('Huisgenoten', 'Ook in het menu', metMensen(), ja => localStorage.setItem('mensen', ja ? 'aan' : 'uit')))
-  $('bijwerken').append(vink('Dit scherm werkt zichzelf bij', `Als niemand het gebruikt${globalThis.android?.versie ? `. Kiosk-app ${android.versie()}` : ''}`, werktZichBij(), ja => localStorage.setItem('bijwerken', ja ? 'ja' : 'nee')))
+  vink(t('Huisgenoten'), t('Ook in het menu'), metMensen(), ja => localStorage.setItem('mensen', ja ? 'aan' : 'uit')))
+  $('bijwerken').append(vink(t('Dit scherm werkt zichzelf bij'), t('Als niemand het gebruikt') + (globalThis.android?.versie ? `. Kiosk-app ${android.versie()}` : ''), werktZichBij(), ja => localStorage.setItem('bijwerken', ja ? 'ja' : 'nee')))
   for (const deel of [$('rust'), $('opthuis')]) {
     deel.addEventListener('input', e => e.stopPropagation()) // is meteen bewaard, dus Opslaan hoeft niet
     deel.addEventListener('change', () => {
@@ -301,13 +316,13 @@ if (HIER) {
   schuif($('volume'), { van: () => hard, tijdens(w) { hard = w; laatZien() }, klaar() { zetLuid(hard); lees(); speel('wekker') } })
   const lees = () => { hard = luid(); laatZien() }
   lees(); addEventListener('focus', lees) // terug uit Android kan het volume anders zijn
-  const SOORT = { wekker: 'Wekker', klaar: 'Timer', bel: 'Deurbel', melding: 'Melding', alarm: 'Alarm' }
+  const SOORT = { wekker: t('Wekker'), klaar: t('Timer'), bel: t('Deurbel'), melding: t('Melding'), alarm: t('Alarm') }
   const UITLEG = {
-    wekker: 'Kies je bij de wekker op het scherm een flow, dan klinkt die in plaats van dit geluid.',
-    klaar: 'Kies je bij de timer op het scherm een flow, dan klinkt die in plaats van dit geluid.',
-    bel: 'Klinkt als de camera van de deurbel vanzelf in beeld komt. Zet daarvoor de link bij Hele huis, Deurbel in een flow.',
-    melding: "Klinkt één keer als een deur of raam 10 minuten open staat of een batterij bijna leeg is. 's Nachts niet, en alleen voor meldingen die op het scherm aan staan.",
-    alarm: 'Voor rook, koolmonoxide, hitte en water. Klinkt altijd op volle sterkte, tot iemand de melding sluit en hooguit 10 minuten. Dit voorbeeld klinkt op het volume hierboven. Vertrouw op het geluid van de melder zelf.',
+    wekker: t('Kies je bij de wekker op het scherm een flow, dan klinkt die in plaats van dit geluid.'),
+    klaar: t('Kies je bij de timer op het scherm een flow, dan klinkt die in plaats van dit geluid.'),
+    bel: t('Klinkt als de camera van de deurbel vanzelf in beeld komt. Zet daarvoor de link bij Hele huis, Deurbel in een flow.'),
+    melding: t("Klinkt één keer als een deur of raam 10 minuten open staat of een batterij bijna leeg is. 's Nachts niet, en alleen voor meldingen die op het scherm aan staan."),
+    alarm: t('Voor rook, koolmonoxide, hitte en water. Klinkt altijd op volle sterkte, tot iemand de melding sluit en hooguit 10 minuten. Dit voorbeeld klinkt op het volume hierboven. Vertrouw op het geluid van de melder zelf.'),
   }
   const klanken = soort => {
     $('klanksoorten').replaceChildren(...Object.keys(SOORT).map(s => {
@@ -317,22 +332,22 @@ if (HIER) {
     }))
     $('klankuitleg').textContent = UITLEG[soort]
     $('klanken').replaceChildren(...KEUZES[soort].map(g => {
-      const l = vink(GELUIDEN[g].naam, '', false, () => {}), knop = l.querySelector('input')
+      const l = vink(t(GELUIDEN[g].naam), '', false, () => {}), knop = l.querySelector('input')
       knop.type = 'radio'; knop.name = 'geluid'; knop.checked = gekozen(soort) === g
       knop.addEventListener('click', () => { kies(soort, g); speel(soort) }) // ook wie nog eens tikt hoort het voorbeeld
       return l
     }))
   }
   klanken('wekker')
-  $('elkestil').append(vink('Elke dag stil', '', stilKeuze().elke, ja => zetStilKeuze({ elke: ja, hand: null })))
+  $('elkestil').append(vink(t('Elke dag stil'), '', stilKeuze().elke, ja => zetStilKeuze({ elke: ja, hand: null })))
   for (const [id, k] of [['stilVan', 'van'], ['stilTot', 'tot']]) tijdveld(id, stilKeuze()[k], t => zetStilKeuze({ [k]: t, hand: null }))
   for (const d of ['elkestil', 'stiltijden']) $(d).addEventListener('input', e => e.stopPropagation()) // is al bewaard, dus Opslaan hoeft niet
   const toonKeuzes = () => { $('metgeluid').hidden = !metLuidspreker(); $('viahomey').open = !metLuidspreker() }
-  $('luidspreker').append(vink('Dit scherm heeft een luidspreker', '', metLuidspreker(), ja => { localStorage.setItem('luidspreker', ja ? 'ja' : 'nee'); toonKeuzes() }))
+  $('luidspreker').append(vink(t('Dit scherm heeft een luidspreker'), '', metLuidspreker(), ja => { localStorage.setItem('luidspreker', ja ? 'ja' : 'nee'); toonKeuzes() }))
   $('luidspreker').addEventListener('input', e => e.stopPropagation())
   toonKeuzes()
   $('klanken').addEventListener('input', e => e.stopPropagation()) // is al bewaard, dus Opslaan hoeft niet
-} else { $('metgeluid').hidden = true; $('luidspreker').textContent = 'De geluiden van een scherm kies je op dat scherm zelf: tik daar in het menu op Instellingen en kies Geluid.' }
+} else { $('metgeluid').hidden = true; $('luidspreker').textContent = t('De geluiden van een scherm kies je op dat scherm zelf: tik daar in het menu op Instellingen en kies Geluid.') }
 
 // Geopend vanaf het scherm zelf: na een tijd zonder aanraking komen de foto's terug.
 if (HIER) {
@@ -348,7 +363,7 @@ addEventListener('beforeunload', e => { if (veranderd) e.preventDefault() })
 
 try {
   const r = await fetch('/api/instellingen')
-  if (!r.ok) throw new Error(await r.text())
+  if (!r.ok) throw new Error(t(await r.text()))
   alles = await r.json(); keuzes = alles.keuzes
   if (HIER) {
     // De keuzes van dit scherm mogen bij Opslaan niet die van alle schermen worden.
@@ -357,4 +372,4 @@ try {
     begin = Object.fromEntries(VAN_SCHERM.map(k => [k, keuzes[k]]))
   }
   toon(); zetVeranderd(false)
-} catch (e) { $('stand').textContent = `Laden mislukt: ${e.message}` }
+} catch (e) { $('stand').textContent = t('Laden mislukt: {fout}', { fout: e.message }) }

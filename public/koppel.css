@@ -82,3 +82,14 @@ fieldset button.stil { justify-self: start; color: rgb(var(--inkt)); min-height:
   .scherm main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr }
   .scherm section:first-child { grid-template-rows: none }
 }
+
+/* Het thema Amethist: dezelfde kleuren als in het menu. */
+@font-face { font-family: Montserrat; src: url(/montserrat.ttf) format("truetype"); font-weight: 100 900 }
+body.amethist { --vlak: radial-gradient(70% 62% at 0 0, #262a38, transparent 90%), linear-gradient(155deg, #1a1b25, #12131a 60%); --veld: #0a0b10; --lijn: rgb(150 150 190 / .3); --rustig: #a9a8ba; --rim: inset 0 0 0 1px rgb(180 184 220 / .13); background: radial-gradient(60% 40% at 0 20%, #2a1b69, transparent) fixed, #07070b; font-family: Montserrat, Inter, sans-serif }
+.amethist button:not(.stil) { background: linear-gradient(145deg, #a684ff, #6a44e4) }
+.amethist :is(button.stil, .knop) { background: linear-gradient(145deg, #23242f, #13141b 70%) }
+/* Het thema Porselein */
+body.porselein { --inkt: 132 176 251 !important; --vlak: linear-gradient(165deg, #1b2639, #121c2b); --veld: linear-gradient(165deg, #0d1826, #141f31); --lijn: #3b5688; --rustig: #9db9ea; --op: linear-gradient(165deg, #202c43, #1a253a); --blauw: linear-gradient(170deg, #4a82e3, #3768c3); --rim: 0 0 0 1px rgb(59 86 136 / .6); --bol: 0 5px 11px rgb(2 6 14 / .7), inset 1px 1.5px 1.5px rgb(125 155 215 / .24); background: #09121e }
+body.porselein.dag { --inkt: 63 105 174 !important; --vlak: linear-gradient(160deg, #dfe9f5, #d8e3f1); --veld: linear-gradient(165deg, #d3dfee, #e0e9f6); --lijn: #7f9ccb; --rustig: #4f6fa3; --op: linear-gradient(165deg, #e3ebf7, #d8e3f2); --blauw: linear-gradient(170deg, #4d7cc0, #4472b4); --rim: 0 0 0 1px rgb(127 156 203 / .55); --bol: 0 6px 11px -1px rgb(58 92 165 / .42), -3px -4px 9px rgb(255 255 255 / .8), inset 1.5px 2px 2px rgb(255 255 255 / .9); background: #e3ebf7 }
+.porselein button:not(.stil) { background: var(--blauw) }
+.porselein :is(button.stil, .knop) { background: var(--op) }

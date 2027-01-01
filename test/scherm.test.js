@@ -58,6 +58,9 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
   t.after(() => { homey.stop(); server.close(); server.closeAllConnections(); rmSync(map, { recursive: true, force: true }) })
   const { fouten, vraag, tot, open } = await tabblad(t), basis = `http://127.0.0.1:${server.address().port}`
 
+  await open(`${basis}/telefoon`)
+  await tot("location.pathname === '/telefoon' && document.readyState === 'complete'", 'De eerste pagina')
+  await vraag("localStorage.setItem('scherm', JSON.stringify({ taal: 'nl', regio: 'NL' }))") // een nieuwe installatie volgt de taal van Chrome
   await open(basis)
   await tot("document.body?.classList.contains('met-foto')", 'De foto')
   await vraag('document.body.click()')
@@ -92,5 +95,83 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
   await open(`${basis}/instellingen`)
   await tot("document.querySelector('#nachtVan select')", 'De nachttijden')
   assert.deepEqual(await vraag("[document.querySelectorAll('[type=time]').length, ...[...document.querySelectorAll('#nachtVan select, #nachtTot select')].map(s => s.value)]"), [0, '00', '00', '00', '00'])
+  // Taal en regio zijn los van elkaar: Duitse woorden met een Amerikaanse klok.
+  await vraag("localStorage.setItem('scherm', JSON.stringify({ taal: 'de', regio: 'US' }))")
+  await open(`${basis}/instellingen?scherm`)
+  await tot("document.documentElement.lang === 'de' && document.querySelector('#stilVan select')", 'De Duitse instellingen')
+  assert.deepEqual(await vraag("[document.querySelector('h1').textContent, document.querySelector('#stilVan select').selectedOptions[0].text, document.querySelector('#taal').value, document.querySelector('#regio').value]"), ['Einstellungen', '10 PM', 'de', 'US'])
+  // Het thema Amethist: elk scherm opent, en het balkje, de veeg over de kaart en de draaiknop sturen elk hun apparaat.
+  await vraag("localStorage.setItem('scherm', JSON.stringify({ taal: 'nl', regio: 'NL', stijl: 'amethist' }))")
+  await open(basis)
+  await tot("document.body?.classList.contains('met-foto') && document.querySelector('#vel .tegeltje')", 'Thuis in Amethist')
+  await vraag('document.body.click()')
+  for (const tab of tabs) {
+    await vraag(`document.querySelector('[data-tab=${tab}]').click()`)
+    await tot(`document.querySelector('[data-tab=${tab}]').getAttribute('aria-current') === 'true' && document.querySelector('#vel').children.length`, `${tab} in Amethist`)
+  }
+  /** Zet de vinger neer op het eerste punt en volg de rest; punten zijn delen van de breedte en de hoogte. */
+  const veeg = (q, ...punten) => vraag(`(() => { const v = document.querySelector('${q}'), r = v.getBoundingClientRect(); v.setPointerCapture = () => {}
+    const doe = (soort, [x, y]) => v.dispatchEvent(new PointerEvent(soort, { pointerId: 1, bubbles: true, clientX: r.left + r.width * x, clientY: r.top + r.height * y }))
+    const p = ${JSON.stringify(punten)}; doe('pointerdown', p[0]); for (const x of p.slice(1)) doe('pointermove', x); doe('pointerup', p.at(-1)) })()`)
+  const gestuurd = async (stand, klopt, wat) => {
+    for (let n = 0; n < 50; n++) { const w = api.gedaan.filter(([, c]) => c === stand).at(-1)?.[2]; if (w !== undefined && klopt(w)) return w; await new Promise(r => setTimeout(r, 100)) }
+    assert.fail(`${wat}: ${JSON.stringify(api.gedaan)}`)
+  }
+  await vraag("document.querySelector('[data-tab=lamp]').click()")
+  await tot("document.querySelector('.raster .baan')", 'Een lamp met een balkje')
+  api.gedaan.length = 0
+  await veeg('.raster .baan', [.25, .5])
+  await gestuurd('dim', w => Math.abs(w - .25) < .02, 'een tik op het balkje')
+  await veeg('.raster .baan', [.25, .5], [.4, .5], [.75, .5])
+  await gestuurd('dim', w => Math.abs(w - .75) < .02, 'opzij over het balkje')
+  await veeg('.tegeltje:has(.baan) .veegvlak', [.5, .2], [.5, .4], [.5, .7])
+  await gestuurd('dim', w => Math.abs(w - .25) < .02, 'omlaag over de kaart')
+  // Zonder nummer is er geen boog, maar het scherm blijft even breed.
+  api.meld('speaker', 'speaker_track', null)
+  api.meld('speaker', 'speaker_position', null)
+  await vraag("document.querySelector('[data-tab=speaker]').click()")
+  await tot("document.querySelector('.muziek.zonderboog')", 'Muziek zonder nummer')
+  assert.ok(await vraag("document.querySelector('.muziek').offsetWidth === document.querySelector('#vel').offsetWidth"), 'Muziek vult het vlak')
+  await vraag("document.querySelector('[data-tab=klimaat]').click()")
+  await tot("document.querySelector('.draaikaart .schijf')", 'De draaiknop')
+  await vraag("document.querySelector('.draaikaart .zij [aria-pressed=true]')?.click()") // in Eco draait hij niet
+  const was = await vraag("parseFloat(document.querySelector('.graad').textContent.replace(',', '.'))")
+  await veeg('.draaikaart .schijf', [.5, .07], [.65, .1], [.8, .2])
+  await gestuurd('target_temperature', w => w > was, 'draaien met de klok mee')
+  // Het thema Porselein: elk scherm, een capsule, en de schuif tussen licht en donker. De eerste ronde van de test liep in HomeyView.
+  const kies = async (stijl, thuis) => {
+    await vraag(`localStorage.setItem('scherm', JSON.stringify({ taal: 'nl', regio: 'NL', stijl: '${stijl}', thema: 'licht' }))`)
+    await open(basis)
+    await tot(`document.body?.classList.contains('met-foto') && document.querySelector('${thuis}')`, `Thuis in ${stijl}`)
+    await vraag('document.body.click()')
+  }
+  await kies('porselein', '#vel .capsules .kolom')
+  for (const tab of tabs) {
+    await vraag(`document.querySelector('[data-tab=${tab}]').click()`)
+    await tot(`document.querySelector('[data-tab=${tab}]').getAttribute('aria-current') === 'true' && document.querySelector('#vel').children.length`, `${tab} in Porselein`)
+  }
+  // Halfdichte zonwering hangt van boven: onderin staat de tekst dan op de lichte ondergrond en mag hij niet wit zijn.
+  api.meld('rolgordijn', 'windowcoverings_set', .5)
+  await vraag("document.querySelector('[data-tab=zonwering]').click()")
+  await tot("document.querySelector('.kolom.scherm.droog.icoondroog')", 'Leesbare halfdichte zonwering')
+  await vraag("document.querySelector('[data-tab=thuis]').click()")
+  await tot("document.querySelector('.capsules .kolom')", 'De capsule')
+  await veeg('.capsules .kolom', [.5, .2], [.5, .15], [.5, .1])
+  await gestuurd('dim', w => w > .25, 'omhoog over de capsule')
+  for (const donker of [true, false]) {
+    await vraag("document.querySelector('#zonmaan').click()")
+    await tot(`document.body.classList.contains('dag') === ${!donker} && !document.querySelector('#kopie')`, donker ? 'Donker' : 'Licht')
+    assert.equal(await vraag("JSON.parse(localStorage.getItem('scherm')).thema"), donker ? 'donker' : 'licht')
+  }
+  // In elk thema verandert vegen over de thermostaat de temperatuur; knoppen zijn er niet voor.
+  for (const [stijl, kaart] of [['porselein', '.putkaart'], ['homeyview', '.klimaat']]) {
+    if (stijl === 'homeyview') await kies(stijl, '#vel .lampkaart')
+    await vraag("document.querySelector('[data-tab=klimaat]').click()")
+    await tot(`document.querySelector('${kaart} svg[role=slider]')`, `De thermostaat in ${stijl}`)
+    const eerst = await vraag(`parseFloat(document.querySelector('${kaart} svg').getAttribute('aria-valuenow'))`)
+    api.gedaan.length = 0
+    await veeg(`${kaart} svg`, [.5, .4], [.5, .5], [.5, .65])
+    await gestuurd('target_temperature', w => w < eerst, `omlaag vegen in ${stijl}`)
+  }
   assert.deepEqual(fouten, [])
 })

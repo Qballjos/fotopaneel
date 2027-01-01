@@ -15,6 +15,7 @@ Een fotolijst voor in huis: foto's uit Immich of van je eigen telefoon of comput
 | ![Beginscherm met lampen, thermostaat, camera en muziek](docs/beeld/thuis.webp) | ![Grafiek met verbruik en teruglevering](docs/beeld/energie.webp) |
 | ![Muziek met grote hoes en volumebalk](docs/beeld/muziek.webp) | ![Agenda in het lichte thema](docs/beeld/agenda.webp) |
 | ![Twee staande foto's naast elkaar](docs/beeld/paar.webp) | ![Nachtstand met donkerrode cijfers](docs/beeld/nacht.webp) |
+| ![Het thema Amethist: donker, met een verlichte draaiknop](docs/beeld/amethist.webp) | ![Het thema Porselein: zacht reliëf in blauw](docs/beeld/porselein.webp) |
 
 De beelden tonen een verzonnen huis.
 
@@ -158,6 +159,25 @@ Een scherm onthoudt zijn keuzes per adres van de server. Verandert dat adres, da
 
 Albums, fototijd en nachtstand uit `.env` gelden tot je op de instelpagina voor het eerst opslaat. Na een wijziging in `.env` start je de server opnieuw.
 
+### Taal en regio
+
+HomeyView spreekt Nederlands, Engels, Duits, Frans en Spaans. De taal en de regio kies je los van elkaar bij Instellingen, Scherm, en elk scherm kan zijn eigen keuze hebben.
+
+- **Taal**: alle teksten, ook de klok Woorden. Een nieuwe installatie volgt de taal van de browser. Een installatie van vóór de taalkeuze blijft Nederlands.
+- **Regio**: 12 of 24 uur, °C of °F, de eerste dag van de week en hoe datums en getallen eruitzien. Kies je niets, dan geldt het land van de tijdzone van de container (`TZ`).
+
+Namen van apparaten, kamers, moods en flows komen uit Homey, net als de omschrijving van het weer. Die blijven in de taal waarin Homey ze geeft. Een vertaling verbeteren kan in `public/talen`; links staat de Nederlandse tekst, rechts de vertaling.
+
+### Thema
+
+Bij Instellingen, Scherm kies je het thema van het menu. Elk scherm kan zijn eigen thema hebben; het rustscherm met je foto's blijft gelijk.
+
+- **HomeyView** is het begin: doorzichtige kaarten over je foto. De kleuren zijn donker, licht of automatisch.
+- **Amethist** is altijd donker, met verlichte knoppen en de thermostaat als draaiknop. Lampen en speakers hebben een balkje dat je opzij schuift; omhoog en omlaag vegen over een lampkaart werkt ook.
+- **Porselein** is zacht reliëf in blauw: wat aan staat is ingedrukt. Lampen en volume zijn staande capsules. Met de schuif met de zon en de maan wissel je tussen licht en donker. Staan de kleuren op automatisch, dan geldt je keuze tot de zon er zelf bij is, of tot het scherm opnieuw laadt.
+
+De temperatuur verander je in elk thema door over de thermostaat omhoog of omlaag te vegen. In Amethist en Porselein kun je ook aan de rand draaien.
+
 ### Helderheid
 
 Een fotolijst hoeft niet zo fel te zijn als een monitor. Op het scherm zelf, bij Instellingen, Scherm, veeg je de helderheid voor overdag en voor 's avonds, en hoe warm de kleuren zijn. Rond zonsondergang gaat de ene stand vloeiend over in de andere. Een alarm blijft altijd op volle sterkte in beeld. Een nieuw aanraakscherm begint op 53% overdag, 23% 's avonds en 24% warm; een computer met een muis begint op volle helderheid. Elk scherm onthoudt zijn eigen stand, dus één container bedient zoveel schermen als je wilt.
@@ -213,7 +233,7 @@ Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat
 - Op een huis of verdieping heeft elke soort (lampen, zonwering, klimaat, schakelaars, moods, flows) een rij kamerknoppen. Daaronder staat wat er in de gekozen kamer is. Lampen en zonwering openen op Alles, met alle kamers samen. Met Aan/Uit en Open/Dicht rechtsboven bedien je de hele kamer, of bij Alles elke kamer tegelijk; zonneschermen doen daar niet aan mee. Let op bij schakelaars: Uit zet elk aangevinkt stopcontact in die kamer uit.
 - Een lamp met kleur of wittinten heeft onderin een ring. Een tik daarop opent helderheid, wit (van koel naar warm) en kleur. Met de schakelaar rechtsboven kies je tussen twaalf stalen en een kleurwiel; elk scherm onthoudt zijn eigen keuze. Een lamp die uit was, gaat aan zodra je een kleur kiest.
 - Wat er op Thuis te zien is (lampen, klimaat, camera, muziek, moods) kies je in de instellingen bij Thuis, net als welke camera daar staat. Per plek kun je ook zelf apparaten kiezen: hoogstens 4 kaarten (lampen, thermostaat, camera, muziek) en 4 knoppen (moods, flows, schakelaars). Zonder keuze kiest het scherm zelf.
-- Kleuren van het menu: donker, licht of automatisch. Automatisch glijdt rond zonsopkomst en zonsondergang in een uur over. De tijden rekent de server uit met de locatie uit Homey; die locatie gaat niet naar het scherm.
+- Kleuren van het menu in de thema's HomeyView en Porselein: donker, licht of automatisch. Automatisch glijdt rond zonsopkomst en zonsondergang in een uur over. De tijden rekent de server uit met de locatie uit Homey; die locatie gaat niet naar het scherm.
 - In rust toont het scherm de eerstvolgende afspraak binnen een dag, deuren en ramen die 10 minuten openstaan en batterijen tot 10%. Uitzetten kan per scherm: op het scherm zelf bij Instellingen, Scherm. Afspraken van een hele dag staan alleen in de agenda. 's Nachts blijft alleen de klok staan.
 - Welke speakers bij Muziek staan kies je in de instellingen bij Muziek. Dat geldt voor elk scherm; per plek kun je er daarna nog meer weghalen.
 - Huisgenoten uit Homey (thuis, weg of slaapt) staan alleen op schermen waar je ze aanzet, bij Instellingen, Scherm. Wie er te zien is kies je in de instellingen, bij Hele huis. Homey geeft geen plek op de kaart. Hun foto komt van Athom, via de server.
@@ -247,7 +267,7 @@ Een lek gevonden? Meld het besloten, zie [SECURITY.md](SECURITY.md).
 
 De code valt onder de [MIT-licentie](LICENSE). Het lettertype en het model hieronder houden hun eigen licentie.
 
-Kleuren en de meeste iconen komen uit [huispaneel](https://github.com/Qballjos/huispaneel). Lettertype: Inter, onder de [SIL Open Font License](public/inter-licentie.txt).
+Kleuren en de meeste iconen komen uit [huispaneel](https://github.com/Qballjos/huispaneel). Lettertypen: Inter en Montserrat, allebei onder de SIL Open Font License ([Inter](public/inter-licentie.txt), [Montserrat](public/montserrat-licentie.txt)).
 
 Het model dat personen en dieren losmaakt is u2netp van [U-2-Net](https://github.com/xuebinqin/U-2-Net), onder de [Apache License 2.0](model/licentie.txt).
 

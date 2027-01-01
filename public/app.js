@@ -1,8 +1,9 @@
-import { fotoDatum, fotosAdres, fotosBijKlok, inRust, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, vanScherm, weergave, werktZichBij } from '/regels.js'
+import { fotoDatum, fotosAdres, fotosBijKlok, inRust, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, vanScherm, weergave, werktZichBij, wisselLicht } from '/regels.js'
 import { rustig, startMenu, tikMenu } from '/menu.js'
 import { cijferklok, wijzerplaat, wijzerstand } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { dim } from '/dimmer.js'
+import { klokTekst, notatie, t, warmte } from '/taal.js'
 
 const VERVERS = 10 * 60_000, STATUS = 60_000, OPNIEUW = 5000, WEER_GELDIG = 2 * 60 * 60_000, OVERGANG = 1200
 const $ = id => document.getElementById(id)
@@ -13,9 +14,9 @@ let tijdzone, klok, datum, dag
 function zetTijdzone(zone) {
   if (klok && zone === tijdzone) return
   tijdzone = zone
-  klok = new Intl.DateTimeFormat('nl-NL', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  klok = new Intl.DateTimeFormat('nl', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   dag = new Intl.DateTimeFormat('sv', { timeZone: zone }) // 2026-12-29
-  datum = new Intl.DateTimeFormat('nl-NL', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' })
+  datum = new Intl.DateTimeFormat(notatie(), { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' })
 }
 zetTijdzone()
 
@@ -60,7 +61,7 @@ function tik() {
   const nu = new Date()
   kleurPagina(status.thema, status.zon, +nu); dim(status.zon)
   const tijd = klok.format(nu)
-  zet('klok', tijd)
+  zet('klok', klokTekst(tijd, true))
   zet('datum', datum.format(nu))
   const weer = nu - statusTijd < WEER_GELDIG ? status.weer : null
   stijl(tijd, nu, weer)
@@ -68,15 +69,15 @@ function tik() {
   const straks = inRust('straks') && status.straks?.begin > nu - 5 * 60_000 ? status.straks : null
   $('straks').hidden = !straks
   if (straks) {
-    const [streep, titel, wanneer] = $('straks').children, t = straksTekst(straks.begin, +nu, klok, datum)
+    const [streep, titel, wanneer] = $('straks').children, zin = straksTekst(straks.begin, +nu, klok, datum)
     streep.style.background = straks.kleur
     if (titel.textContent !== straks.titel) titel.textContent = straks.titel
-    if (wanneer.textContent !== t) wanneer.textContent = t
+    if (wanneer.textContent !== zin) wanneer.textContent = zin
   }
   if (statusTijd) tikMenu(dag.format(nu), tijd, weer) // eerder kan de tijdzone nog verkeerd zijn
   $('weer').hidden = !weer
   if (!weer) return
-  zet('graden', `${weer.graden}°`)
+  zet('graden', `${Math.round(warmte(weer.graden))}°`)
   zet('weertekst', weer.tekst)
   const beeld = `/weer/${weer.beeld}.svg`
   if ($('weerbeeld').getAttribute('src') !== beeld) $('weerbeeld').src = beeld
@@ -118,14 +119,14 @@ function vervaag(img, licht = .6) {
 async function maakBeeld(foto, tweede) {
   if (tweede) {
     const paar = document.createElement('div'), beelden = await Promise.all([tweede, foto].map(f => laadPlaatje(`/foto/${f.id}`)))
-    for (const i of beelden) i.alt = 'Foto'
+    for (const i of beelden) i.alt = t('Foto')
     paar.className = 'paar'; paar.append(...beelden)
     return [paar]
   }
   const pas = weergave(foto.breedte, foto.hoogte, staand.matches) === 'pas'
   const [groot, klein] = await Promise.all([laadPlaatje(`/foto/${foto.id}`), pas && laadPlaatje(`/foto/${foto.id}/klein`)])
   groot.className = pas ? 'pas' : ''
-  groot.alt = 'Foto'
+  groot.alt = t('Foto')
   return pas ? [vervaag(klein), groot] : [groot]
 }
 
@@ -233,7 +234,7 @@ function bijgewerkt(s) {
   // Een nieuwe app verandert ook de versie, dus één keer kijken na elk herladen is genoeg.
   if (!appBekeken) { appBekeken = true; globalThis.android?.werkBij?.() }
 }
-ververs('/api/status', s => { bijgewerkt(s); if (statusTijd && s.fotos !== status.fotos) haal(fotosAdres()).then(neemFotos, () => {}); status = { ...s, ...vanScherm() }; statusTijd = Date.now(); zetTijdzone(s.tijdzone); document.body.classList.toggle('met-agenda', Boolean(s.agenda)); tik(); eersteKeer(s) }, STATUS)
+ververs('/api/status', s => { bijgewerkt(s); if (statusTijd && s.fotos !== status.fotos) haal(fotosAdres()).then(neemFotos, () => {}); status = { ...s, ...vanScherm() }; document.documentElement.dataset.stijl = s.stijl; statusTijd = Date.now(); zetTijdzone(s.tijdzone); document.body.classList.toggle('met-agenda', Boolean(s.agenda)); tik(); eersteKeer(s) }, STATUS)
 setTimeout(() => { geprobeerd = true }, 5000)
 voorstelling()
-startMenu(() => zachteFoto, () => { door = true })
+startMenu(() => zachteFoto, () => { door = true }, () => { wisselLicht(status.thema); status = { ...status, ...vanScherm() }; kleurPagina(status.thema, status.zon, Date.now()) })

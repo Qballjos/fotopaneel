@@ -1,6 +1,8 @@
 /** De getekende klokken: zelf bedacht en zelf getekend. Alles hier is alleen tekst (SVG), zodat ook de server en de testen het kunnen laden.
  * Onderaan blijft ruimte vrij voor de meldingen: liggend vanaf 595 van 800, staand vanaf 1020 van 1280. */
 
+import { klokTekst, nu as hier, vierCijfers } from './taal.js'
+
 // Eigen smalle cijfers: hartlijnen in een vak van 188 bij 538, overal even dik.
 const B = 188, R = 94, H = 538
 const kap = (x, y, om = 1) => `A${R} ${R} 0 0 ${om} ${x} ${y}`
@@ -48,7 +50,7 @@ function lucht(id, { staand, tijd, zon, nu, beeld }) {
     ${beeld === 'regen' ? `<g stroke="#a9cdea" stroke-opacity=".5" stroke-width="5" stroke-linecap="round">${vlokken.map(([vx, vy]) => `<path d="M${vx} ${vy}l-8 30"/>`).join('')}</g>` : beeld === 'sneeuw' ? `<g fill="#fff" fill-opacity=".8">${vlokken.map(([vx, vy], i) => `<circle cx="${vx}" cy="${vy}" r="${4 + i % 4}"/>`).join('')}</g>` : ''}`
 }
 
-const zwevend = ({ tijd, staand }) => grond('#120b24') + [...tijd.replace(':', '')].map((c, i) => {
+const zwevend = ({ tijd, staand }) => grond('#120b24') + [...vierCijfers(tijd).replace(':', '')].map((c, i) => {
   const s = staand ? .7 : .8, x = staand ? [262, 538][i % 2] : [212, 478, 802, 1068][i], y = staand ? [92, 572][i >> 1] : 98
   // Een dichte 4 loopt bij deze dikte vol.
   return `<path d="${c === '4' ? 'M8 10V330H188M150 190V538' : VORM[c]}" transform="translate(${x - R * s} ${y + i % 2 * 12 - 6}) scale(${s}) rotate(${[-4, 3, -3, 4][i]} ${R} ${H / 2})" fill="none" stroke="${['#ff9d1c', '#ff3d71', '#b340ff', '#2f9bff'][i]}" stroke-opacity=".9" stroke-width="122" stroke-linecap="round" stroke-linejoin="round"/>`
@@ -59,24 +61,57 @@ function zonnestand({ tijd, staand, zon, nu }) {
   const x = -20 + deel * (b + 40), y = (1 - deel) ** 2 * van + 2 * deel * (1 - deel) * top + deel ** 2 * van
   return `<defs>${verloop('zs-lucht', staand ? 1280 : 800, hemel(licht))}<radialGradient id="zs-zon"><stop offset="0" stop-color="#fff1c2"/><stop offset=".14" stop-color="#ffc04d"/><stop offset=".4" stop-color="#ff8a3d" stop-opacity=".5"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient></defs>${grond('url(#zs-lucht)')}${sterren(b, 1 - licht * 2)}
     <path d="M-20 ${van}Q${b / 2} ${top} ${b + 20} ${van}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="4" stroke-dasharray="2 16" stroke-linecap="round"/>${dag ? `<circle cx="${x}" cy="${y}" r="230" fill="url(#zs-zon)"/>` : maan(x, y, 50)}
-    ${tekst(b / 2, staand ? 900 : 555, staand ? 270 : 310, tijd, { tussen: -12 })}`
+    ${tekst(b / 2, staand ? 900 : 555, staand ? 270 : 310, klokTekst(tijd, true), { tussen: -12 })}`
 }
 
-const LETTERS = ['HETKISAVIJF', 'TIENBTZVOOR', 'OVERMEKWART', 'HALFSPWOVER', 'VOORTHGEENS', 'TWEEPVCDRIE', 'VIERVIJFZES', 'ZEVENONEGEN', 'ACHTTIENELF', 'TWAALFBFUUR']
-// Per woord: rij, eerste letter, lengte.
-const UREN = [[9, 0, 6], [4, 7, 3], [5, 0, 4], [5, 7, 4], [6, 0, 4], [6, 4, 4], [6, 8, 3], [7, 0, 5], [8, 0, 4], [7, 6, 5], [8, 4, 4], [8, 8, 3]]
-const VIJF = [0, 7, 4], TIEN = [1, 0, 4], KWART = [2, 6, 5], HALF = [3, 0, 4], OVER = [2, 0, 4], VOOR = [1, 7, 4], NAKWART = { over: [3, 7, 4], voor: [4, 0, 4] }
-const ZINNEN = [[], [VIJF, OVER], [TIEN, OVER], [KWART, NAKWART.over], [TIEN, VOOR, HALF], [VIJF, VOOR, HALF], [HALF], [VIJF, OVER, HALF], [TIEN, OVER, HALF], [KWART, NAKWART.voor], [TIEN, VOOR], [VIJF, VOOR]]
-/** De woorden die branden, op vijf minuten naar beneden; `rest` zijn de losse minuten erbij. */
-export function woordenVan(tijd) {
-  const [u, m] = tijd.split(':').map(Number), stap = Math.floor(m / 5)
-  return { woorden: [[0, 0, 3], [0, 4, 2], ...ZINNEN[stap], UREN[(u + (stap > 3)) % 12], ...(stap ? [] : [[9, 8, 3]])], rest: m % 5 }
+// Per taal een veld van 11 letters breed, met spaties tussen wat bij elkaar hoort. `uren`: de regel waar de uren beginnen.
+// `zin` geeft de woorden bij een uur (1 tot 12), het volgende uur, de stap van vijf minuten en het uur van 0 tot 23; "*" ervoor: een uur.
+const MIN_NL = [[], ['VIJF', 'OVER'], ['TIEN', 'OVER'], ['KWART', 'OVER'], ['TIEN', 'VOOR', 'HALF'], ['VIJF', 'VOOR', 'HALF'], ['HALF'], ['VIJF', 'OVER', 'HALF'], ['TIEN', 'OVER', 'HALF'], ['KWART', 'VOOR'], ['TIEN', 'VOOR'], ['VIJF', 'VOOR']]
+const MIN_EN = [[], ['FIVE'], ['TEN'], ['A', 'QUARTER'], ['TWENTY'], ['TWENTY', 'FIVE'], ['HALF']]
+const MIN_DE = [[], ['FÜNF', 'NACH'], ['ZEHN', 'NACH'], ['VIERTEL', 'NACH'], ['ZWANZIG', 'NACH'], ['FÜNF', 'VOR', 'HALB'], ['HALB'], ['FÜNF', 'NACH', 'HALB'], ['ZWANZIG', 'VOR'], ['VIERTEL', 'VOR'], ['ZEHN', 'VOR'], ['FÜNF', 'VOR']]
+const MIN_FR = [[], ['CINQ'], ['DIX'], ['ET', 'QUART'], ['VINGT'], ['VINGT', '-', 'CINQ'], ['ET', 'DEMI'], ['MOINS', 'VINGT', '-', 'CINQ'], ['MOINS', 'VINGT'], ['MOINS', 'LE', 'QUART'], ['MOINS', 'DIX'], ['MOINS', 'CINQ']]
+const MIN_ES = [[], ['CINCO'], ['DIEZ'], ['CUARTO'], ['VEINTE'], ['VEINTICINCO'], ['MEDIA']]
+const VELDEN = {
+  nl: { uren: 4, letters: ['HET K IS A VIJF', 'TIEN BTZ VOOR', 'OVER ME KWART', 'HALF SPW OVER', 'VOOR THG EEN S', 'TWEE PVC DRIE', 'VIER VIJF ZES', 'ZEVEN O NEGEN', 'ACHT TIEN ELF', 'TWAALF BF UUR'],
+    uur: ['EEN', 'TWEE', 'DRIE', 'VIER', 'VIJF', 'ZES', 'ZEVEN', 'ACHT', 'NEGEN', 'TIEN', 'ELF', 'TWAALF'],
+    zin: (u, na, stap) => ['HET', 'IS', ...MIN_NL[stap], '*' + (stap > 3 ? na : u), ...(stap ? [] : ['UUR'])] },
+  en: { uren: 4, letters: ['IT L IS ASTHMR', 'A C QUARTER DC', 'TWENTY FIVE X', 'HALF S TEN F TO', 'PAST ERU NINE', 'ONE SIX THREE', 'FOUR FIVE TWO', 'EIGHT ELEVEN', 'SEVEN TWELVE', 'TEN SE OCLOCK'],
+    uur: ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN', 'TWELVE'],
+    zin: (u, na, stap) => ['IT', 'IS', ...MIN_EN[stap > 6 ? 12 - stap : stap], ...(stap ? [stap > 6 ? 'TO' : 'PAST'] : []), '*' + (stap > 6 ? na : u), ...(stap ? [] : ['OCLOCK'])] },
+  de: { uren: 4, letters: ['ES K IST A FÜNF', 'ZEHN ZWANZIG', 'OBEN VIERTEL', 'VOR FUNK NACH', 'HALB ZWÖLF XA', 'EIN EINS VIER', 'ZWEI DREI ELF', 'FÜNF SIEBEN K', 'SECHS NEUN XY', 'ACHT ZEHN UHR'],
+    uur: ['EINS', 'ZWEI', 'DREI', 'VIER', 'FÜNF', 'SECHS', 'SIEBEN', 'ACHT', 'NEUN', 'ZEHN', 'ELF', 'ZWÖLF'],
+    zin: (u, na, stap) => ['ES', 'IST', ...MIN_DE[stap], stap || u !== 1 ? '*' + (stap > 4 ? na : u) : 'EIN', ...(stap ? [] : ['UHR'])] },
+  fr: { uren: 0, letters: ['IL EST MINUIT', 'QUATRE TROIS', 'NEUF UNE SEPT', 'HUIT SIX CINQ', 'DEUX DIX ONZE', 'MIDI K HEURE S', 'MOINS LE DIX O', 'ET A QUART MCD', 'VINGT - CINQ E', 'ET S DEMI E PAM'],
+    uur: ['UNE', 'DEUX', 'TROIS', 'QUATRE', 'CINQ', 'SIX', 'SEPT', 'HUIT', 'NEUF', 'DIX', 'ONZE'],
+    zin: (u, na, stap, dag) => {
+      const uur = (dag + (stap > 6)) % 24, n = uur % 12
+      return ['IL', 'EST', ...(n ? ['*' + n, 'HEURE', ...(n > 1 ? ['S'] : [])] : [uur ? 'MIDI' : 'MINUIT']), ...MIN_FR[stap], ...(stap === 6 && n ? ['E'] : [])]
+    } },
+  es: { uren: 0, letters: ['ES SON LA S UNA', 'DOS TRES SEIS', 'CUATRO CINCO', 'SIETE OCHO TA', 'NUEVE DIEZ XO', 'ONCE DOCE K Y O', 'MENOS DIEZ PA', 'VEINTICINCO', 'VEINTE MEDIA', 'CUARTO CINCO'],
+    uur: ['UNA', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE', 'DIEZ', 'ONCE', 'DOCE'],
+    zin: (u, na, stap) => { const n = stap > 6 ? na : u; return [...(n === 1 ? ['ES', 'LA'] : ['SON', 'LA', 'S']), '*' + n, ...(stap ? [stap > 6 ? 'MENOS' : 'Y'] : []), ...MIN_ES[stap > 6 ? 12 - stap : stap]] } },
 }
-export const zinVan = tijd => woordenVan(tijd).woorden.map(([r, i, n]) => LETTERS[r].slice(i, i + n)).join(' ')
+/** De woorden die branden, op vijf minuten naar beneden, als [regel, eerste letter, lengte]; `rest` zijn de losse minuten erbij. */
+export function woordenVan(tijd, taal = 'nl') {
+  const veld = VELDEN[taal], [dag, m] = tijd.split(':').map(Number), stap = Math.floor(m / 5)
+  const stukken = veld.letters.flatMap((rij, r) => { let i = 0; return rij.split(' ').map(w => { const s = { w, r, i }; i += w.length; return s }) })
+  let na = 0
+  // Van boven naar beneden gelezen: elk woord staat na het vorige.
+  const woorden = veld.zin((dag + 11) % 12 + 1, dag % 12 + 1, stap, dag).map(w => {
+    const uur = w[0] === '*', zoek = uur ? veld.uur[w.slice(1) - 1] : w
+    const n = stukken.findIndex((s, k) => k >= na && s.w === zoek && (!uur || s.r >= veld.uren))
+    if (n < 0) throw new Error(`${zoek} past niet (${taal} ${tijd})`)
+    na = n + 1
+    return [stukken[n].r, stukken[n].i, zoek.length]
+  })
+  return { woorden, rest: m % 5 }
+}
+export const lettersVan = taal => VELDEN[taal].letters.map(r => r.replaceAll(' ', ''))
+export const zinVan = (tijd, taal = 'nl') => woordenVan(tijd, taal).woorden.map(([r, i, n]) => lettersVan(taal)[r].slice(i, i + n)).join(' ')
 function woorden({ tijd, staand }) {
-  const w = woordenVan(tijd), aan = (r, i) => w.woorden.some(([rij, van, n]) => rij === r && i >= van && i < van + n)
+  const w = woordenVan(tijd, hier.taal), aan = (r, i) => w.woorden.some(([rij, van, n]) => rij === r && i >= van && i < van + n)
   const [x0, dx, y0, dy, maat] = staand ? [90, 62, 100, 90, 46] : [200, 84, 82, 55, 40]
-  return grond('#10231f') + LETTERS.map((rij, r) => [...rij].map((l, i) => tekst(x0 + i * dx, y0 + r * dy, maat, l, { kleur: aan(r, i) ? '#ffd27a' : '#2d4a43' })).join('')).join('')
+  return grond('#10231f') + lettersVan(hier.taal).map((rij, r) => [...rij].map((l, i) => tekst(x0 + i * dx, y0 + r * dy, maat, l, { kleur: aan(r, i) ? '#ffd27a' : '#2d4a43' })).join('')).join('')
     + [0, 1, 2, 3].map(i => `<circle cx="${staand ? 340 + i * 40 : 1160}" cy="${staand ? 975 : 270 + i * 40}" r="8" fill="${i < w.rest ? '#ffd27a' : '#2d4a43'}"/>`).join('')
 }
 
@@ -84,8 +119,8 @@ function woorden({ tijd, staand }) {
 function klap({ tijd, staand, vorige = tijd }) {
   const h = staand ? 450 : 520, maat = staand ? 360 : 400, half = h / 2
   const deel = (i, t, onder) => `<g clip-path="url(#kl-${onder ? 'onder' : 'boven'})"><rect y="${-half}" width="530" height="${h}" rx="48" fill="${onder ? '#2b2d3a' : '#363949'}"/>${tekst(265, maat * .364, maat, t, { tussen: -16 })}</g>`
-  return `<defs><clipPath id="kl-boven"><rect y="${-half}" width="530" height="${half - 4}"/></clipPath><clipPath id="kl-onder"><rect y="4" width="530" height="${half}"/></clipPath></defs>${grond('#14151d')}` + tijd.split(':').map((nu, i) => {
-    const toen = vorige.split(':')[i], om = toen !== nu
+  return `<defs><clipPath id="kl-boven"><rect y="${-half}" width="530" height="${half - 4}"/></clipPath><clipPath id="kl-onder"><rect y="4" width="530" height="${half}"/></clipPath></defs>${grond('#14151d')}` + vierCijfers(tijd).split(':').map((nu, i) => {
+    const toen = vierCijfers(vorige).split(':')[i], om = toen !== nu
     return `<g transform="translate(${staand ? 135 : [90, 660][i]} ${staand ? [275, 755][i] : 320})">${deel(i, nu)}${deel(i, toen, true)}${om ? `<g class="klapt">${deel(i, toen)}</g><g class="valt">${deel(i, nu, true)}</g>` : ''}${[-8, 522].map(x => `<rect x="${x}" y="-35" width="16" height="70" rx="8" fill="#14151d"/>`).join('')}</g>`
   }).join('')
 }
@@ -97,12 +132,12 @@ function kalm({ tijd, staand }) {
     ${[[0, -1], [1, 0], [0, 1], [-1, 0]].map(([dx, dy]) => `<circle cx="${x + dx * r * .84}" cy="${y + dy * r * .84}" r="${r * .075}" fill="url(#ka-put)"/>`).join('')}${hand(m / 2, r * .5, 28, '#e9f3f2')}${hand(m % 60 * 6, r * .76, 17, '#9fc6c8')}<circle cx="${x}" cy="${y}" r="21" fill="#ff9d5c"/>`
 }
 
-const luchtklok = c => lucht('lu-lucht', c) + (c.staand ? tekst(400, 800, 270, c.tijd, { tussen: -12 }) : tekst(640, 512, 310, c.tijd, { tussen: -12 })) + tekst(c.staand ? 400 : 640, c.staand ? 870 : 568, 38, c.weertekst ?? '')
+const luchtklok = c => lucht('lu-lucht', c) + (c.staand ? tekst(400, 800, 270, klokTekst(c.tijd, true), { tussen: -12 }) : tekst(640, 512, 310, klokTekst(c.tijd, true), { tussen: -12 })) + tekst(c.staand ? 400 : 640, c.staand ? 870 : 568, 38, c.weertekst ?? '')
 
 function ring({ tijd, staand }) {
   const x = staand ? 400 : 640, y = staand ? 530 : 318, r = staand ? 350 : 278, m = minuten(tijd) % 60
   const kleur = i => i < 30 ? meng('#b801d4', '#ff0046', i / 30) : meng('#ff0046', '#ff7f00', (i - 30) / 30)
-  return grond('#0f1017') + Array.from({ length: 60 }, (_, i) => `<path d="M${x} ${y - r}v${i % 5 ? 32 : 52}" stroke="${i <= m ? kleur(i) : '#34363f'}" stroke-width="${i % 5 ? 9 : 14}" stroke-linecap="round" transform="rotate(${i * 6} ${x} ${y})"/>`).join('') + tekst(x, y + (staand ? 66 : 53), staand ? 180 : 146, tijd, { tussen: -7 })
+  return grond('#0f1017') + Array.from({ length: 60 }, (_, i) => `<path d="M${x} ${y - r}v${i % 5 ? 32 : 52}" stroke="${i <= m ? kleur(i) : '#34363f'}" stroke-width="${i % 5 ? 9 : 14}" stroke-linecap="round" transform="rotate(${i * 6} ${x} ${y})"/>`).join('') + tekst(x, y + (staand ? 66 : 53), staand ? 180 : 146, klokTekst(tijd, true), { tussen: -7 })
 }
 
 /** Een eigen figuurtje. In een uur loopt hij van links naar rechts; bij regen heeft hij een paraplu, bij sneeuw een muts en in de zon een bril. In het donker slaapt hij. */
@@ -114,7 +149,7 @@ function egel(c) {
   const erbij = beeld === 'regen' ? '<path d="M640 640L700 280" stroke="#f3e3c8" stroke-width="11" stroke-linecap="round"/><path d="M440 330Q500 120 710 140Q910 165 950 395Q900 345 850 375Q800 320 745 352Q690 300 640 335Q590 290 540 325Q490 290 440 330z" fill="#ff8a3d"/>'
     : beeld === 'sneeuw' ? '<path d="M628 545Q640 440 735 455Q775 480 778 548z" fill="#d9415d"/><rect x="616" y="532" width="172" height="30" rx="15" fill="#f3e3c8"/><circle cx="722" cy="446" r="22" fill="#f3e3c8"/>' : ''
   return lucht('eg-lucht', c) + `<path d="M-600 ${vloer - 10}H-60Q${staand ? 200 : 320} ${vloer - 70} ${staand ? 420 : 660} ${vloer - 12}T1900 ${vloer - 20}V1900H-600z" fill="${meng('#16302a', '#2f6a4c', licht)}"/>`
-    + tekst(staand ? 400 : 52, staand ? 465 : 215, staand ? 230 : 190, tijd, { bij: staand ? 'middle' : 'start', tussen: -8 })
+    + tekst(staand ? 400 : 52, staand ? 465 : 215, staand ? 230 : 190, klokTekst(tijd, true), { bij: staand ? 'middle' : 'start', tussen: -8 })
     + `<g transform="translate(${(staand ? -232 : 340) + loop * (staand ? 140 : 190)} ${vloer - 712 * s}) scale(${s})"><g fill="#5b3a2e"><path d="${stekels}"/><ellipse cx="600" cy="590" rx="156" ry="136"/></g><ellipse cx="600" cy="600" rx="165" ry="112" fill="#6f4a3a"/><ellipse cx="540" cy="708" rx="34" ry="15" fill="#c98f6a"/><ellipse cx="690" cy="708" rx="34" ry="15" fill="#c98f6a"/><path d="M640 530Q770 530 830 632Q838 662 800 668Q700 700 630 668Q590 600 640 530z" fill="#e6b98c"/><circle cx="655" cy="556" r="26" fill="#c98f6a"/><circle cx="832" cy="640" r="17" fill="${bruin}"/>${oog}<path d="M752 650q22 14 42 2" fill="none" stroke="${bruin}" stroke-width="5" stroke-linecap="round"/><circle cx="712" cy="640" r="17" fill="#f08f7a" fill-opacity=".6"/>${erbij}
       ${slaapt ? [[868, 585, 46], [915, 535, 60], [972, 475, 76]].map(([x, y, m]) => tekst(x, y, m, 'z', { kleur: '#cdd6f5' })).join('') : ''}</g>`
 }

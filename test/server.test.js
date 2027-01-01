@@ -160,7 +160,7 @@ test('status geeft de instellingen door', async t => {
   const s = await start(t, { env: { FOTO_SECONDEN: '10', NACHT_VAN: '22:00' } })
   const { weer, versie, fotos, ...rest } = await (await s.get('/api/status')).json()
   assert.match(versie, /^[0-9a-f]{12}$/)
-  assert.deepEqual(rest, { leeg: false, agenda: false, straks: null, klok: 'foto', fotoSeconden: 10, nachtVan: '22:00', nachtTot: '07:00', thema: 'automatisch', zon: null, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone }); assert.ok(fotos)
+  assert.deepEqual(rest, { leeg: false, agenda: false, straks: null, klok: 'foto', stijl: 'homeyview', fotoSeconden: 10, nachtVan: '22:00', nachtTot: '07:00', thema: 'automatisch', zon: null, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone }); assert.ok(fotos)
 })
 
 test('getekende klok: is te kiezen en krijgt zontijden, ook zonder automatisch thema', async t => {
@@ -198,7 +198,7 @@ test('verkeerde instellingen: niet starten en zeggen welke', () => {
 })
 
 const BEHEER = { BEHEER_IPS: '127.0.0.1' }
-const KEUZES = { thuisUit: ['mood'], thuisCamera: 'cam-webrtc', albums: ['Fotopaneel'], klok: 'wijzers', thema: 'automatisch', fotoSeconden: 20, nachtVan: '22:00', nachtTot: '06:00', huis: { erbij: ['cam-rtsp', 'cam-webrtc'], weg: [] }, plaatsen: { salon: { erbij: ['flow-hand', 'flow-adv'], weg: [], thuis: ['lamp', 'cam-rtsp', 'flow-hand'] } } }
+const KEUZES = { taal: 'de', regio: 'AT', thuisUit: ['mood'], thuisCamera: 'cam-webrtc', albums: ['Fotopaneel'], klok: 'wijzers', stijl: 'amethist', thema: 'automatisch', fotoSeconden: 20, nachtVan: '22:00', nachtTot: '06:00', huis: { erbij: ['cam-rtsp', 'cam-webrtc'], weg: [] }, plaatsen: { salon: { erbij: ['flow-hand', 'flow-adv'], weg: [], thuis: ['lamp', 'cam-rtsp', 'flow-hand'] } } }
 
 /** Leest de live stroom; `volgende()` geeft steeds het volgende beeld. */
 async function volg(t, s, plek) {
@@ -269,7 +269,7 @@ test('instellingen: alleen op een beheeradres, zonder sleutels, en bewaard na he
   const tekst = await (await s.get('/api/instellingen')).text()
   assert.ok(!tekst.includes('geheim'))
   assert.ok(JSON.parse(tekst).dingen.some(d => d.id === 'flow-hand'))
-  for (const fout of [{}, null, { ...KEUZES, fotoSeconden: 1 }, { ...KEUZES, nachtVan: '25:00' }, { ...KEUZES, albums: 'x' }, { ...KEUZES, klok: 'koekoek' }, { ...KEUZES, thema: 'roze' }, { ...KEUZES, thuisCamera: '../x' }, { ...KEUZES, plaatsen: { salon: { erbij: [], weg: [], thuis: [1] } } }, { ...KEUZES, plaatsen: { 'a b': { erbij: [], weg: [] } } }, { ...KEUZES, huis: { erbij: [1], weg: [] } }]) {
+  for (const fout of [{}, null, { ...KEUZES, fotoSeconden: 1 }, { ...KEUZES, nachtVan: '25:00' }, { ...KEUZES, albums: 'x' }, { ...KEUZES, klok: 'koekoek' }, { ...KEUZES, thema: 'roze' }, { ...KEUZES, stijl: 'roze' }, { ...KEUZES, taal: 'constructor' }, { ...KEUZES, regio: 'nl' }, { ...KEUZES, thuisCamera: '../x' }, { ...KEUZES, plaatsen: { salon: { erbij: [], weg: [], thuis: [1] } } }, { ...KEUZES, plaatsen: { 'a b': { erbij: [], weg: [] } } }, { ...KEUZES, huis: { erbij: [1], weg: [] } }]) {
     assert.equal((await s.post('/api/instellingen', fout)).status, 400, JSON.stringify(fout))
   }
   assert.equal((await s.post('/api/instellingen', { ...KEUZES, IMMICH_URL: 'http://kwaad' })).status, 200)

@@ -33,7 +33,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 #plek { display: flex; align-items: center; gap: .7rem; min-height: 4rem; font-size: 2.6rem; font-weight: 650; letter-spacing: -.035em; line-height: 1.05 }
 #pleknaam { overflow-wrap: anywhere }
 #plek img { width: 1.6rem; flex: none; opacity: .7 }
-#zin { font-size: 1.25rem; line-height: 1.5; color: rgb(var(--inkt) / .8); white-space: pre-line }
+#zin { font-size: 1.25rem; line-height: 1.5; color: rgb(var(--inkt) / .8) }
+#zin span { display: block }
 
 #vel { position: absolute; left: 24.5rem; right: 2.75rem; top: 2.75rem; bottom: 9.1rem; display: flex; flex-direction: column; will-change: transform }
 #vel > .portal { align-self: flex-start; margin-top: 1.5rem }
@@ -81,7 +82,6 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .klimaat h2 { max-width: 8.2rem; white-space: normal; line-height: 1.2; max-height: 2.4em }
 .klimaat svg { position: absolute; right: 1.4rem; top: 1.5rem; height: min(15.6rem, 88%) }
 .klimaat text { font: 600 58px Inter, sans-serif; letter-spacing: -3px; fill: rgb(var(--inkt)) }
-.klimaat .pm { position: absolute; left: 1.5rem; bottom: 1.5rem; display: flex; gap: .6rem }
 .rond { width: 4.25rem; height: 4.25rem; border-radius: 50%; background: var(--knop); box-shadow: var(--bol); display: grid; place-items: center; font-size: 2.1rem; font-weight: 400; flex: none }
 .rond img { width: 1.9rem; height: 1.9rem }
 .klein .rond { width: 4rem; height: 4rem }
@@ -236,6 +236,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .wek { display: grid; justify-items: center; gap: 1.6rem }
 .cijfers { display: flex; align-items: center; gap: 1rem; font-size: 8.4rem; font-weight: 500; line-height: 1 }
 .cijfers b { font-weight: 500; padding-bottom: 1rem }
+.cijfers .dagdeel { font-size: 2.6rem; align-self: center }
 .cijfers div { display: grid; justify-items: center; gap: .5rem }
 .cijfers strong { width: 11.5rem; text-align: center; font-weight: 500; letter-spacing: -.05em; font-variant-numeric: tabular-nums }
 .weekdagen { display: flex; gap: .8rem }
@@ -345,13 +346,15 @@ button.los[aria-pressed=true] { background: rgb(var(--inkt) / .18) }
 .klimaat .ecoaan { position: absolute; right: 1.5rem; bottom: 1.5rem }
 .klimaat .ecouit { display: none; position: absolute; left: 1.5rem; bottom: 1.5rem }
 .klimaat.eco .ecouit { display: block }
-.klimaat.eco .pm, .klimaat.eco .ecoaan { display: none }
+.klimaat.eco .ecoaan, .klimaat.eco .pijltjes, .vast .pijltjes { display: none }
+.pijltjes { stroke-width: 7; opacity: .5 }
+.alleenvol { display: none } /* knoppen die alleen het thema Porselein heeft */
 .klimaat.eco .boog { stroke: #36b37e }
 
 /* Wat de browser zelf laat schuiven. De rest van een beweging opzij is een veeg naar het volgende scherm. */
 body { touch-action: none }
 #vel * { touch-action: pan-y }
-#vel .kolom, #vel .kolom *, #vel .lampkaart, #vel .volume, #vel .wiel, #vel .cijfers strong, #vel .klimaat svg { touch-action: none }
+#vel .kolom, #vel .kolom *, #vel .lampkaart, #vel .volume, #vel .wiel, #vel .cijfers strong, #vel .klimaat svg, #vel .veegkaart, #vel .veegkaart *, #vel .baan, #vel .veegvlak, #vel .schijf, #vel .schijf * { touch-action: none }
 #vel .kamers, #vel .kamers *, #vel .meer, #vel .meer * { touch-action: pan-x }
 /* Een kwartslag gedraaid schuift de browser niet betrouwbaar; dan doet schuif.js het (schuiftZelf). */
 body.kwart, .kwart #vel, .kwart #vel * { touch-action: none !important }
@@ -410,14 +413,14 @@ body.kwart, .kwart #vel, .kwart #vel * { touch-action: none !important }
 /* Huisgenoten: in rust kleine rondjes naast het weer, in het menu met naam onder de datum. */
 /* Via --icoon, want #menu img zou een gezicht anders als icoon kleuren. */
 .mensen { display: flex; --icoon: none }
-.mensen [data-stand=Weg], .mensen [data-stand=Onbekend] { --icoon: grayscale(1) brightness(.55) }
+.mensen [data-stand=weg], .mensen [data-stand=onbekend] { --icoon: grayscale(1) brightness(.55) }
 .mensen:empty { display: none }
 .mensen p { position: relative; text-align: center; line-height: 1.2; min-width: 0 }
 .mensen i { position: relative; display: grid; place-items: center; width: 2.8rem; height: 2.8rem; margin: 0 auto; border-radius: 50%; overflow: hidden; background: var(--k, #3b3d4a); color: #fff; font-size: 1.2rem; font-weight: 650; font-style: normal; border: .14rem solid #fff }
 .mensen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #3b3d4a; filter: var(--icoon) }
-.mensen [data-stand=Weg] i, .mensen [data-stand=Onbekend] i, .mensen .meer i { background: #3b3d4a; border-color: #8b8d99 }
-.mensen [data-stand=Slaapt] i { filter: brightness(.68) saturate(.6) }
-.mensen [data-stand=Slaapt]::after { content: ""; position: absolute; left: calc(50% + .35rem); top: 1.55rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #6a5cff url(/iconen/slaapt.svg) center/.95rem no-repeat }
+.mensen [data-stand=weg] i, .mensen [data-stand=onbekend] i, .mensen .meer i { background: #3b3d4a; border-color: #8b8d99 }
+.mensen [data-stand=slaapt] i { filter: brightness(.68) saturate(.6) }
+.mensen [data-stand=slaapt]::after { content: ""; position: absolute; left: calc(50% + .35rem); top: 1.55rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #6a5cff url(/iconen/slaapt.svg) center/.95rem no-repeat }
 #mensen { align-self: center; margin: -1rem 0; order: 1 }
 #mensen p + p { margin-left: -.35rem }
 #mensen b, #mensen small, .open #mensen { display: none }
@@ -425,7 +428,7 @@ body:not(.met-foto) #mensen { order: 0; margin-left: auto }
 #wie { position: fixed; left: 3.4rem; top: 18rem; width: 19.2rem; flex-wrap: wrap; gap: .8rem 0 }
 #wie p { width: 25% }
 #wie i { width: 3.5rem; height: 3.5rem; margin-bottom: .35rem; font-size: 1.4rem }
-#wie [data-stand=Slaapt]::after { left: calc(50% + .6rem); top: 2.1rem }
+#wie [data-stand=slaapt]::after { left: calc(50% + .6rem); top: 2.1rem }
 #wie b, #wie small { display: block; padding: 0 .15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #wie b { font-size: .98rem; font-weight: 650 }
 #wie small { font-size: .86rem; color: rgb(var(--inkt) / .76) }
@@ -438,13 +441,13 @@ body:not(.met-foto) #mensen { order: 0; margin-left: auto }
   #vel { left: 2.75rem; top: 18.5rem }
   #mensen i { width: 2.3rem; height: 2.3rem; font-size: 1rem }
   #mensen p + p { margin-left: -.45rem }
-  #mensen [data-stand=Slaapt]::after { left: calc(50% + .2rem); top: 1.2rem; width: 1.15rem; height: 1.15rem; background-size: .8rem }
+  #mensen [data-stand=slaapt]::after { left: calc(50% + .2rem); top: 1.2rem; width: 1.15rem; height: 1.15rem; background-size: .8rem }
   #onder:has(#mensen p) ~ #foto p { max-width: 8.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   #wie { position: static; width: auto; margin-top: .7rem; flex-wrap: nowrap }
   #wie p { width: auto }
   #wie p + p { margin-left: -.3rem }
   #wie i { width: 2.6rem; height: 2.6rem; margin: 0; font-size: 1.1rem }
-  #wie [data-stand=Slaapt]::after { left: calc(50% + .3rem); top: 1.4rem }
+  #wie [data-stand=slaapt]::after { left: calc(50% + .3rem); top: 1.4rem }
   #wie b, #wie small { display: none }
   #dok { left: 1.5rem; right: 1.5rem; flex-wrap: wrap; justify-content: center; gap: 1.1rem 0 }
   #dok button { flex: 0 0 20% }
@@ -478,7 +481,7 @@ body:not(.met-foto) #mensen { order: 0; margin-left: auto }
   .lijst:has(.klimaat) { grid-template-columns: 1fr }
 }
 
-.klimaat path:first-of-type { stroke: rgb(var(--inkt)) }
+.klimaat path:first-of-type:not(.pijltjes) { stroke: rgb(var(--inkt)) }
 .dag .klimaat.eco .boog { stroke: #1f7a55 }
 /* Uit: overdag een grijs rondje met een donker icoon. */
 .dag .pil[aria-pressed=false] i { --inkt: 21 22 28; --icoon: brightness(0) opacity(.85); --eigen: opacity(.85) }

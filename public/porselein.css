@@ -1,0 +1,351 @@
+/* Het thema Porselein: zacht reliëf in één kleur blauw, licht en donker. Alles hangt onder .porselein, dus de andere thema's merken hier niets van. Het rustscherm blijft gelijk.
+   Wat uit staat ligt erbovenop (--hoog), wat aan staat is ingedrukt (--laag) of helemaal blauw (--blauw).
+   Gemaakt voor de WebView van een oud lijstje (Chrome 106): geen color-mix en geen geneste regels. */
+.porselein {
+  --inkt: 132 176 251 !important; --dek: 0 !important; --glas: 26 37 58 !important;
+  --bi: 132 176 251; --zacht: #9db9ea; --flets: #6c8dc8; --inktvol: #84b0fb; --lijn: #3b5688;
+  --fi: invert(.661) sepia(.327) saturate(9.376) hue-rotate(189.1deg) brightness(.984);
+  --buiten: linear-gradient(#09121e, #08111c); --paneel: linear-gradient(165deg, #1b2639, #121c2b);
+  --op: linear-gradient(165deg, #202c43, #1a253a); --in: linear-gradient(165deg, #070f1a, #121c2d); --blauw: linear-gradient(170deg, #4a82e3, #3768c3); --groef: #0b1522;
+  --hoog: 0 .55rem 1.1rem rgb(2 6 14 / .75), .4rem .75rem 1.6rem rgb(2 6 14 / .45), -.25rem -.3rem .75rem rgb(70 100 160 / .1), inset 1px 1.5px 1.5px rgb(125 155 215 / .24);
+  --hoogklein: 0 .35rem .7rem rgb(2 6 14 / .7), -.15rem -.2rem .5rem rgb(70 100 160 / .1), inset 1px 1.5px 1.5px rgb(125 155 215 / .24);
+  --laag: inset .3rem .5rem .85rem rgb(1 4 10 / .85), inset -.12rem -.2rem .4rem rgb(84 114 172 / .2), 1px 1px 1px rgb(110 140 200 / .12);
+  --naad: inset 1px 1.5px 1.5px rgb(125 155 215 / .16), inset -1px -1px 1.5px rgb(0 0 0 / .35);
+  --tegel: linear-gradient(175deg, #1c3a86, #3a6bcb); --schuif: 100%; --zon: none; --maan: block; --inlijn: inset .12rem .2rem .3rem rgb(0 0 0 / .6); --knik: var(--in); --kniklaag: var(--laag);
+  --icoon: brightness(0) var(--fi); --eigen: var(--fi); --rustig: var(--zacht); --vlak: var(--op); --knop: var(--op); --rand: var(--hoog); --bol: var(--hoogklein); --rim: 0 0 transparent; --portal: var(--blauw); --nu: #84b0fb; --ring: #84b0fb;
+}
+.porselein.dag {
+  --inkt: 63 105 174 !important; --glas: 223 232 244 !important;
+  --bi: 63 105 174; --zacht: #4f6fa3; --flets: #7090c6; --inktvol: #3f69ae; --lijn: #5577b4;
+  --fi: invert(.502) sepia(.668) saturate(4.503) hue-rotate(178.5deg) brightness(.69);
+  --buiten: linear-gradient(#e7edf7, #dde6f2); --paneel: linear-gradient(160deg, #dfe9f5, #d8e3f1);
+  --op: linear-gradient(165deg, #e3ebf7, #d8e3f2); --in: linear-gradient(165deg, #d3dfee, #e0e9f6); --blauw: linear-gradient(170deg, #4d7cc0, #4472b4); --groef: #eef4fb;
+  --hoog: 0 .55rem 1rem -.12rem rgb(58 92 165 / .46), .45rem .75rem 1.6rem rgb(74 108 178 / .3), -.3rem -.38rem .75rem rgb(255 255 255 / .85), inset 1.5px 2px 2px rgb(255 255 255 / .9);
+  --hoogklein: 0 .4rem .75rem -.06rem rgb(58 92 165 / .42), -.2rem -.28rem .6rem rgb(255 255 255 / .8), inset 1.5px 2px 2px rgb(255 255 255 / .9);
+  --laag: inset .3rem .5rem .8rem rgb(66 98 165 / .5), inset -.25rem -.38rem .55rem rgb(255 255 255 / .9), 1px 1px 1px rgb(255 255 255 / .7);
+  --naad: inset 1px 1.5px 1.5px rgb(255 255 255 / .85), inset -1px -1px 1.5px rgb(90 120 185 / .28);
+  --tegel: linear-gradient(175deg, #3a6bb9, #5686d2); --schuif: 0%; --zon: block; --maan: none; --inlijn: inset .12rem .2rem .3rem rgb(66 98 165 / .42); --knik: linear-gradient(165deg, #dbe4f2, #fff); --kniklaag: inset .2rem .3rem .55rem rgb(66 98 165 / .35);
+  --icoon: brightness(0) var(--fi); --eigen: var(--fi); --lamp: var(--blauw); --doek: var(--blauw); --nu: #3f69ae; --ring: #3f69ae;
+  --vlak: var(--op); --knop: var(--op); --rim: 0 0 transparent; --rand: var(--hoog); --bol: var(--hoogklein);
+}
+.porselein.open { --tekst: var(--inktvol) }
+#kopie { position: absolute; z-index: 7; inset: 0; overflow: hidden; color: rgb(var(--inkt)) }
+#kopie * { transition: none !important }
+.porselein .alleenvol { display: grid }
+
+/* Achtergrond en paneel */
+.porselein #zacht { background: var(--buiten) }
+.porselein #zacht canvas { display: none }
+.porselein #zacht::after { inset: .875rem; border: 1.5px solid var(--lijn); border-radius: 2.75rem; background: var(--paneel) }
+
+/* De tegel met tijd, datum en weer: diep in een opgehoogde lijst */
+.porselein #menu::before, .porselein #menu::after { content: ""; position: absolute; z-index: -1; left: 2.7rem; top: 2.7rem; width: 17.9rem; height: 17.9rem; border-radius: 3.9rem; background: var(--op); box-shadow: var(--hoog) }
+.porselein #menu::after { left: 3.55rem; top: 3.55rem; width: 16.2rem; height: 16.2rem; border-radius: 3.05rem; box-shadow: inset 0 .45rem .9rem rgb(18 40 100 / .55), inset 0 -2px 3px rgb(255 255 255 / .25);
+  background: radial-gradient(45% 22% at 88% 66%, rgb(255 255 255 / .26), transparent), radial-gradient(38% 16% at 12% 56%, rgb(255 255 255 / .15), transparent), radial-gradient(30% 30% at 74% 22%, rgb(255 255 255 / .24), transparent), var(--tegel) }
+.porselein.open #klok { left: 4.75rem; top: 11.1rem; font-size: 5.05rem; font-weight: 200; letter-spacing: -.055em; line-height: 1; color: #fff; white-space: nowrap }
+.porselein.open #onder { left: 5.05rem; top: 4.75rem; width: 13.2rem; height: 14rem; display: block; color: #fff; font-size: 1.1rem }
+.porselein.open #datum { display: block; width: 6.6rem; height: auto; font-weight: 600; line-height: 1.3; white-space: normal }
+.porselein.open #weer { position: absolute; left: 0; right: 0; bottom: .55rem; height: 2.4rem; gap: .8rem; padding-top: .5rem; border-top: 1px solid rgb(255 255 255 / .35); font-size: .97rem }
+.porselein.open #weerbeeld { display: none }
+.porselein.open #graden { font-weight: 650 }
+.porselein.open #weertekst { flex: 1; text-align: right; white-space: normal; line-height: 1.15; max-height: 2.3em; overflow: hidden }
+.porselein #menu #weerkunst { position: absolute; left: 11.6rem; top: 4.4rem; width: 7.6rem; filter: drop-shadow(0 .35rem .35rem rgb(16 36 90 / .4)) }
+.porselein button.los { left: 4.3rem; width: 14.7rem; border-radius: 1.3rem; background: none; box-shadow: none }
+.porselein #agenda { top: 4.3rem; height: 6rem }
+.porselein #wekker { top: 10.6rem; height: 5.6rem }
+.porselein #weerknop { top: 16.4rem; height: 3rem }
+.porselein button.los[aria-pressed=true] { background: rgb(255 255 255 / .16) }
+
+/* Links onder: vier knoppen, de plek en de zon-maanschuif */
+.porselein #links { left: 2.7rem; top: 22.1rem; bottom: 2.7rem; width: 17.9rem; gap: 1.2rem }
+.porselein #knoppen { flex: 1 1 0; min-height: 0; max-height: 14.8rem; display: grid; grid-template-columns: 1fr 1fr; place-items: center; gap: 0; margin: 0; padding: .7rem 1.1rem; border-radius: 3.5rem; background: var(--op); box-shadow: var(--hoog) }
+.porselein #stil:not([hidden]) ~ #wekkerknop { display: none }
+.porselein #plek { min-height: 1.6rem; margin: auto .6rem 0; gap: .4rem; font-size: 1.1rem; letter-spacing: -.01em }
+.porselein #plek img { display: none }
+.porselein #zin { margin: -1.1rem .6rem 0; font-size: 1.05rem; line-height: 1.45; color: var(--zacht) }
+.porselein #zin span { display: none }
+.porselein #zin span:is(:last-child, .let) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.porselein #wie { position: static; order: 1; width: auto; flex-wrap: nowrap; gap: .3rem; margin: 0 .4rem }
+.porselein #wie p { width: auto }
+.porselein #wie i { width: 2.9rem; height: 2.9rem; margin: 0; font-size: 1.15rem }
+.porselein #wie :is(b, small) { display: none }
+.porselein #wie [data-stand=slaapt]::after { left: 1.8rem; top: 1.7rem; width: 1.2rem; height: 1.2rem }
+.porselein #zonmaan { order: 2; position: relative; flex: none; width: 100%; height: 4.9rem; border-radius: 2.45rem; background: var(--in); box-shadow: var(--laag) }
+.porselein #zonmaan i { position: absolute; left: var(--schuif); top: 0; width: 4.9rem; height: 4.9rem; transform: translateX(calc(var(--schuif) * -1)); display: grid; place-items: center; border-radius: 50%; background: var(--blauw); box-shadow: 0 .45rem .9rem rgb(2 6 14 / .5), inset 1px 2px 2px rgb(255 255 255 / .25) }
+.porselein #zonmaan img { width: 2.75rem; height: 2.75rem; filter: none }
+.porselein #zonmaan .zon { display: var(--zon) }
+.porselein #zonmaan .maan { display: var(--maan) }
+
+/* Bouwstenen */
+.porselein .rond { width: 5.25rem; height: 5.25rem }
+.porselein .rond img { width: 2.15rem; height: 2.15rem }
+.porselein :is(.rond, .glasknop, .timer .tijd, .weekdagen button):active, .porselein #knoppen .rond[aria-pressed=true] { background: var(--in); box-shadow: var(--laag) }
+.porselein .kaart { border-radius: 3.6rem }
+.porselein .kaart h2 { font-weight: 650; letter-spacing: -.015em }
+.porselein .portal { color: #fff; box-shadow: var(--hoogklein) }
+.porselein .pijltjes { stroke-width: 12 }
+.porselein .lijst, .porselein .plekken { --rand: var(--hoogklein) }
+
+/* Een staande capsule: blauw vult van onderen, en de tekst onderin ligt erop */
+.porselein .kolom:not(.warm) { background: var(--op) }
+.porselein .kolom { border-radius: 5rem; box-shadow: var(--hoog); --icoon: none; --eigen: invert(1) }
+.porselein .kolom.icoondroog { --icoon: brightness(0) var(--fi); --eigen: var(--fi) }
+.porselein .kolom:not(.warm) .vul { background: var(--blauw); box-shadow: none }
+.porselein .kolom:not(.warm) .vul::after { display: none }
+.porselein .kolom b { top: auto; bottom: 1.5rem; font-size: 1.25rem; font-weight: 650; letter-spacing: -.01em; color: #fff }
+.porselein .kolom.droog b { color: rgb(var(--bi)) }
+.porselein .kolom > img { bottom: 3.75rem; width: 2.4rem; height: 2.4rem; margin-left: -1.2rem }
+.porselein .kolomvak p { height: 4rem; padding-top: .8rem; font-size: 1.05rem; font-weight: 650 }
+.porselein .kolomvak p span:first-child { white-space: nowrap }
+.porselein .kolomvak .stil { font-size: .92rem }
+.porselein .kolom .knoppen { inset: 1.2rem 0 }
+.porselein #menu .kolom.vast .knoppen ~ img { display: none }
+.porselein .kolom .knoppen .rond { width: 4.2rem; height: 4.2rem; --icoon: brightness(0) var(--fi) }
+.porselein .kolommen { margin: -1rem -1.6rem 0 -1.2rem; padding: 1rem 1.6rem 0 1.2rem; gap: 1.5rem; grid-auto-columns: calc((100% - 7.5rem) / 6) }
+.porselein .kolommen.meer { grid-auto-columns: calc((100% - 9rem) / 6.5) }
+/* Het kleurrondje bovenin opent de kleuren van de lamp */
+.porselein .ring { top: .5rem; bottom: auto; width: 3.6rem; height: 3.6rem; margin-left: -1.8rem; background: none; box-shadow: none }
+.porselein .ring::before { inset: .8rem; border: .2rem solid #fff; background: var(--nu, conic-gradient(#ff5a4f, #ffb02e, #5fd36a, #3fb6ff, #8a6bff, #ff5fae, #ff5a4f)); box-shadow: 0 .2rem .4rem rgb(20 40 100 / .45) }
+.porselein .ring.wit::before { background: var(--nu, linear-gradient(#cfe3ff, #ffb35c)) }
+.porselein #menu .ring img { display: none }
+
+/* Een pil: de naam met een verzonken rondje, om en om links en rechts */
+.porselein .pil { height: 100%; min-height: 4.9rem; padding: 0 .95rem; gap: .6rem; border-radius: 4rem; font-size: 1.35rem; font-weight: 650; letter-spacing: -.015em }
+.porselein .pil > span { flex: 1; text-align: center; overflow-wrap: break-word; hyphens: auto }
+.porselein .pil small { font-size: .95rem }
+.porselein .pil i { --inkt: var(--bi); --icoon: brightness(0) var(--fi); --eigen: var(--fi); width: 4.5rem; height: 4.5rem; background: var(--in); box-shadow: var(--laag) }
+.porselein .pil i img { width: 2.35rem; height: 2.35rem }
+.porselein .pil:nth-child(odd) i { order: 1 }
+.porselein .pil:is([aria-pressed=true], :active) { --rustig: rgb(255 255 255 / .85); color: #fff; background: var(--blauw); box-shadow: var(--hoog) }
+.porselein .pil[aria-pressed=false] i { background: var(--in); --icoon: brightness(0) var(--fi); --eigen: var(--fi) }
+.porselein .pil:is([aria-pressed=true], :active) i { background: var(--knik); box-shadow: var(--kniklaag) }
+
+/* Thuis */
+.porselein #vel { left: 22.6rem; right: 2.7rem; top: 2.7rem; bottom: 10.8rem }
+.porselein .thuis { display: grid; grid-auto-flow: column; grid-template-columns: minmax(0, 1fr); grid-auto-columns: 20.1rem; gap: 1.6rem 2rem }
+.porselein .thuis.metrij { grid-template-rows: minmax(0, 1fr) 5.4rem }
+.porselein .metrij:has(.smal) { grid-template-columns: minmax(0, 1fr) 20.1rem }
+.porselein .metrij .rij { grid-row: 2; grid-column: 1 / -1; grid-template: 1fr / repeat(4, minmax(0, 1fr)); gap: 1.3rem }
+.porselein .metrij .pil { font-size: 1.15rem; padding: 0 .6rem }
+.porselein .metrij .pil i { width: 4rem; height: 4rem }
+.porselein .kant { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 1.6rem }
+.porselein .kant.smal:only-child { max-width: 34rem }
+.porselein :is(.breed, .putten) { min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 1.6rem }
+.porselein .breed { flex: 1.15 }
+.porselein .breed:has(> :nth-child(3)) { grid-template-columns: 1fr 1fr }
+.porselein .kant .rij { flex: 1; min-height: 0; grid-template: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1.5rem }
+.porselein .kant .rij:only-child { flex: none; grid-auto-rows: 7.5rem }
+.porselein .kant .pil { max-height: 9rem; align-self: stretch }
+.porselein .putten { flex: 0 1 14.1rem }
+.porselein .putten:has(> :nth-child(2)) { flex: 1.3 }
+.porselein .putten:last-child { flex: 1 }
+.porselein .capsules { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.7rem; padding: 0 .6rem }
+
+/* De thermostaat: een verzonken rondje met een boog */
+.porselein .putkaart { position: relative; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: visible }
+.porselein .schijf { height: calc(100% - 2.2rem); aspect-ratio: 1; border-radius: 50%; background: var(--in); box-shadow: var(--laag); color: rgb(var(--bi)); cursor: ns-resize }
+.porselein .schijf .spoor { stroke: var(--flets); stroke-opacity: .35 }
+.porselein .schijf .licht { stroke: rgb(var(--bi)) }
+.porselein .schijf .graad { font: 200 140px Inter, sans-serif; letter-spacing: -.03em; fill: currentColor; stroke: none }
+.porselein .schijf .binnen { font: 500 36px Inter, sans-serif; fill: var(--zacht); stroke: none }
+.porselein .vast .licht { opacity: .35 }
+.porselein .putkaart :is(.kuil, .voet) { display: none }
+.porselein .putkaart .zij { position: absolute; right: 1rem; bottom: 1rem }
+.porselein .putkaart .zij .rond { width: 3.4rem; height: 3.4rem }
+.porselein .putkaart .zij img { width: 1.6rem; height: 1.6rem }
+.porselein .putkaart .zij [aria-pressed=true] { background: var(--blauw); box-shadow: var(--hoogklein); --icoon: none }
+/* Meer dan één: dan hoort de naam erbij */
+.porselein .metnaam .putkaart { grid-template-rows: auto minmax(0, 1fr); padding: .9rem 1.2rem 0 }
+.porselein .metnaam .voet { display: block; order: -1; max-width: 100%; text-align: center }
+.porselein .metnaam .voet > :not(h2) { display: none }
+.porselein .metnaam .voet h2 { font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.porselein .breed .schijf { max-height: 24rem }
+.porselein .capsules .kolomvak { width: 100%; max-width: 10rem; justify-self: center }
+.porselein .lijst .putkaart { height: 25rem; grid-template: 1fr auto / 1fr; padding: 1.3rem 1.3rem 1.5rem; gap: .8rem }
+.porselein .lijst .putkaart .schijf { height: 100%; max-height: 15.5rem }
+.porselein .lijst .putkaart .voet { display: grid; justify-items: center; gap: .4rem; text-align: center; max-width: 100% }
+.porselein .lijst .putkaart .zij { top: 1.3rem; right: 1.3rem; bottom: auto }
+.porselein .status { color: var(--zacht) }
+.porselein .lijst { gap: 1.7rem; margin: -1rem -1.6rem 0 -1.2rem; padding: 1rem 1.6rem 2rem 1.2rem; border-radius: 0 }
+.porselein .lijst .pil { height: 6.2rem }
+.porselein .klimaatblad { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 18.2rem; gap: 2.2rem }
+.porselein .klimaatblad .groot { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0 }
+.porselein .klimaatblad .putkaart { border-radius: 4.6rem }
+.porselein .klimaatblad .schijf { height: min(27rem, calc(100% - 4rem)) }
+.porselein .klimaatblad .zij { display: none }
+.porselein .standen { min-height: 0; display: flex; flex-direction: column; gap: 1.4rem }
+.porselein .standen .pil { flex: 0 1 6.6rem; min-height: 0 }
+.porselein .standen .pil i { width: auto; height: calc(100% - 1.4rem); max-height: 4.5rem; aspect-ratio: 1 }
+.porselein .standen .pil i { order: 1 }
+.porselein .meet { flex: 1; min-height: 8rem; display: flex; flex-direction: column; justify-content: space-evenly; padding: 1rem 1.9rem }
+.porselein .meet p { display: flex; justify-content: space-between; align-items: baseline }
+.porselein .meet b { font-size: 2.5rem; font-weight: 250; letter-spacing: -.04em }
+
+/* De muziekkaart: links de hoes, rechts een vlak met een naad */
+.porselein :is(.speler, .muziek) { --inkt: var(--bi); --icoon: brightness(0) var(--fi); --eigen: var(--fi); --rustig: var(--zacht); color: rgb(var(--bi)) }
+.porselein .speler { grid-template: minmax(0, 1fr) auto auto auto / minmax(0, .88fr) minmax(0, 1fr); gap: 0 3.2rem; padding: 1rem 2.3rem 1rem 1rem; overflow: visible }
+.porselein .speler::before { content: ""; position: absolute; left: calc(46.8% + .7rem); right: 1rem; top: 1rem; bottom: 1rem; border-radius: 2.8rem; box-shadow: var(--naad) }
+.porselein .speler .hoes { position: relative; inset: auto; grid-row: 1 / -1; padding: 0; place-items: center; border-radius: 2.8rem; overflow: hidden; background: var(--in); box-shadow: var(--laag) }
+.porselein .speler .hoes::after { content: none }
+.porselein .speler .hoes > img:first-child { width: 4rem; height: 4rem; opacity: .7 }
+.porselein .speler .in { grid-column: 2; align-self: center; padding: .6rem 0 0; text-align: center; text-shadow: none }
+.porselein .speler .in h2 { font-size: 1.3rem }
+.porselein .speler .in p { font-size: 1.05rem }
+.porselein .speler .knoppen { grid-column: 2; align-items: center }
+.porselein .speler .knoppen button { width: 4.2rem; height: 4.2rem }
+.porselein .speler .knoppen img { width: 2.5rem; height: 2.5rem }
+.porselein .speler .knoppen .speel img { width: 2.9rem; height: 2.9rem }
+.porselein .speler :is(.lijn, .tijden) { grid-column: 2; position: relative; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none }
+.porselein .lijn { height: 1rem; border-radius: .5rem; background: var(--groef); box-shadow: var(--inlijn); overflow: visible }
+.porselein .lijn i { min-width: 1rem; border-radius: .5rem; background: var(--blauw); box-shadow: 0 .18rem .3rem rgb(30 60 130 / .4) }
+.porselein .tijden { flex-wrap: wrap; font-size: .88rem; color: rgb(var(--bi)) }
+.porselein .speler .tijden { padding: .4rem .2rem .2rem }
+/* Een vaste tekening: de app krijgt het geluid niet, dus het golfje kan niet meebewegen. */
+.porselein .tijden::after { content: ""; flex: 0 0 100%; height: 1.2rem; margin-top: .5rem; background: rgb(var(--bi)); -webkit-mask: url(/iconen/golf.svg) center / 100% 100% }
+
+/* Muziek */
+.porselein .muziek .vlak { right: 9.2rem; border-radius: 4.6rem; background: var(--op) }
+.porselein .muziek .vlak::after { content: ""; position: absolute; left: 23rem; right: 1.25rem; top: 1.25rem; bottom: 1.25rem; border-radius: 3.5rem; box-shadow: var(--naad) }
+.porselein .muziek > .hoes { left: 1.25rem; top: 1.25rem; bottom: 1.25rem; width: 20.6rem; height: auto; border-radius: 3.5rem; -webkit-mask-image: none; background: var(--in); box-shadow: var(--laag) }
+.porselein .muziek .titel, .porselein .muziek .lijn, .porselein .muziek .tijden, .porselein .muziek .onderaan { left: 24.8rem; right: 11.9rem; text-align: center; text-shadow: none }
+.porselein .muziek > .glas { left: auto; right: 15rem; top: 2.8rem; transform: translateX(calc(50% - 3.8rem)); max-width: 16rem; height: 4rem; padding: 0 1.3rem; background: var(--op); box-shadow: var(--hoogklein); font-weight: 650 }
+.porselein .muziek > .glas { right: auto; left: 32.1rem; transform: translateX(-50%) }
+.porselein .muziek .titel { bottom: 21.5rem }
+.porselein .muziek .titel h2 { font-size: 2.1rem; line-height: 1.15 }
+.porselein .muziek .titel p { font-size: 1.3rem; color: var(--zacht) }
+.porselein .muziek .onderaan { left: 24rem; right: 11.1rem; bottom: 13.8rem }
+.porselein .onderaan .knoppen { gap: .3rem }
+.porselein .onderaan button { width: 4.6rem; height: 4.6rem }
+.porselein .onderaan .knoppen img { width: 2.9rem; height: 2.9rem }
+.porselein .onderaan .knoppen .speel img { width: 3.5rem; height: 3.5rem }
+.porselein .onderaan .extra { width: 3.3rem; height: 3.3rem; margin: 0 }
+.porselein .onderaan .extra img { width: 1.6rem; height: 1.6rem }
+.porselein .onderaan > span { width: 3.3rem }
+.porselein .extra[aria-pressed=true] { background: var(--in); box-shadow: var(--laag) }
+.porselein .muziek .lijn { bottom: 10.6rem; height: 1.25rem; border-radius: .63rem }
+.porselein .muziek .lijn i { border-radius: .63rem }
+.porselein .muziek .tijden { bottom: 3.2rem; font-size: 1rem }
+.porselein .muziek .tijden::after { height: 3.2rem; margin-top: 1.2rem }
+.porselein .muziek > .kolomvak { position: absolute; right: 0; top: 0; bottom: 0; width: 7.4rem }
+.porselein .muziek > .blad { left: auto; right: 10.4rem; top: 1rem; background: var(--op); box-shadow: 0 0 0 1px var(--lijn), 0 1.5rem 3.5rem rgb(20 40 100 / .45) }
+.porselein .rij-speaker { font-weight: 600 }
+.porselein .rij-speaker[aria-current=true] { background: var(--in); box-shadow: var(--laag) }
+.porselein .rij-speaker .hoes { background: rgb(var(--bi) / .14) }
+.porselein .rij-speaker small { color: var(--zacht) }
+
+/* Kamers en andere keuzes in een groef */
+.porselein .balk { align-items: center; min-height: 4.1rem; margin-bottom: 1.5rem }
+.porselein .kamers, .porselein .wissel { gap: .25rem; padding: .4rem; border-radius: 2.3rem; background: var(--in); box-shadow: var(--laag) }
+.porselein .kamers { flex: 0 1 auto; margin: 0 auto 0 0; -webkit-mask-image: none }
+.porselein .kamers button { height: 3.3rem; min-width: 4.6rem; padding: 0 1.4rem; background: none; box-shadow: none; font-size: 1.05rem; font-weight: 650 }
+.porselein .kamers small { font-size: .82rem; line-height: 1; color: inherit; opacity: .9 }
+.porselein :is(.kamers, .wissel, .verloop .balk) [aria-pressed=true], .porselein .weekdagen [aria-pressed=true] { color: #fff; background: var(--blauw); box-shadow: 0 .3rem .6rem rgb(30 60 130 / .4) }
+.porselein .glasknop { height: 3.8rem; font-size: 1.1rem; font-weight: 650 }
+
+/* De overige schermen */
+.porselein .camera { border-radius: 3.6rem; padding: 1.5rem 1.9rem; background: var(--tegel); --rand: var(--hoog) }
+.porselein .breed .camera { height: auto }
+.porselein .camera i { background: rgb(255 255 255 / .16); box-shadow: none }
+.porselein .kleurblad { gap: 1.8rem; grid-auto-columns: 8.4rem }
+.porselein .kleurblad:has(.kaart) { grid-template-columns: 8.4rem 1fr }
+.porselein .kleurblad.metwit:has(.kaart) { grid-template-columns: 8.4rem 8.4rem 1fr }
+.porselein .energie { --van: #4a7bd0; --naar: #96baf0 }
+.porselein .tegel { border-radius: 2.2rem; padding: 1rem 1.6rem }
+.porselein .verloop { border-radius: 3rem; padding: 1.2rem 1.9rem }
+.porselein .verloop .balk { min-height: 0; margin-bottom: .8rem }
+.porselein :is(.tegel strong, .meet b) { font-weight: 300 }
+.porselein :is(.timer strong, .cijfers, .cijfers strong, .cijfers b, .nu strong) { font-weight: 200 }
+.porselein .weerblad { gap: 1.8rem }
+.porselein .weerblad .nu { color: #fff; background: var(--tegel); box-shadow: var(--hoog), inset 0 .45rem .9rem rgb(18 40 100 / .4) }
+.porselein #menu .kunst { width: 11rem; height: auto; filter: drop-shadow(0 .4rem .4rem rgb(16 36 90 / .4)) }
+.porselein .reeks { background: var(--groef); box-shadow: inset 1px 2px 3px rgb(40 70 140 / .35) }
+.porselein .reeks i { background: var(--blauw) }
+.porselein .agenda { gap: 1.8rem }
+.porselein .maand { padding: 1.4rem 1.2rem }
+.porselein .rooster .vandaag span { color: #fff; background: var(--blauw) }
+.porselein .rooster [aria-pressed=true]:not(.vandaag) span { background: var(--in); box-shadow: var(--laag) }
+.porselein .rooster .vandaag[aria-pressed=true] span { box-shadow: 0 0 0 .18rem var(--ring) }
+.porselein .dagen { padding: 1.9rem }
+.porselein .cijfers { font-size: 7.4rem }
+.porselein .cijfers div { gap: .2rem }
+.porselein .cijfers .rond { width: 4.25rem; height: 4.25rem }
+.porselein .weekdagen button { width: 4.8rem; height: 4.2rem; border-radius: 2.1rem }
+.porselein .laag2 { border-radius: 2.6rem; padding: 1rem }
+.porselein .laag2 button { border-radius: 1.8rem }
+.porselein .laag2 button.etage { background: var(--in); box-shadow: var(--laag) }
+.porselein .laag2 button:is([aria-current=true], [aria-pressed=true]) { --rustig: rgb(255 255 255 / .85); color: #fff; background: var(--blauw); box-shadow: var(--hoogklein) }
+.porselein select { font-weight: 650 }
+.porselein option { background: #1a253a; color: #cfe0ff }
+.porselein.dag option { background: #e3ebf7; color: #3f69ae }
+.porselein #melding { background: var(--blauw) }
+
+/* Het dok: losse knoppen; het gekozen scherm is ingedrukt */
+.porselein #dok { left: 22.9rem; right: 3rem; bottom: 2.7rem; height: 6.5rem; justify-content: space-between }
+.porselein #dok button { flex: 1 1 0; min-width: 0; align-content: start; gap: .55rem; font-size: .88rem; color: var(--zacht) }
+.porselein #dok button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.porselein #dok:has(button:nth-child(11)) button { font-size: .8rem; letter-spacing: -.035em }
+.porselein #dok i { --icoon: brightness(0) var(--fi) opacity(.72); --eigen: var(--fi); width: 4.5rem; height: 4.5rem; background: var(--op); box-shadow: var(--hoogklein) }
+.porselein #dok:has(button:nth-child(11)) i { width: 4rem; height: 4rem }
+.porselein #dok img { width: 2.1rem; height: 2.1rem }
+.porselein #dok [aria-current=true] { font-weight: 650; color: rgb(var(--bi)) }
+.porselein #dok [aria-current=true] i { --icoon: brightness(0) var(--fi); background: var(--in); box-shadow: var(--laag) }
+
+@media (orientation: landscape) {
+  /* Met huisgenoten erbij staan de vier knoppen naast elkaar. */
+  .porselein #links:has(#wie p) #knoppen { flex: 0 0 9.4rem; padding: .4rem .7rem; grid-template-columns: repeat(4, 1fr) }
+  .porselein #links:has(#wie p) #knoppen { flex-basis: 5.6rem; border-radius: 2.8rem }
+  .porselein #links:has(#wie p) #knoppen .rond { width: 3.7rem; height: 3.7rem }
+  .porselein #links:has(#wie p) #knoppen .rond img { width: 1.7rem; height: 1.7rem }
+}
+@media (orientation: portrait) {
+  .porselein #menu::before { left: auto; right: 2.8rem; top: 2.8rem; width: 20.9rem; height: 15.6rem }
+  .porselein #menu::after { left: auto; right: 3.65rem; top: 3.65rem; width: 19.2rem; height: 13.9rem }
+  .porselein.open #klok { left: 27.7rem; top: 9rem; font-size: 5.4rem }
+  .porselein.open #onder { left: 27.9rem; top: 4.6rem; width: 16.2rem; height: 12.5rem }
+  .porselein.open #datum { width: 8.5rem }
+  .porselein #menu #weerkunst { left: auto; right: 4.7rem; top: 4rem; width: 6.6rem }
+  .porselein button.los { left: 27rem; width: 18rem }
+  .porselein #agenda { top: 4.1rem; height: 4.6rem }
+  .porselein #wekker { top: 8.8rem; height: 5.4rem }
+  .porselein #weerknop { top: 14.3rem; height: 3rem }
+  .porselein #links { left: 2.8rem; right: auto; top: 2.8rem; bottom: auto; width: 21.5rem; height: 15.6rem; gap: .5rem; padding: 0 }
+  .porselein #knoppen { position: static; flex: 0 0 6.1rem; flex-direction: row; grid-template-columns: repeat(4, 1fr); padding: .4rem .8rem; border-radius: 3.1rem }
+  .porselein #knoppen .rond { width: 4.3rem; height: 4.3rem }
+  .porselein #zonmaan { height: 4.5rem; border-radius: 2.25rem }
+  .porselein #zonmaan i { width: 4.5rem; height: 4.5rem }
+  .porselein #zin { margin-top: -.6rem }
+  .porselein #wie { position: absolute; left: auto; right: .2rem; top: 6.9rem; margin: 0 }
+  .porselein #wie i { width: 2.5rem; height: 2.5rem }
+  .porselein #wie p + p { margin-left: -.8rem }
+  .porselein #vel, .porselein #menu:has(#dok button:nth-child(6)) #vel { left: 2.8rem; right: 2.8rem; top: 20.3rem; bottom: 10.6rem }
+  .porselein #dok { left: 2.6rem; right: 2.6rem; flex-wrap: nowrap; gap: 0 }
+  .porselein #dok button, .porselein #dok:has(button:nth-child(11)) button { flex: 1 1 0; font-size: .8rem; letter-spacing: -.03em }
+  .porselein #dok:has(button:nth-child(11)) i { width: 3.6rem; height: 3.6rem }
+  .porselein .thuis, .porselein .thuis.metrij { display: flex; flex-direction: column; gap: 1.6rem }
+  .porselein .kant { flex: 1.7 }
+  .porselein .kant.smal { flex: 1; flex-direction: row; gap: 1.8rem }
+  .porselein .kant.smal:only-child { max-width: none }
+  .porselein .kant.smal > * { flex: 1 1 0 !important; min-width: 0 }
+  .porselein .metrij .rij { flex: none; grid-template: none; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 4.9rem }
+  .porselein .kant.smal .putkaart .schijf { height: min(13.5rem, calc(100% - 1.8rem)) }
+  .porselein .breed > .speler:not(:only-child) .tijden::after { display: none }
+  .porselein .kolommen { grid-auto-columns: calc((100% - 6rem) / 5) }
+  .porselein .kolommen.meer { grid-auto-columns: calc((100% - 7.5rem) / 5.5) }
+  .porselein .lijst:has(.putkaart) { grid-template-columns: 1fr 1fr }
+  .porselein .klimaatblad { grid-template: minmax(0, 1fr) auto / 1fr }
+  .porselein .klimaatblad .schijf { height: min(29rem, calc(100% - 3rem)) }
+  .porselein .standen { display: grid; grid-template-columns: 1fr 1fr }
+  .porselein .standen .pil { height: 4.9rem }
+  .porselein .standen .pil:nth-last-child(2):nth-child(odd) { grid-column: 1 / -1 }
+  .porselein .meet { grid-column: 1 / -1; min-height: 6.5rem; padding: .6rem 1.9rem }
+  .porselein .muziek .vlak::after { left: 1.25rem; top: 27.2rem }
+  .porselein .muziek > .hoes { right: 10.5rem; width: auto; bottom: auto; height: 24.7rem }
+  .porselein .muziek .titel, .porselein .muziek .lijn, .porselein .muziek .tijden { left: 4rem; right: 13.2rem }
+  .porselein .muziek .onderaan { left: 3rem; right: 12.2rem }
+  .porselein .muziek > .glas { left: 2.6rem; top: 2.6rem; transform: none }
+  .porselein .muziek .titel { bottom: 15.6rem }
+  .porselein .muziek .onderaan { bottom: 9.8rem; height: 5.4rem }
+  .porselein .muziek .lijn { bottom: 7.6rem }
+  .porselein .muziek .tijden { bottom: 2.4rem }
+  .porselein .muziek .tijden::after { height: 1.9rem; margin-top: .6rem }
+}

@@ -1,0 +1,267 @@
+/* Het thema Amethist: één donkere behuizing met zacht reliëf en paars licht. Alles hangt onder .amethist, dus het thema HomeyView merkt hier niets van. Het rustscherm blijft gelijk.
+   Gemaakt voor de WebView van een oud lijstje (Chrome 106): geen color-mix, geen geneste regels, en gloed uit kleurverlopen in plaats van zware vervaging. */
+@font-face { font-family: Montserrat; src: url(/montserrat.ttf) format("truetype"); font-weight: 100 900; font-display: block }
+.amethist {
+  --wit: #f4f3fa; --grijs: #a3a2b4; --violet: #9b74ff; --licht: #b296ff; --kl: 155 116 255; --nu: #b296ff; --ring: #cbb8ff; --rustig: var(--grijs);
+  --portal: linear-gradient(145deg, #a684ff, #6a44e4);
+  /* De lichtrand loopt linksboven in en dooft rechtsonder uit: een verloop achter een doorzichtige lijn van een pixel. */
+  --randlicht: linear-gradient(135deg, rgb(196 200 235 / .46), rgb(150 150 190 / .12) 32%, rgb(255 255 255 / .04) 60%, rgb(150 140 200 / .15)) border-box;
+  --vlak: radial-gradient(70% 62% at 0 0, #2b2f3f, transparent 90%) padding-box, linear-gradient(155deg, #1b1c27, #13141b 55%, #111218) padding-box, var(--randlicht);
+  --knop: linear-gradient(145deg, #23242f, #13141b 70%) padding-box, var(--randlicht);
+  --kuil: radial-gradient(circle at 50% 42%, #0c0d12 30%, #15161f 72%);
+  --groef: #08090d;
+  --rim: 0 0 transparent; --rand: 0 1rem 1.9rem rgb(0 0 0 / .45); --bol: .4rem .55rem 1.1rem rgb(0 0 0 / .45);
+}
+.amethist.open { --tekst: var(--wit) }
+.amethist #menu, .amethist.open :is(#klok, #onder) { font-family: Montserrat, Inter, sans-serif; letter-spacing: -.01em }
+.amethist #menu :focus-visible { outline: 2px solid var(--ring) }
+
+/* Achtergrond en behuizing */
+.amethist #zacht { background: radial-gradient(46% 62% at 0 38%, #3c2597, transparent 78%), radial-gradient(34% 52% at 100% 92%, #0d5568, transparent 78%), #040408 }
+.amethist #zacht canvas { display: none }
+.amethist #zacht::after { inset: .875rem; border: 1px solid transparent; border-radius: 2.9rem; background: radial-gradient(38% 52% at 0 42%, rgb(74 43 194 / .24), transparent) padding-box, radial-gradient(70% 60% at 0 0, #181a26, transparent) padding-box, linear-gradient(160deg, #12131b, #0c0d13 60%, #0c0e15) padding-box, var(--randlicht) }
+
+/* Links: tijd, datum en weer los op het vlak, de plek en de knoppen onderaan */
+.amethist.open #klok { left: 2.35rem; top: 2.1rem; font-size: 5.5rem; font-weight: 600; letter-spacing: -.055em; line-height: 1; color: var(--wit) }
+.amethist.open #onder { left: 2.65rem; top: 7.7rem; gap: 0; width: 17.2rem; font-size: 1.18rem; color: #b9b8c9 }
+.amethist.open #graden { font-weight: 600; color: var(--wit) }
+.amethist button.los { left: 1.8rem; top: 7.7rem; width: 18.2rem; background: none; box-shadow: none }
+.amethist #wekker { top: 1.7rem; height: 6rem }
+.amethist #weerknop { top: 11.7rem }
+.amethist button.los[aria-pressed=true] { background: linear-gradient(90deg, rgb(110 70 240 / .34), rgb(110 70 240 / .06)) }
+.amethist #links { left: 2.65rem; bottom: 2.15rem; width: 17.4rem }
+.amethist #knoppen { order: 1; gap: 1rem; margin: 1.5rem 0 0 }
+.amethist #plek { font-size: 2rem; font-weight: 600; letter-spacing: -.03em; color: var(--licht) }
+.amethist #zin { font-size: 1rem; line-height: 1.75; color: var(--grijs) }
+.amethist #zin .let { color: var(--wit) }
+.amethist #zin .let::before { content: ""; display: inline-block; width: .56rem; height: .56rem; margin-right: .55rem; border-radius: 50%; background: #54c8ea }
+.amethist #wie { left: 2.5rem; top: 16.6rem; width: 17.6rem }
+
+/* Bouwstenen */
+.amethist :is(.kaart, .pil, .rond, .glasknop, .portal, .laag2, .laag2 button, .timer .tijd, .weekdagen button, .kolom, .wissel, #dok, .rij) { border: 1px solid transparent }
+.amethist #vel { left: 21.4rem; right: 1.65rem; top: 1.65rem; bottom: 9.1rem }
+.amethist .kop h1 { font-weight: 600 }
+.amethist .rond { width: 3.9rem; height: 3.9rem }
+.amethist :is(.rond, .glasknop, .tijd):active { background: var(--groef) }
+.amethist .rond img { width: 1.65rem; height: 1.65rem }
+.amethist .portal { color: #fff; box-shadow: 0 .35rem 1.2rem rgb(100 60 235 / .42) }
+/* Een verdiept rondje. kuil() geeft --teken: het icoon als sjabloon, zodat het elke kleur kan krijgen. */
+.amethist :is(.kuil, [data-tab] i, .pil i) { --ic: #8a899c; position: relative; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--kuil) }
+.amethist :is(.kuil, [data-tab] i, .pil i)::before { content: ""; width: 1.9rem; height: 1.9rem; background: var(--ic); -webkit-mask: var(--teken, linear-gradient(transparent, transparent)) center / contain no-repeat }
+.amethist :is(.kuil, [data-tab] i, .pil i) img { position: absolute; opacity: 0 }
+.amethist .kuil { width: 4.1rem; height: 4.1rem; box-shadow: .35rem .5rem 1.1rem rgb(0 0 0 / .42) }
+.amethist .aan .kuil { --ic: #efe9ff; background: radial-gradient(circle at 50% 82%, rgb(var(--kl) / .8), rgb(var(--kl) / .24) 42%, transparent 74%), #12131a }
+.amethist .aan[style*="--kl"] .kuil { --ic: rgb(var(--kl)) }
+
+.wip { position: relative; flex: none; width: 4.35rem; height: 2.35rem; border-radius: 1.2rem; background: var(--groef); box-shadow: 0 0 0 .25rem #171822, 0 0 0 .31rem rgb(255 255 255 / .06) }
+.wip::before { content: ""; position: absolute; inset: -.9rem -.5rem }
+.wip::after { content: ""; position: absolute; left: .19rem; top: .19rem; width: 1.97rem; height: 1.97rem; border-radius: 50%; background: linear-gradient(145deg, #85849a, #4a495a); transition: transform .3s }
+.wip[aria-checked=true] { background: linear-gradient(90deg, #150e38, #4d2fc0) }
+.wip[aria-checked=true]::after { transform: translateX(2rem); background: linear-gradient(145deg, #e0d3ff, #9b78ff); box-shadow: 0 0 .9rem rgb(140 100 255 / .6) }
+
+.regel { display: flex; align-items: center; gap: 1.1rem; font-size: .95rem; font-weight: 600 }
+.regel > img { width: 1.55rem; height: 1.55rem; flex: none; opacity: .68 }
+.regel em { min-width: 2.7rem; font-style: normal; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+.baan { position: relative; flex: 1; min-width: 0; height: 2.9rem; margin-right: .1rem; cursor: pointer }
+.baan s, .baan u { position: absolute; left: 0; right: 0; text-decoration: none }
+.baan s { top: 1.2rem; height: .5rem; border-radius: .25rem; overflow: hidden; background: var(--groef); box-shadow: 0 1px 0 rgb(255 255 255 / .07) }
+.baan i { position: absolute; inset: 0; border-radius: .25rem; background: linear-gradient(90deg, rgb(var(--kl) / .55), rgb(var(--kl))) }
+.baan u { top: .5rem; height: 1.9rem; transform-origin: 0 0; border-radius: 1rem 0 0 1rem; background: linear-gradient(transparent 8%, rgb(var(--kl) / .26) 48%, transparent 92%) }
+.baan b { position: absolute; left: 0; right: 0; top: .75rem; height: 1.4rem; pointer-events: none }
+.baan b::after { content: ""; box-sizing: border-box; position: absolute; top: 0; left: -.7rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #2c1b78; border: .25rem solid #f6f2ff; box-shadow: 0 .12rem .4rem rgb(0 0 0 / .5) }
+.tegeltje:not(.aan) .baan :is(i, u) { opacity: 0 }
+.tegeltje:not(.aan) .baan b::after { background: #15161d; border-color: #6a697b }
+.tegeltje:not(.aan) .regel em { color: #8a899c }
+
+/* Een apparaat of de lampen samen */
+.tegeltje { display: flex; flex-direction: column; min-width: 0; padding: 1.2rem 1.35rem .7rem; overflow: visible }
+.veegvlak { position: absolute; inset: 0; border-radius: inherit; cursor: pointer }
+.tegeltje :is(.boven > button, .baan) { position: relative; z-index: 1 }
+.tegeltje .boven { display: flex; align-items: center; gap: .9rem }
+.tegeltje .kuil { margin-right: auto }
+.tegeltje h2 { flex: none; margin-top: .55rem }
+.tegeltje .stil { flex: none; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.tegeltje .regel { margin-top: auto }
+.tegeltje .zeg { margin: auto 0 .9rem; font-weight: 600 }
+.tegeltje .boven .rond { width: 3.3rem; height: 3.3rem }
+.tegeltje .boven:has(.rond) { gap: .45rem }
+.tegeltje .ring { left: auto; bottom: auto; width: 2.45rem; height: 2.45rem; margin: 0 .2rem 0 0; box-shadow: none }
+.tegeltje .ring::before { inset: .5rem; background: #15161f }
+.tegeltje .ring::after { content: ""; position: absolute; inset: -.8rem -.35rem }
+.tegeltje .ring img { width: .5rem; height: .5rem; opacity: 0 }
+.raster { flex: 1; min-height: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 1.25rem }
+/* Meer dan zes: twee rijen die opzij schuiven, met een stukje van de volgende in beeld. De marge geeft de schaduw ruimte. */
+.raster.meer { grid-template: repeat(2, minmax(0, 1fr)) / none; grid-auto-flow: column; grid-auto-columns: calc((100% - 3.75rem) / 3.3); margin: 0 -.75rem -1.4rem -1rem; padding: 0 .75rem 1.4rem 1rem; overflow-x: auto; scrollbar-width: none }
+.raster::-webkit-scrollbar { display: none }
+#vel .raster :is(.baan, .baan *) { touch-action: none }
+
+/* De draaiknop */
+.draaikaart { overflow: visible }
+.schijf { display: block; overflow: visible; cursor: pointer }
+.draaikaart > .kuil { position: absolute; left: 1.5rem; top: 1.5rem }
+.draaikaart .schijf { position: absolute; left: 50%; top: 1.3rem; height: min(23rem, calc(100% - 7.2rem)); transform: translateX(-50%) }
+.draaikaart .graad { font: 600 66px Montserrat, Inter, sans-serif; letter-spacing: -.04em; fill: #fff }
+.draaikaart .graad .kl { font-size: 34px; font-weight: 500 }
+.draaikaart .binnen { font: 500 20px Montserrat, Inter, sans-serif; fill: #b9b8c9 }
+.draaikaart .zij { position: absolute; right: 1.2rem; top: 1.5rem; display: grid; gap: 2.6rem }
+.draaikaart .zij button:disabled { opacity: .35 }
+.draaikaart .zij [aria-pressed=true] { background: radial-gradient(circle, #0f4a3e, #14151d 75%) padding-box, var(--randlicht); box-shadow: 0 0 1.2rem rgb(69 230 198 / .22) }
+.draaikaart .voet { position: absolute; left: 1rem; right: 1rem; bottom: 1.3rem; display: grid; justify-items: center; pointer-events: none }
+.draaikaart .voet > * { max-width: 100% }
+.draaikaart h2 { font-size: 1.3rem }
+.draaikaart .status { display: flex; align-items: center; gap: .55rem; font-size: 1rem; color: var(--grijs) }
+.draaikaart .status::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: currentColor }
+.draaikaart select { margin-top: .8rem; max-width: 16rem; pointer-events: auto }
+.draaikaart .status:empty { display: none }
+.draaikaart[data-doet=heat] { --doet: #ffb27a } .draaikaart[data-doet=cool] { --doet: #54c8ea } .draaikaart[data-doet=eco] { --doet: #45e6c6 }
+.draaikaart:is([data-doet=heat], [data-doet=cool], [data-doet=eco]) :is(.status, .kuil) { --ic: var(--doet); color: var(--doet) }
+.draaikaart[data-doet=eco] .licht { opacity: .3 }
+.draaikaart[data-doet=eco] .bol, .zonderboog > .schijf :is(.licht, .bol) { display: none }
+
+/* Thuis */
+.amethist .kaarten, .amethist .kaarten:last-child { grid-template-rows: 1fr 1fr }
+.amethist :is(.kaarten.weinig, .kaarten.weinig:last-child) { grid-template-rows: 1fr }
+.amethist .kaarten.metdraai { grid-template-columns: minmax(0, 1fr) 21.5rem }
+.amethist .metdraai.n1 { grid-template-columns: 1fr }
+.amethist .metdraai .draaikaart:first-child { grid-column: 1; grid-row: 1 / -1 }
+.amethist .metdraai.n2 .breed { grid-column: auto }
+.amethist .metdraai.n4 { grid-template-columns: 1.1fr 1fr 1fr }
+.amethist .metdraai.n4 .breed { grid-column: 2 / -1 }
+.amethist .rij { min-height: 6rem; padding: 0 1rem; border-radius: 3rem; background: var(--vlak); box-shadow: var(--rand) }
+.amethist .rij .pil { background: none; box-shadow: none; height: 5.9rem; padding: 0 }
+.amethist .pil i { --ic: #c6bbee; width: 3.75rem; height: 3.75rem; background: var(--knop); border: 1px solid transparent }
+.amethist .pil[aria-pressed=true] { box-shadow: var(--rand) }
+.amethist .pil[aria-pressed=true] i { --ic: #efe9ff; background: radial-gradient(circle at 50% 82%, rgb(var(--kl) / .8), rgb(var(--kl) / .24) 42%, transparent 74%), #12131a }
+.amethist .pil[aria-pressed=false] i { --ic: #8a899c; background: var(--kuil) }
+
+/* Een tweede thermostaat past alleen klein. */
+.kaarten .draaikaart:not(:first-child) > .kuil { display: none }
+.kaarten .draaikaart:not(:first-child) .schijf { left: 1rem; top: .9rem; height: calc(100% - 4.1rem); transform: none }
+.kaarten .draaikaart:not(:first-child) .voet { bottom: .8rem }
+.kaarten .draaikaart:not(:first-child) .status { display: none }
+.kaarten .draaikaart:not(:first-child) .zij { gap: .5rem; top: 1rem; right: 1rem }
+.kaarten .draaikaart:not(:first-child) .rond { width: 3.3rem; height: 3.3rem }
+
+/* Speaker op Thuis */
+.amethist .speler { --rustig: var(--grijs) }
+.amethist .speler { grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr); gap: .5rem 1rem; padding: 1.2rem 1.35rem .7rem; overflow: visible }
+.amethist .speler .hoes { position: relative; inset: auto; width: 4rem; height: 4rem; padding: 0; border-radius: 50%; overflow: hidden; align-items: center; background: #1d1838; box-shadow: 0 0 0 .25rem #14151d, 0 0 0 .32rem rgb(var(--kl) / .6) }
+.amethist .speler .hoes::after { content: none }
+.amethist .speler .hoes > img:first-child { width: 1.8rem; height: 1.8rem }
+.amethist .speler .in { grid-column: 1 / 3; grid-row: 2; align-self: start; padding: 0; text-shadow: none }
+.amethist .speler .in h2 { font-size: 1.2rem }
+.amethist .speler .in .stil { font-size: .95rem }
+.amethist .speler .knoppen { grid-column: 2; grid-row: 1; justify-content: flex-end; align-items: center; gap: .7rem }
+.amethist .speler .knoppen button { flex: none; width: 3.3rem; height: 3.3rem }
+.amethist .speler .knoppen img { width: 1.55rem; height: 1.55rem }
+.amethist .speler .regel { grid-column: 1 / 3; grid-row: 3 }
+.amethist .speler .baan { z-index: 1 }
+.amethist :is(.speler, .muziek) .knoppen button { border: 1px solid transparent; border-radius: 50%; background: var(--knop); box-shadow: var(--bol) }
+.amethist :is(.speler, .muziek) .knoppen .speel { background: linear-gradient(145deg, #a987ff, #5b36dc); box-shadow: 0 .35rem 1.2rem rgb(100 60 235 / .48) }
+
+/* Muziek: de hoes ligt in de draaiknop en de boog is het nummer */
+.amethist .muziek .vlak { border: 1px solid transparent; background: var(--vlak) }
+.amethist .muziek > .schijf { left: 1.9rem; top: calc(50% - 13.8rem); width: 27.6rem; height: 27.6rem; pointer-events: none }
+.amethist .muziek > .hoes { left: 7.5rem; top: calc(50% - 8.2rem); width: 16.4rem; height: 16.4rem; border-radius: 50%; -webkit-mask-image: none; background: #1d1838 }
+.amethist .muziek > .lijn { display: none }
+.amethist .muziek .tijden { left: 5.7rem; right: auto; width: 20rem; top: calc(50% + 7.4rem); bottom: auto; font-size: .95rem; color: var(--grijs) }
+.amethist .muziek > .glas { left: 32rem; top: auto; bottom: calc(50% + 9rem); max-width: 24rem; height: 3.3rem; font-size: 1rem; border: 1px solid transparent; background: var(--knop) }
+.amethist .muziek .titel { left: 32rem; right: 2rem; bottom: calc(50% + .8rem); text-shadow: none }
+.amethist .muziek .titel h2 { font-size: 2.3rem; font-weight: 600 }
+.amethist .muziek .titel p { font-size: 1.15rem; color: var(--grijs) }
+.amethist .muziek .onderaan { left: 32rem; right: 2rem; top: calc(50% + 1.2rem); bottom: auto }
+.amethist .onderaan .knoppen { gap: .9rem; align-items: center }
+.amethist .onderaan button { width: 4.2rem; height: 4.2rem }
+.amethist .onderaan .speel { width: 5.4rem; height: 5.4rem }
+.amethist .onderaan .knoppen img { width: 1.9rem; height: 1.9rem }
+.amethist .onderaan .speel img { width: 2.4rem; height: 2.4rem }
+.amethist .onderaan .extra { width: 3.4rem; height: 3.4rem; margin: 0 }
+.amethist .onderaan .extra img { width: 1.8rem; height: 1.8rem }
+.amethist .onderaan > span { width: 3.4rem }
+.amethist .extra[aria-pressed=true] { background: radial-gradient(circle, #3a2690, #15122c 75%) }
+.amethist .muziek > .regel { left: 32rem; right: 2rem; top: calc(50% + 9rem) }
+.amethist .muziek > .blad { left: auto; right: 1rem; top: 1rem; background: #181924; box-shadow: 0 0 0 1px rgb(150 140 200 / .2), 0 1.5rem 3.5rem rgb(0 0 0 / .6) }
+
+/* Kamers en knoppen in een groef */
+.amethist .balk { align-items: center; min-height: 3.9rem; margin-bottom: 1.2rem }
+.amethist .kamers, .amethist .wissel { gap: .25rem; padding: .35rem; border-radius: 2.1rem; background: var(--groef); box-shadow: 0 1px 0 rgb(255 255 255 / .08) }
+.amethist .kamers { flex: 0 1 auto; margin: 0 auto 0 0; -webkit-mask-image: none }
+.amethist .kamers button { height: 3.2rem; min-width: 4.6rem; padding: 0 1.3rem; background: none; box-shadow: none; font-size: 1.05rem; color: var(--grijs) }
+.amethist .kamers small { font-size: .85rem; line-height: 1; color: inherit }
+.amethist :is(.kamers, .wissel, .verloop .balk) [aria-pressed=true] { color: #fff; background: var(--portal) }
+.amethist .glasknop { height: 3.6rem; font-size: 1.05rem }
+
+/* De overige schermen: dezelfde kaarten en knoppen, met paars voor wat gekozen is */
+.amethist .lijst { gap: 1.25rem; margin: 0 -1.6rem 0 -1rem; padding: 0 1.6rem 2rem 1rem; border-radius: 0 }
+.amethist .lijst .draaikaart { height: 27rem }
+.amethist .lijst:has(> .draaikaart:only-child) { flex: 1; grid-template: minmax(0, 1fr) / 1fr; padding-bottom: 0; overflow: visible }
+.amethist .lijst > .draaikaart:only-child { height: auto }
+.amethist .lijst .draaikaart:has(select) .schijf { height: min(23rem, calc(100% - 11.2rem)) }
+.amethist .lijst .draaikaart:not(:only-child) .zij { gap: 1rem }
+.amethist .lijst .draaikaart:not(:only-child) .schijf { left: 46% }
+.amethist .lijst .draaikaart:not(:only-child) > .kuil { left: 1.1rem; top: 1.1rem; width: 3.3rem; height: 3.3rem }
+.amethist .camera { background: linear-gradient(160deg, #2b2f3f, #13141b 70%) padding-box, var(--randlicht) }
+.amethist .camera i { background: var(--knop) }
+.amethist .camera::before { box-shadow: inset 0 0 0 1px rgb(196 200 235 / .16) }
+.amethist .energie { --van: #9b74ff; --naar: #45c9e6 }
+.amethist :is(.tegel strong, .timer strong, .cijfers, .cijfers strong, .cijfers b, .nu strong) { font-weight: 600; letter-spacing: -.055em }
+.amethist .timer strong { font-size: 8rem }
+.amethist .cijfers { font-size: 7.4rem }
+.amethist .cijfers strong { width: 12rem }
+.amethist .rooster .vandaag span { background: var(--portal) }
+.amethist .rooster [aria-pressed=true] span { box-shadow: 0 0 0 .16rem var(--ring) }
+.amethist .reeks { background: var(--groef) }
+.amethist .reeks i { background: linear-gradient(90deg, #54c8ea, #9b74ff) }
+.amethist .laag2 button.etage { background: var(--kuil) }
+.amethist .laag2 [aria-current=true], .amethist .laag2 [aria-pressed=true] { box-shadow: 0 0 0 .14rem var(--violet) }
+.amethist select { border: 1px solid transparent }
+
+/* Het dok is één balk; het gekozen scherm licht op */
+.amethist #dok { left: 21.4rem; right: 1.65rem; bottom: 1.4rem; height: 6.5rem; padding: 0 1rem; border-radius: 3.25rem; background: var(--vlak); box-shadow: var(--rand) }
+.amethist #dok button { position: relative; flex: 1 1 0; min-width: 0; height: 100%; align-content: center; gap: .15rem; font-size: .88rem; color: #9a99ac }
+.amethist #dok:has(button:nth-child(11)) button { font-size: .8rem; letter-spacing: -.045em }
+.amethist #dok button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.amethist #dok i { width: 3.4rem; height: 3.1rem; background: none; box-shadow: none }
+.amethist #dok [aria-current=true] { color: var(--licht) }
+.amethist #dok [aria-current=true] i { --ic: #b296ff; width: 3.5rem; height: 3.5rem; margin-top: -.5rem; background: radial-gradient(circle, #2a1d63, #15122c 72%); box-shadow: 0 0 0 1px rgb(150 115 255 / .5), 0 0 1.4rem rgb(110 70 240 / .42) }
+.amethist #dok [aria-current=true]::after { content: ""; position: absolute; left: 50%; bottom: .45rem; width: .42rem; height: .42rem; margin-left: -.21rem; border-radius: 50%; background: var(--violet) }
+
+@media (orientation: landscape) {
+  /* Vier kaarten naast elkaar: de thermostaat is smal, dus de knoppen komen onder de draaiknop. */
+  .n4 .draaikaart:first-child .schijf { top: 6rem; height: auto; width: calc(100% - 1.6rem) }
+  .amethist .n4 .speler:not(.breed) .knoppen { gap: .4rem }
+  .amethist .n4 .speler:not(.breed) .knoppen button { width: 2.8rem; height: 2.8rem }
+  .n4 .draaikaart:first-child .voet { bottom: 5.4rem }
+  .n4 .draaikaart:first-child .zij { top: auto; left: 0; right: 0; bottom: 1.1rem; display: flex; justify-content: center; gap: .7rem }
+}
+@media (orientation: portrait) {
+  .amethist #links { left: auto; right: 2.6rem; top: 2.1rem; bottom: auto; width: 20rem; padding-right: 5.2rem }
+  .amethist #knoppen { margin: 0 }
+  .amethist #zin { line-height: 1.5 }
+  .amethist #wie { width: auto }
+  .amethist #vel, .amethist #menu:has(#dok button:nth-child(6)) #vel { left: 1.65rem; top: 16.2rem; bottom: 9.1rem }
+  .amethist #dok { left: 1.65rem; flex-wrap: nowrap; gap: 0; padding: 0 .8rem }
+  .amethist #dok button, .amethist #dok:has(button:nth-child(11)) button { flex: 1 1 0; font-size: .8rem; letter-spacing: -.03em }
+  .raster { grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)) }
+  .raster.meer { grid-template-rows: repeat(3, minmax(0, 1fr)); grid-auto-columns: calc((100% - 2.5rem) / 2.25) }
+  .amethist .kaarten.metdraai { grid-template: minmax(0, 1fr) 15rem / repeat(2, minmax(0, 1fr)) }
+  .amethist .metdraai .draaikaart:first-child { grid-area: 1 / 1 / 2 / -1 }
+  .amethist .metdraai.n1 { grid-template-rows: 1fr }
+  .amethist .metdraai.n2 .breed { grid-column: 1 / -1 }
+  .amethist .metdraai.n4 { grid-template-rows: minmax(0, 1fr) 13rem 9.5rem }
+  .amethist .metdraai.n4 .breed { grid-column: 1 / -1 }
+  .draaikaart .schijf { height: min(27rem, calc(100% - 6.6rem)) }
+  .amethist .lijst:has(.draaikaart) { grid-template-columns: 1fr }
+  .amethist .lijst .draaikaart:only-child:has(.schijf) .schijf { height: min(38rem, calc(100% - 11rem)); max-width: calc(100% - 12rem); top: 2.4rem }
+  .amethist .rij { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 .8rem; gap: .6rem }
+  .amethist .rij .pil { gap: .6rem; font-size: 1rem }
+  .amethist .rij .pil i { width: 3.3rem; height: 3.3rem }
+  .amethist .muziek > .schijf { left: calc(50% - 14.5rem); top: 5rem; width: 29rem; height: 29rem }
+  .amethist .muziek > .hoes { left: calc(50% - 8.6rem); top: 10.9rem; width: 17.2rem; height: 17.2rem }
+  .amethist .muziek .tijden { left: calc(50% - 10.6rem); width: 21.2rem; top: 27.2rem }
+  .amethist .muziek > .glas { left: 1.4rem; top: 1.4rem; bottom: auto }
+  .amethist .muziek .titel { left: 4rem; right: 4rem; top: 35rem; bottom: auto; text-align: center }
+  .amethist .muziek .onderaan { left: 8rem; right: 8rem; top: auto; bottom: 5.4rem }
+  .amethist .muziek > .regel { left: 6rem; right: 6rem; top: auto; bottom: 1.6rem }
+}
+@media (prefers-reduced-motion: reduce) { .wip::after { transition: none } }

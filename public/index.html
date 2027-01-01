@@ -7,6 +7,8 @@
 <link rel="icon" href="/logo.svg">
 <link rel="stylesheet" href="/stijl.css">
 <link rel="stylesheet" href="/menu.css">
+<link rel="stylesheet" href="/amethist.css">
+<link rel="stylesheet" href="/porselein.css">
 <script type="module" src="/start.js"></script>
 </head>
 <body>
@@ -33,16 +35,21 @@
 <div id="menu" inert>
   <div id="links">
     <div id="knoppen">
+      <button id="plekknop" class="rond alleenvol" type="button" aria-label="Kies een plek"><img src="/iconen/vol/plek.svg" alt=""></button>
+      <button id="agendaknop" class="rond alleenvol" type="button" aria-label="Agenda"><img src="/iconen/vol/agenda.svg" alt=""></button>
       <button id="instellen" class="rond" type="button" aria-label="Instellingen"><img src="/iconen/instellen.svg" alt=""></button>
       <button id="stil" class="rond" type="button" aria-label="Stil" hidden><img src="/iconen/bel.svg" alt=""></button>
+      <button id="wekkerknop" class="rond alleenvol" type="button" aria-label="Wekker"><img src="/iconen/vol/bel.svg" alt=""></button>
     </div>
     <button id="plek" type="button"><span id="pleknaam"></span><img src="/iconen/omlaag.svg" alt=""></button>
     <p id="zin"></p>
     <div id="wie" class="mensen"></div>
+    <button id="zonmaan" class="alleenvol" type="button" role="switch" aria-label="Donker"><i><img class="zon" src="/iconen/vol/zon.svg" alt=""><img class="maan" src="/iconen/vol/maan.svg" alt=""></i></button>
   </div>
   <button id="wekker" class="los" type="button" aria-label="Wekker"></button>
   <button id="agenda" class="los" type="button" aria-label="Agenda"></button>
   <button id="weerknop" class="los" type="button" aria-label="Weersvoorspelling"></button>
+  <img id="weerkunst" alt="" hidden>
   <main id="vel"></main>
   <nav id="dok"></nav>
 </div>

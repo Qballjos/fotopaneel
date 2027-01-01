@@ -35,8 +35,16 @@
       <fieldset id="klok" class="beeldkeuze"><legend>Klok</legend></fieldset>
       <p id="liggend" hidden>Een liggend scherm toont met deze klok alleen liggende foto's, een staand scherm alleen staande. Alle foto's zie je met Tijd in de hoek.</p>
       <div class="velden">
-        <label>Kleuren <select id="thema"><option value="donker">Donker</option><option value="licht">Licht</option><option value="automatisch">Automatisch, met de zon mee</option></select></label>
+        <label>Taal <select id="taal"></select></label>
+        <label>Regio <select id="regio"></select></label>
       </div>
+      <p>De regio bepaalt de klok (12 of 24 uur), °C of °F en hoe een datum eruitziet.</p>
+      <div class="velden">
+        <label>Thema <select id="stijl"><option value="homeyview">HomeyView</option><option value="amethist">Amethist</option><option value="porselein">Porselein</option></select></label>
+        <label id="kleuren">Kleuren <select id="thema"><option value="donker">Donker</option><option value="licht">Licht</option><option value="automatisch">Automatisch, met de zon mee</option></select></label>
+      </div>
+      <p id="stijl-amethist" hidden>Amethist is altijd donker, met verlichte knoppen en een grote draaiknop voor de thermostaat.</p>
+      <p id="stijl-porselein" hidden>Porselein is zacht reliëf in blauw. Met de schuif in het menu wissel je tussen licht en donker.</p>
       <p id="themauitleg" hidden>Homey geeft geen locatie, dus de zonsondergang is niet bekend. Tot die er is, blijft automatisch donker.</p>
       <p id="fotouitleg"></p>
       <div id="albums" class="lijst"></div>
