@@ -1,4 +1,4 @@
-FROM node:22-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 LABEL org.opencontainers.image.source=https://github.com/Qballjos/homeyview org.opencontainers.image.licenses=MIT
 # De twee stuurprogramma's zijn voor VIDEO_HARDWARE=vaapi (Intel en AMD); dat van Intel bestaat niet voor arm64 (Raspberry Pi). tini ruimt gestopte omzettingen op.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg mesa-va-drivers tini $([ "$(dpkg --print-architecture)" = amd64 ] && echo intel-media-va-driver) && rm -rf /var/lib/apt/lists/*

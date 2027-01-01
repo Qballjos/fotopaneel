@@ -29,7 +29,8 @@ async function tabblad(t) {
   t.after(() => ws.close())
   ws.onmessage = ({ data }) => {
     const { id, method, params, ...antwoord } = JSON.parse(data)
-    if (id) { wacht.get(id)(antwoord); wacht.delete(id) }
+    const klaar = wacht.get(id)
+    if (typeof klaar === 'function') { wacht.delete(id); klaar(antwoord) }
     if (method === 'Runtime.exceptionThrown') fouten.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text)
   }
   let nr = 0
@@ -130,7 +131,7 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
   /** Zet de vinger neer op het eerste punt en volg de rest; punten zijn delen van de breedte en de hoogte. */
   const veeg = (q, ...punten) => vraag(`(() => { const v = document.querySelector('${q}'), r = v.getBoundingClientRect(); v.setPointerCapture = () => {}
     const doe = (soort, [x, y]) => v.dispatchEvent(new PointerEvent(soort, { pointerId: 1, bubbles: true, clientX: r.left + r.width * x, clientY: r.top + r.height * y }))
-    const p = ${JSON.stringify(punten)}; doe('pointerdown', p[0]); for (const x of p.slice(1)) doe('pointermove', x); doe('pointerup', p.at(-1)) })()`)
+    const p = [${punten.map(([x, y]) => `[${+x}, ${+y}]`)}]; doe('pointerdown', p[0]); for (const x of p.slice(1)) doe('pointermove', x); doe('pointerup', p.at(-1)) })()`)
   const gestuurd = async (stand, klopt, wat) => {
     for (let n = 0; n < 50; n++) { const w = api.gedaan.filter(([, c]) => c === stand).at(-1)?.[2]; if (w !== undefined && klopt(w)) return w; await new Promise(r => setTimeout(r, 100)) }
     assert.fail(`${wat}: ${JSON.stringify(api.gedaan)}`)
