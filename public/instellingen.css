@@ -4,21 +4,54 @@ body.kwart, .kwart * { touch-action: none !important } /* dan schuift schuif.js 
 html { -webkit-tap-highlight-color: transparent } /* een vlak over de getikte toets verraadt de pincode */
 [hidden] { display: none !important }
 /* Dezelfde kleuren als het menu: regels.js zet --waas, --glas en --inkt. */
-body { color-scheme: dark; --inkt: 255 255 255; --waas: 10 8 18; --glas: 20 18 32; --grond: rgb(var(--waas)); --vlak: rgb(var(--inkt) / .05); --veld: rgb(var(--inkt) / .07); --gekozen: rgb(var(--inkt) / .18); --lijn: rgb(var(--inkt) / .3); --rustig: rgb(var(--inkt) / .76); --icoon: invert(1); --rim: inset 1px 1px 0 rgb(255 255 255 / .2), inset -1px -1px 0 rgb(255 255 255 / .08); --bol: var(--rim), 0 3px 8px rgb(0 0 0 / .16) }
-body.dag { color-scheme: light; --vlak: rgb(var(--glas) / .3); --veld: rgb(var(--glas) / .55); --gekozen: rgb(var(--inkt) / .13); --lijn: rgb(var(--inkt) / .35); --icoon: opacity(.85); --rim: inset 1px 1px 0 rgb(255 255 255 / .55), inset -1px -1px 0 rgb(255 255 255 / .25); --bol: var(--rim), 0 3px 8px rgb(30 30 60 / .09) }
+body { color-scheme: dark; --inkt: 255 255 255; --waas: 10 8 18; --glas: 20 18 32; --grond: rgb(var(--waas)); --vlak: rgb(var(--glas) / .55); --veld: rgb(var(--inkt) / .1); --gekozen: rgb(var(--inkt) / .17); --spoor: rgb(var(--inkt) / .22); --aan: #34b866; --ring: rgb(var(--inkt)); --naast: #34303d; --lijn: rgb(var(--inkt) / .3); --rustig: rgb(var(--inkt) / .76); --icoon: invert(1); --rim: inset 1px 1px 0 rgb(255 255 255 / .2), inset -1px -1px 0 rgb(255 255 255 / .08); --bol: var(--rim), 0 3px 8px rgb(0 0 0 / .16) }
+body.dag { color-scheme: light; --vlak: rgb(var(--glas) / .5); --veld: rgb(var(--glas) / .6); --gekozen: rgb(var(--glas) / .85); --spoor: rgb(var(--inkt) / .24); --aan: #1f9a50; --naast: #d5dae3; --lijn: rgb(var(--inkt) / .35); --icoon: opacity(.85); --rim: inset 1px 1px 0 rgb(255 255 255 / .55), inset -1px -1px 0 rgb(255 255 255 / .25); --bol: var(--rim), 0 3px 8px rgb(30 30 60 / .09) }
 option { background: var(--grond) }
 body { background: var(--grond); color: rgb(var(--inkt)); font: 16px/1.5 Inter, sans-serif; letter-spacing: -.011em }
-/* Vult het scherm: links de onderdelen en opslaan, rechts het gekozen deel. Alleen dat deel schuift. */
-main { height: 100vh; max-width: 1280px; margin: 0 auto; padding: 28px; display: grid; grid-template: "kop deel" auto "delen deel" 1fr "voet deel" auto / 240px minmax(0, 1fr); gap: 20px 28px }
-header { grid-area: kop }
+/* De foto van het scherm ligt er wazig achter, net als bij het menu. */
+#waas { position: fixed; z-index: -1; inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); object-fit: cover; filter: blur(46px); opacity: .42; pointer-events: none }
+/* Vult het scherm: links de onderdelen, rechts het gekozen deel. Alleen wat niet past schuift. */
+main { height: 100vh; max-width: 1280px; margin: 0 auto; padding: 24px 28px 24px 24px; display: grid; grid-template: "kop deel" auto "delen deel" minmax(0, 1fr) "delen voet" auto / 336px minmax(0, 1fr); gap: 14px 28px }
+header { grid-area: kop; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 56px }
+#stand { flex: 1 1 100%; font-size: 16px }
+#stand:empty { display: none }
+.rond { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--veld); box-shadow: var(--rim); color: inherit }
+.rond svg { width: 14px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round }
 form { display: contents }
-nav { grid-area: delen; display: grid; gap: 8px; align-content: start }
-h1 { font-size: 30px; font-weight: 650; letter-spacing: -.03em; margin-bottom: 8px }
-h2 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; margin-bottom: 6px }
+nav { grid-area: delen; display: grid; gap: 14px; align-content: start; overflow-y: auto; scrollbar-width: none; margin: -14px; padding: 14px }
+nav::-webkit-scrollbar { display: none }
+.groep { padding: 6px; border-radius: 26px; background: var(--vlak); box-shadow: var(--rim) }
+.groep h2 { font-size: 15px; letter-spacing: 0; color: var(--rustig); margin: 0; padding: 4px 12px 3px }
+.groep :is(button, a) { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-content: center; align-items: center; column-gap: 13px; width: 100%; height: auto; min-height: 48px; padding: 2px 10px; border-radius: 20px; background: none; box-shadow: none; color: inherit; text-align: left; text-decoration: none; line-height: 1.18 }
+.groep [hidden] { display: none }
+.groep i, .lijst i { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--k); box-shadow: inset 1px 1px 1px rgb(255 255 255 / .35) }
+.groep i { grid-row: 1 / 3 }
+.groep img { width: 20px; height: 20px }
+.groep b { font-size: 18px; font-weight: 600 }
+.groep small { font-size: 14.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.groep b:has(+ :empty) { grid-row: 1 / 3 }
+.groep small:empty { display: none }
+/* De kleuren van het dok. */
+.groep [value=uiterlijk] { --k: linear-gradient(#c0159b, #f0365f) }
+.groep [value=klokdeel] { --k: linear-gradient(#62636d, #33343b) }
+.groep [value=fotodeel] { --k: linear-gradient(#0f9a8c, #0b6f74) }
+.groep [value=helder] { --k: linear-gradient(#ffb12e, #f08400) }
+.groep [value=geluid] { --k: linear-gradient(#8a4be0, #5e2bb8) }
+.groep [value=opthuis] { --k: linear-gradient(#5b5c70, #37384a) }
+.groep [value=taaldeel] { --k: linear-gradient(#3d6df0, #2947c4) }
+.groep [value=apparaat] { --k: linear-gradient(#62636d, #33343b) }
+.groep [value=overal] { --k: linear-gradient(#25ace8, #247bd2) }
+.groep [value=muziekdeel] { --k: linear-gradient(#8a4be0, #5e2bb8) }
+.groep [value=perplek] { --k: linear-gradient(#3fbf7f, #1f7d55) }
+.groep a { --k: linear-gradient(#5b7cf0, #3148c8) }
+.voorwie { margin-bottom: 14px }
+h1 { font-size: 30px; font-weight: 650; letter-spacing: -.035em }
+h2 { font-size: 30px; font-weight: 650; letter-spacing: -.035em }
+section > h2 { min-height: 56px; display: flex; align-items: center; margin-bottom: 14px }
 h4 { font-size: 14px; font-weight: 600; margin: 16px 0 8px }
-h3 { font-size: 16px; font-weight: 600; margin: 24px 0 8px }
+h3 { font-size: 20px; font-weight: 600; margin: 24px 0 8px }
 p, small { color: var(--rustig) }
-section { grid-area: deel; position: relative; /* houdt de verborgen keuzerondjes binnen, anders schuift de hele pagina */ overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lijn) transparent; padding: 24px; border-radius: 26px; background: var(--vlak); box-shadow: var(--rim) }
+section { grid-area: deel; position: relative; /* houdt de verborgen keuzerondjes binnen, anders schuift de hele pagina */ overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lijn) transparent; margin: 0 -14px -14px; padding: 0 14px 14px }
 section > p { max-width: 65ch }
 .velden { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px }
 .velden + p { margin-top: 12px }
@@ -29,26 +62,40 @@ section > p { max-width: 65ch }
 input:not([type=checkbox], [type=radio]), select { font: inherit; color: rgb(var(--inkt)); height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--lijn); background: var(--veld); min-width: 150px; max-width: 100% }
 ol + p { margin-top: 8px }
 ol { display: grid; gap: 6px; padding-left: 1.4em; margin-top: 8px; color: var(--rustig); max-width: 46rem }
-.lijst { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; margin-top: 12px }
-.lijst label { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; border-radius: 16px; background: var(--veld); cursor: pointer; overflow-wrap: anywhere }
+.lijst { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 8px; margin-top: 12px; padding: 8px; border-radius: 28px; background: var(--vlak); box-shadow: var(--rim) }
+.lijst:empty { display: none }
+.lijst label { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 14px; border-radius: 20px; font-weight: 600; cursor: pointer; overflow-wrap: anywhere }
+.lijst small { font-weight: 500 }
+/* Een vinkje is een schakelaar, achteraan de regel. */
+.lijst [type=checkbox] { -webkit-appearance: none; appearance: none; order: 1; margin-left: auto; position: relative; flex: none; width: 62px; height: 38px; border-radius: 19px; background: var(--spoor); cursor: pointer; transition: background-color .2s }
+.lijst [type=checkbox]::before { content: ""; position: absolute; left: 4px; top: 4px; width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgb(0 0 0 / .3); transition: transform .2s }
+.lijst :checked[type=checkbox] { background: var(--aan) }
+.lijst :checked[type=checkbox]::before { transform: translateX(24px) }
+.lijst label:has(:disabled) { opacity: .45; cursor: default }
+.lijst [type=radio] { width: 28px; height: 28px; flex: none; accent-color: #f0365f }
+#thuisSoorten { grid-template-columns: 1fr }
+#thuisSoorten label { min-height: 72px; font-size: 20px }
+#thuisSoorten i { width: 46px; height: 46px }
+@media (prefers-reduced-motion: reduce) { .lijst [type=checkbox], .lijst [type=checkbox]::before { transition: none } }
 .metbalk { display: flex; align-items: center; gap: 22px; margin: 14px 0 20px; max-width: 65ch }
 .metbalk b { color: rgb(var(--inkt)) }
 .balk { position: relative; flex: none; width: 88px; height: 200px; border-radius: 24px; background: var(--veld); box-shadow: var(--rim); overflow: hidden; touch-action: none; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 20px }
 .balk i { position: absolute; inset: 0; will-change: transform; background: rgb(var(--inkt) / .38) }
 #volume img { position: relative; width: 30px; height: 30px; pointer-events: none; filter: brightness(0) var(--icoon) }
 .lijst small { display: block; line-height: 1.3 }
-.lijst img { width: 28px; height: 28px; flex: none; object-fit: contain; filter: brightness(0) var(--icoon) }
-.lijst input { width: 22px; height: 22px; flex: none; accent-color: #f0365f }
+.lijst img { width: 28px; height: 28px; flex: none; object-fit: contain }
+.lijst img, #kleuren img { filter: brightness(0) var(--icoon) }
+:is(.lijst, .groep) i img { width: 22px; height: 22px; filter: var(--opkleur, none) }
 :focus-visible { outline: 3px solid rgb(var(--inkt)); outline-offset: 2px }
-footer { grid-area: voet; display: grid; gap: 10px; text-align: center }
+footer { grid-area: voet; display: flex; align-items: center; justify-content: flex-end; gap: 20px; padding: 8px 8px 8px 24px; border-radius: 34px; background: var(--vlak); box-shadow: var(--rim); font-weight: 600 }
 button { font: inherit; font-weight: 650; color: #fff; height: 52px; padding: 0 30px; border: 0; border-radius: 26px; cursor: pointer; background: linear-gradient(30deg, #b801d4, #ff0046 60%, #ff7f00 115%); box-shadow: var(--bol) }
-nav button, #soorten button, #klanksoorten button { height: auto; min-height: 52px; padding: 6px 20px; border-radius: 18px; background: var(--veld); color: inherit; text-align: left }
-nav a { display: flex; align-items: center; min-height: 52px; padding: 6px 20px; border-radius: 18px; background: var(--veld); box-shadow: var(--bol); color: inherit; font-weight: 650; text-decoration: none }
+#soorten button, #klanksoorten button { height: auto; min-height: 52px; padding: 6px 20px; border-radius: 18px; background: var(--veld); color: inherit; text-align: left }
 #klanksoorten { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 }
-#soorten { display: flex; gap: 8px; margin: 18px -24px 0; padding: 0 24px 18px; overflow-x: auto; scrollbar-width: none }
+#soorten { display: flex; gap: 8px; margin: 18px -14px 0; padding: 2px 14px 10px; overflow-x: auto; scrollbar-width: none }
 #soorten::-webkit-scrollbar { display: none }
 #soorten button, #klanksoorten button { flex: none; border-radius: 32px }
-nav [aria-current=true], #soorten [aria-pressed=true], #klanksoorten [aria-pressed=true] { background: var(--gekozen); box-shadow: inset 0 0 0 2px rgb(var(--inkt) / .85), var(--bol) }
+nav [aria-current=true] { background: var(--gekozen) }
+#soorten [aria-pressed=true], #klanksoorten [aria-pressed=true] { background: var(--gekozen); box-shadow: inset 0 0 0 2px rgb(var(--inkt) / .85), var(--bol) }
 button.stil { color: inherit; background: rgb(var(--inkt) / .13); margin-top: 12px }
 #bellen label { flex: 1 1 100% }
 #bellen input { width: 100% }
@@ -57,17 +104,13 @@ button:disabled { opacity: .45; cursor: default }
 .terug { display: inline-flex; align-items: center; min-height: 48px; color: rgb(var(--inkt)); font-weight: 600; text-decoration: none }
 /* Geopend vanaf het scherm zelf: grotere aanraakvlakken. */
 .scherm { font-size: 19px }
-.scherm input:not([type=checkbox], [type=radio]), .scherm select, .scherm .lijst label, .scherm button, .scherm nav a, .scherm .terug { min-height: 64px }
-.scherm .lijst input { width: 30px; height: 30px }
+.scherm input:not([type=checkbox], [type=radio]), .scherm select, .scherm .lijst label, .scherm button:not(nav *), .scherm .terug { min-height: 64px }
 .scherm main { max-width: none }
 .scherm #soorten button, .scherm #klanksoorten button { min-height: 64px }
-.scherm section > h2 { display: none }
 .scherm #perplek .velden { margin-top: 0 }
-.scherm .lijst { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)) }
 
 /* De klok en de camera kies je aan een voorbeeld. */
-.beeldkeuze { border: 0; padding: 0; min-width: 0; margin-top: 14px; display: grid; grid-template-columns: repeat(4, minmax(0, 240px)); gap: 14px }
-.scherm .beeldkeuze { margin-top: 0 }
+.beeldkeuze { border: 0; padding: 0; min-width: 0; margin-top: 7px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px }
 .beeldkeuze legend { padding: 0; margin-bottom: 8px; color: var(--rustig) }
 .beeldkeuze label { display: grid; gap: 8px; text-align: center; font-weight: 600; cursor: pointer }
 .beeldkeuze input { position: absolute; opacity: 0; pointer-events: none }
@@ -78,31 +121,61 @@ button:disabled { opacity: .45; cursor: default }
 .voorbeeld.wijzers { background: #f2532f; color: #160500 }
 .voorbeeld.wijzers text { fill: #160500 }
 .voorbeeld.hoek text { fill: #fff }
-.beeldkeuze :checked + .voorbeeld { box-shadow: 0 0 0 3px var(--grond), 0 0 0 6px rgb(var(--inkt)) }
+.beeldkeuze :checked + .voorbeeld { box-shadow: 0 0 0 4px var(--naast), 0 0 0 7px var(--ring) }
 .beeldkeuze :focus-visible + .voorbeeld { outline: 3px solid rgb(var(--inkt)); outline-offset: 8px }
 
-/* Laag scherm: de onderdelen twee aan twee, zodat Opslaan in beeld blijft. */
-@media (orientation: landscape) and (max-height: 840px) {
-  .scherm main { padding: 20px; gap: 14px 20px }
-  .scherm nav { grid-template-columns: 1fr 1fr }
-  .scherm nav button, .scherm nav a { padding: 4px 8px; text-align: center; justify-content: center; font-size: 17px }
+/* Het thema kies je aan het echte menu: groot wat er nu is, eronder de drie thema's. */
+.themakeuze { display: grid; grid-template-columns: minmax(0, min(600px, calc((100vh - 322px) * 1.6))) minmax(0, 1fr); gap: 28px; align-items: start }
+.themakeuze h3 { font-size: 28px; font-weight: 650; letter-spacing: -.03em; margin: 0 0 4px }
+.toestel { padding: 12px; border-radius: 26px; background: #08080a; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 14px 30px rgb(0 0 0 / .25) }
+.toestel img { display: block; width: 100%; aspect-ratio: 1.6; border-radius: 15px }
+#kleuren { border: 0; min-width: 0; margin: 20px 0 0; display: grid; gap: 4px; padding: 5px; border-radius: 25px; background: var(--vlak); box-shadow: var(--rim) }
+#kleuren label { position: relative; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 4px 14px; border-radius: 20px; font-weight: 600; line-height: 1.2; cursor: pointer }
+#kleuren label:has(:checked) { background: var(--gekozen) }
+#kleuren label:has(:focus-visible) { outline: 3px solid rgb(var(--inkt)) }
+#kleuren input { position: absolute; opacity: 0; pointer-events: none }
+#kleuren img { width: 24px; height: 24px; flex: none }
+#stijl { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 24px; max-width: 900px }
+#themauitleg { margin-top: 14px }
+.staand .themakeuze { grid-template-columns: auto minmax(0, 1fr) }
+.staand .toestel { max-width: 340px }
+.staand .toestel img { aspect-ratio: .625 }
+#klanksoorten + .lijst { margin-top: 0 }
+
+/* Laag scherm: minder lucht, het menu schuift. */
+@media (orientation: landscape) and (max-height: 700px) {
+  main { padding: 14px 18px; grid-template-columns: 290px minmax(0, 1fr); gap: 8px 20px }
+  section > h2 { margin-bottom: 6px }
+  .themakeuze { grid-template-columns: minmax(0, min(600px, calc((100vh - 345px) * 1.6))) minmax(0, 1fr) }
 }
 
 /* Staand of op een telefoon: de onderdelen naast elkaar bovenaan. */
 @media (orientation: portrait), (max-width: 760px) {
-  main { grid-template: "kop" auto "delen" auto "deel" minmax(0, 1fr) "voet" auto / minmax(0, 1fr); padding: 20px; gap: 16px }
-  nav { grid-template-columns: repeat(7, minmax(0, 1fr)) }
-  nav button, nav a { text-align: center; justify-content: center; padding: 6px 3px }
-  footer { grid-template-columns: 1fr auto; align-items: center; text-align: left }
-  #knop { grid-column: 2 }
+  main { grid-template: "kop" auto "delen" auto "deel" minmax(0, 1fr) "voet" auto / minmax(0, 1fr); padding: 20px 24px; gap: 16px }
+  nav { gap: 10px; overflow: visible }
+  .groep { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 4px }
+  .groep h2 { grid-column: 1 / -1 }
+  .groep :is(button, a) { column-gap: 10px; min-height: 52px; padding: 2px 6px }
+  .groep small { display: none }
+  .groep b { grid-row: 1 / 3; font-size: 16.5px; overflow-wrap: anywhere; hyphens: auto }
+  section > h2 { display: none }
+  .themakeuze { grid-template-columns: minmax(0, 1fr) 190px; gap: 20px }
+  .themakeuze h3 { font-size: 24px }
 }
-.dag input[type=checkbox]:not(:checked) { filter: brightness(.88) }
+@media (max-width: 600px) {
+  main { height: auto; min-height: 100vh; grid-template-rows: auto auto 1fr auto; padding: 16px }
+  section { overflow: visible }
+  .groep { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .themakeuze { grid-template-columns: minmax(0, 1fr) }
+  .staand .toestel { max-width: none }
+  .beeldkeuze:not(#stijl) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  footer { position: sticky; bottom: 12px; background: var(--naast) }
+}
 #thuisSoorten ~ p { margin-top: 14px }
 .voorbeeld.camera { background: linear-gradient(160deg, #247bd2, #141220 70%) }
 #thuisCamera h3 { margin-top: 18px }
-@media (max-width: 600px) { nav { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
 #luidspreker { margin-bottom: 18px }
-#klanken { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); margin: 0 0 14px }
+#klanken { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px; margin: 0 0 14px }
 #klanken label:has(:checked) { background: var(--gekozen) }
 summary { min-height: 64px; display: flex; align-items: center; cursor: pointer; font-weight: 600 }
 summary::before { content: "›"; margin-right: 12px; font-size: 24px }
@@ -116,35 +189,41 @@ body::before { content: ""; position: fixed; z-index: -1; inset: 0; background: 
 
 /* Het thema Amethist: dezelfde behuizing en knoppen als in het menu. */
 @font-face { font-family: Montserrat; src: url(/montserrat.ttf) format("truetype"); font-weight: 100 900 }
-body.amethist { --grond: #0c0d13; --rustig: #a9a8ba; --lijn: rgb(150 150 190 / .3); --rim: inset 0 0 0 1px rgb(180 184 220 / .13); --bol: inset 0 0 0 1px rgb(180 184 220 / .12), 4px 6px 14px rgb(0 0 0 / .4); --groef: #08090d; --knop: linear-gradient(145deg, #23242f, #13141b 70%); --gekozen: linear-gradient(145deg, #a684ff, #6a44e4); --veld: #0a0b10; --vlak: radial-gradient(70% 62% at 0 0, #262a38, transparent 90%), linear-gradient(155deg, #1a1b25, #12131a 60%);
+body.amethist { --grond: #0c0d13; --rustig: #a9a8ba; --lijn: rgb(150 150 190 / .3); --rim: inset 0 0 0 1px rgb(180 184 220 / .13); --bol: inset 0 0 0 1px rgb(180 184 220 / .12), 4px 6px 14px rgb(0 0 0 / .4); --groef: #08090d; --knop: linear-gradient(145deg, #23242f, #13141b 70%); --gekozen: linear-gradient(145deg, #a684ff, #6a44e4); --veld: #0a0b10; --spoor: #08090d; --aan: #7d58ee; --ring: #9b74ff; --naast: #15161f; --vlak: radial-gradient(70% 62% at 0 0, #262a38, transparent 90%), linear-gradient(155deg, #1a1b25, #12131a 60%);
   background: radial-gradient(40% 60% at 0 35%, #2a1b69, transparent) fixed, radial-gradient(30% 45% at 100% 100%, #0a3a47, transparent) fixed, #07070b; font-family: Montserrat, Inter, sans-serif }
-.amethist :is(nav button, nav a, #soorten button, #klanksoorten button, button.stil) { background: var(--knop) }
-.amethist :is(nav [aria-current=true], #soorten [aria-pressed=true], #klanksoorten [aria-pressed=true]) { color: #fff; background: var(--gekozen); box-shadow: 0 5px 18px rgb(100 60 235 / .4) }
-.amethist button { background: var(--gekozen) }
-.amethist .lijst label { background: var(--knop); box-shadow: var(--rim) }
+.amethist :is(#soorten button, #klanksoorten button, button.stil, .rond) { background: var(--knop) }
+.amethist :is(.groep, .lijst) i { background: linear-gradient(145deg, #2a2b38, #14151c); box-shadow: inset 0 0 0 1px rgb(180 184 220 / .16) }
+.amethist nav [aria-current=true] small { color: #ded6ff }
+.amethist .lijst [type=checkbox] { box-shadow: inset 0 0 0 1px rgb(180 184 220 / .2) }
+.amethist :is(nav [aria-current=true], #kleuren label:has(:checked), #soorten [aria-pressed=true], #klanksoorten [aria-pressed=true]) { color: #fff; background: var(--gekozen); box-shadow: 0 5px 18px rgb(100 60 235 / .4) }
+.amethist #knop { background: var(--gekozen) }
 .amethist .lijst input { accent-color: #9b74ff }
 .amethist #klanken label:has(:checked) { background: #35247c }
 .amethist .balk i { background: linear-gradient(#b296ff, #6a44e4) }
 .amethist option { background: #15161f }
-.amethist .beeldkeuze :checked + .voorbeeld { box-shadow: 0 0 0 3px #15161f, 0 0 0 6px #9b74ff }
 .amethist .voorbeeld { font-family: Inter, sans-serif; letter-spacing: -.011em } /* de klok zelf verandert niet mee */
-@media (orientation: portrait) { .amethist nav :is(button, a) { font-size: 16px; letter-spacing: -.03em } }
+@media (orientation: portrait) { .amethist .groep b { font-size: 15.5px; letter-spacing: -.03em } }
 /* Het thema Porselein: dezelfde kleuren en schaduwen als porselein.css */
-body.porselein { --inkt: 132 176 251 !important; --glas: 26 37 58 !important; --grond: #1a253a; --rustig: #9db9ea; --lijn: #3b5688; --icoon: invert(.661) sepia(.327) saturate(9.376) hue-rotate(189.1deg) brightness(.984); --groef: #0b1522; --blauw: linear-gradient(170deg, #4a82e3, #3768c3);
+body.porselein { --inkt: 132 176 251 !important; --glas: 26 37 58 !important; --grond: #1a253a; --rustig: #9db9ea; --lijn: #3b5688; --icoon: invert(.661) sepia(.327) saturate(9.376) hue-rotate(189.1deg) brightness(.984); --spoor: #0b1522; --aan: #4a7bd0; --ring: #5f93ea; --naast: #1a253a; --groef: #0b1522; --blauw: linear-gradient(170deg, #4a82e3, #3768c3);
   --op: linear-gradient(165deg, #202c43, #1a253a); --vlak: linear-gradient(165deg, #1b2639, #121c2b); --veld: linear-gradient(165deg, #070f1a, #121c2d); --knop: var(--op); --gekozen: var(--blauw);
   --bol: 0 5px 11px rgb(2 6 14 / .7), -2px -3px 8px rgb(70 100 160 / .1), inset 1px 1.5px 1.5px rgb(125 155 215 / .24); --rim: 0 0 0 1px rgb(59 86 136 / .6); --laag: inset 4px 6px 11px rgb(1 4 10 / .8), inset -2px -3px 6px rgb(84 114 172 / .2);
   background: linear-gradient(#09121e, #08111c) fixed }
-body.porselein.dag { --inkt: 63 105 174 !important; --glas: 223 232 244 !important; --grond: #e3ebf7; --rustig: #4f6fa3; --lijn: #7f9ccb; --icoon: invert(.502) sepia(.668) saturate(4.503) hue-rotate(178.5deg) brightness(.69); --groef: #eef4fb; --blauw: linear-gradient(170deg, #4d7cc0, #4472b4);
+body.porselein.dag { --inkt: 63 105 174 !important; --glas: 223 232 244 !important; --grond: #e3ebf7; --rustig: #4f6fa3; --lijn: #7f9ccb; --icoon: invert(.502) sepia(.668) saturate(4.503) hue-rotate(178.5deg) brightness(.69); --spoor: #b9cae3; --aan: #4a7bc4; --ring: #4a7bd0; --naast: #e3ebf7; --groef: #eef4fb; --blauw: linear-gradient(170deg, #4d7cc0, #4472b4);
   --op: linear-gradient(165deg, #e3ebf7, #d8e3f2); --vlak: linear-gradient(160deg, #dfe9f5, #d8e3f1); --veld: linear-gradient(165deg, #d3dfee, #e0e9f6);
   --bol: 0 6px 11px -1px rgb(58 92 165 / .42), -3px -4px 9px rgb(255 255 255 / .8), inset 1.5px 2px 2px rgb(255 255 255 / .9); --rim: 0 0 0 1px rgb(127 156 203 / .55); --laag: inset 4px 6px 10px rgb(66 98 165 / .42), inset -3px -5px 8px rgb(255 255 255 / .85);
   background: linear-gradient(#e7edf7, #dde6f2) fixed }
-.porselein :is(nav button, nav a, #soorten button, #klanksoorten button, button.stil, .lijst label) { background: var(--op); box-shadow: var(--bol) }
-.porselein :is(nav [aria-current=true], #soorten [aria-pressed=true], #klanksoorten [aria-pressed=true]) { color: #fff; background: var(--blauw); box-shadow: var(--bol) }
-.porselein button { background: var(--blauw) }
+.porselein :is(#soorten button, #klanksoorten button, button.stil, .rond, .groep i, .lijst i) { background: var(--op); box-shadow: var(--bol); --opkleur: brightness(0) var(--icoon) }
+.porselein :is(.groep, .lijst, #kleuren, footer) { background: var(--vlak); box-shadow: var(--bol) }
+.porselein [type=checkbox] { box-shadow: inset 2px 3px 5px rgb(20 40 90 / .3) }
+.porselein :is(nav [aria-current=true], #kleuren label:has(:checked), #soorten [aria-pressed=true], #klanksoorten [aria-pressed=true]) { color: #fff; background: var(--blauw); box-shadow: var(--bol) }
+.porselein nav [aria-current=true] small { color: #fff }
+.porselein #kleuren :checked + img { filter: none }
+.porselein #knop { background: var(--blauw) }
 .porselein :is(input:not([type=checkbox], [type=radio]), select, .balk) { box-shadow: var(--laag) }
 .porselein select { background: var(--veld) }
-.porselein .lijst { gap: 14px }
 .porselein .lijst input { accent-color: #4a7bd0 }
 .porselein #klanken label:has(:checked) { background: var(--veld); box-shadow: var(--laag) }
 .porselein .balk i { background: var(--blauw) }
-.porselein .beeldkeuze :checked + .voorbeeld { box-shadow: 0 0 0 3px var(--grond), 0 0 0 6px #4a7bd0 }
+.porselein #volume img { filter: drop-shadow(0 0 2px #27508f) }
+
+body:is(.amethist, .porselein) #waas { display: none }

@@ -9,85 +9,82 @@
 <script type="module" src="/instellingen.js"></script>
 </head>
 <body>
+<img id="waas" alt="" hidden>
 <main>
   <header>
-    <a class="terug" href="/">‹ Terug</a>
+    <a class="rond" href="/" aria-label="Terug"><svg viewBox="0 0 14 24" aria-hidden="true"><path d="M11 3L3 12l8 9"/></svg></a>
     <h1>Instellingen</h1>
     <p id="stand" role="status">Laden…</p>
   </header>
   <form id="form" hidden>
     <nav id="delen">
-      <button type="button" value="rust">Scherm</button>
-      <button type="button" value="opthuis">Thuis</button>
-      <button type="button" value="muziekdeel">Muziek</button>
-      <button type="button" value="geluid">Geluid</button>
-      <button type="button" value="overal">Hele huis</button>
-      <button type="button" value="perplek">Per plek</button>
-      <a href="/koppelen">Koppelen</a>
+      <div class="groep">
+        <h2 id="wie">Dit scherm</h2>
+        <button type="button" value="uiterlijk"><i><img src="/iconen/mood.svg" alt=""></i><b>Thema</b><small data-nu="uiterlijk"></small></button>
+        <button type="button" value="klokdeel"><i><img src="/iconen/timer.svg" alt=""></i><b>Klok</b><small data-nu="klokdeel"></small></button>
+        <button type="button" value="fotodeel"><i><img src="/iconen/foto.svg" alt=""></i><b>Foto's</b><small data-nu="fotodeel"></small></button>
+        <button type="button" value="helder"><i><img src="/iconen/vol/zon.svg" alt=""></i><b>Helderheid en nacht</b><small data-nu="helder"></small></button>
+        <button type="button" value="geluid"><i><img src="/iconen/volume.svg" alt=""></i><b>Geluid</b><small data-nu="geluid"></small></button>
+        <button type="button" value="opthuis"><i><img src="/iconen/huis.svg" alt=""></i><b>Startscherm</b><small data-nu="opthuis"></small></button>
+        <button type="button" value="taaldeel"><i><img src="/iconen/taal.svg" alt=""></i><b>Taal en regio</b><small data-nu="taaldeel"></small></button>
+        <button id="naarApparaat" hidden type="button" value="apparaat"><i><img src="/iconen/instellen.svg" alt=""></i><b>Dit apparaat</b><small data-nu="apparaat"></small></button>
+      </div>
+      <div class="groep">
+        <h2>Hele huis</h2>
+        <button type="button" value="overal"><i><img src="/iconen/camera.svg" alt=""></i><b>Camera's en deuren</b><small data-nu="overal"></small></button>
+        <button type="button" value="muziekdeel"><i><img src="/iconen/speaker.svg" alt=""></i><b>Speakers</b><small data-nu="muziekdeel"></small></button>
+        <button type="button" value="perplek"><i><img src="/iconen/kast.svg" alt=""></i><b>Apparaten per kamer</b><small data-nu="perplek"></small></button>
+        <a href="/koppelen"><i><img src="/iconen/flow.svg" alt=""></i><b>Koppelingen</b><small >Homey, Immich en agenda's</small></a>
+      </div>
     </nav>
-    <section id="rust">
-      <h2>Scherm</h2>
-      <p class="voorwie"></p>
+    <section id="uiterlijk">
+      <h2>Thema</h2>
+      <p class="voorwie" hidden>Hiermee begint een nieuw scherm. Wat je op een scherm zelf kiest, gaat daar voor.</p>
+      <div class="themakeuze">
+        <div class="toestel"><img id="voorbeeld" alt=""></div>
+        <div>
+          <h3 id="stijlnaam"></h3>
+          <p id="stijl-homeyview" hidden>Doorzichtige kaarten over je eigen foto.</p>
+          <p id="stijl-amethist" hidden>Amethist is altijd donker, met verlichte knoppen en een grote draaiknop voor de thermostaat.</p>
+          <p id="stijl-porselein" hidden>Porselein is zacht reliëf in blauw. Met de schuif in het menu wissel je tussen licht en donker.</p>
+          <fieldset id="kleuren" aria-label="Kleuren"><label><input type="radio" name="thema" value="donker"><img src="/iconen/vol/maan.svg" alt="">Donker</label><label><input type="radio" name="thema" value="licht"><img src="/iconen/vol/zon.svg" alt="">Licht</label><label><input type="radio" name="thema" value="automatisch"><img src="/iconen/vol/helft.svg" alt="">Met de zon mee</label></fieldset>
+        </div>
+      </div>
+      <p id="themauitleg" hidden>Homey geeft geen locatie, dus de zonsondergang is niet bekend. Tot die er is, blijft automatisch donker.</p>
+      <fieldset id="stijl" class="beeldkeuze" aria-label="Thema"></fieldset>
+    </section>
+    <section id="klokdeel" hidden>
+      <h2>Klok</h2>
+      <p class="voorwie" hidden>Hiermee begint een nieuw scherm. Wat je op een scherm zelf kiest, gaat daar voor.</p>
+      <fieldset id="klok" class="beeldkeuze" aria-label="Klok"></fieldset>
+      <p id="liggend" hidden>Een liggend scherm toont met deze klok alleen liggende foto's, een staand scherm alleen staande. Alle foto's zie je met Tijd in de hoek.</p>
+      <div id="rustdeel" hidden>
+        <h3>In rust te zien op dit scherm</h3>
+        <div id="inrust" class="lijst"></div>
+      </div>
+    </section>
+    <section id="fotodeel" hidden>
+      <h2>Foto's</h2>
+      <p class="voorwie" hidden>Hiermee begint een nieuw scherm. Wat je op een scherm zelf kiest, gaat daar voor.</p>
+      <p id="zonderfoto" hidden>De klok die je koos, toont geen foto's. Kies bij Klok voor Cijfers op je foto's of Tijd in de hoek.</p>
+      <p id="fotouitleg"></p>
+      <div id="albums" class="lijst"></div>
+      <div class="velden"><label id="perFoto">Seconden per foto <input id="fotoSeconden" type="number" min="5" max="3600" required></label></div>
+      <p><a id="eigen" class="terug" href="/telefoon">Foto's toevoegen ›</a></p>
+    </section>
+    <section id="helder" hidden>
+      <h2>Helderheid en nacht</h2>
+      <p class="voorwie" hidden>Hiermee begint een nieuw scherm. Wat je op een scherm zelf kiest, gaat daar voor.</p>
       <div id="beeld" hidden>
         <div class="balken"></div>
         <p id="beelduitleg"></p>
       </div>
-      <fieldset id="klok" class="beeldkeuze"><legend>Klok</legend></fieldset>
-      <p id="liggend" hidden>Een liggend scherm toont met deze klok alleen liggende foto's, een staand scherm alleen staande. Alle foto's zie je met Tijd in de hoek.</p>
+      <h3>Nachtklok</h3>
+      <p>'s Nachts zie je alleen donkerrode cijfers op een zwart scherm.</p>
       <div class="velden">
-        <label>Taal <select id="taal"></select></label>
-        <label>Regio <select id="regio"></select></label>
-      </div>
-      <p>De regio bepaalt de klok (12 of 24 uur), °C of °F en hoe een datum eruitziet.</p>
-      <div class="velden">
-        <label>Thema <select id="stijl"><option value="homeyview">HomeyView</option><option value="amethist">Amethist</option><option value="porselein">Porselein</option></select></label>
-        <label id="kleuren">Kleuren <select id="thema"><option value="donker">Donker</option><option value="licht">Licht</option><option value="automatisch">Automatisch, met de zon mee</option></select></label>
-      </div>
-      <p id="stijl-amethist" hidden>Amethist is altijd donker, met verlichte knoppen en een grote draaiknop voor de thermostaat.</p>
-      <p id="stijl-porselein" hidden>Porselein is zacht reliëf in blauw. Met de schuif in het menu wissel je tussen licht en donker.</p>
-      <p id="themauitleg" hidden>Homey geeft geen locatie, dus de zonsondergang is niet bekend. Tot die er is, blijft automatisch donker.</p>
-      <p id="fotouitleg"></p>
-      <div id="albums" class="lijst"></div>
-      <p><a id="eigen" class="terug" href="/telefoon">Foto's toevoegen ›</a></p>
-      <div class="velden">
-        <label id="perFoto">Seconden per foto <input id="fotoSeconden" type="number" min="5" max="3600" required></label>
         <div class="tijdveld" role="group" aria-label="Nachtklok van">Nachtklok van <span id="nachtVan"></span></div>
         <div class="tijdveld" role="group" aria-label="Nachtklok tot">tot <span id="nachtTot"></span></div>
       </div>
-      <div id="ditscherm" hidden>
-        <div id="zelfdraaien">
-          <h3>Dit scherm hangt</h3>
-          <p>Draait het scherm zelf mee als je het kantelt? Laat dit dan op de eerste keuze staan.</p>
-          <div id="hangt" class="lijst"></div>
-        </div>
-        <h3>In rust te zien op dit scherm</h3>
-        <div id="inrust" class="lijst"></div>
-        <h3>Bijwerken</h3>
-        <div id="bijwerken" class="lijst"></div>
-        <div id="androiddeel" hidden>
-          <h3>Android</h3>
-          <p>Android draait het beeld mee als je het scherm kantelt. Draaien vastzetten, wifi en de tijd stel je in Android zelf in.</p>
-          <button id="naarAndroid" type="button" class="stil">Android-instellingen</button>
-        </div>
-      </div>
-    </section>
-    <section id="opthuis" hidden>
-      <h2>Thuis</h2>
-      <p class="voorwie"></p>
-      <p>Dit staat op het eerste scherm van het menu. Zet uit wat je daar niet wilt zien; onderaan het menu blijft het te vinden.</p>
-      <div id="thuisSoorten" class="lijst"></div>
-      <div id="thuisCamera">
-        <h3>Welke camera</h3>
-        <p id="geenCamera">Vink eerst een camera aan bij Hele huis.</p>
-        <fieldset id="cameras" class="beeldkeuze" aria-label="Welke camera"></fieldset>
-      </div>
-      <p>Wil je op één plek zelf de apparaten kiezen? Dat kan bij Per plek, Op Thuis. Die keuze gaat daar voor.</p>
-    </section>
-    <section id="muziekdeel" hidden>
-      <h2>Muziek</h2>
-      <p>Kies welke speakers je bij Muziek ziet. Dit geldt voor alle schermen: wat je uitzet verdwijnt overal; in Homey blijft de speaker gewoon werken.</p>
-      <p id="geenSpeakers">Homey geeft nu geen speakers door.</p>
-      <div id="speakers" class="lijst"></div>
     </section>
     <section id="geluid" hidden>
       <h2>Geluid</h2>
@@ -117,14 +114,14 @@
       <ol>
         <li>Maak in Homey een flow. Kies bij Als de kaart "Deze Flow is gestart". Zet bij Dan eerst het volume van je speaker en laat hem daarna iets afspelen.</li>
         <li>Speelt hij door, zoals bij muziek? Maak dan nog zo'n flow die de speaker stopt.</li>
-        <li>Vink de flows hier aan bij Per plek, Flows, bij de plek van het scherm. Sla op.</li>
+        <li>Zet de flows hier aan bij Apparaten per kamer, Flows, bij de plek van het scherm. Sla op.</li>
         <li>Tik op het scherm op de tijd voor de wekker, of onderaan op Timer. Kies daar je flows bij Geluid en bij Stop of Klaar. Dat geldt per scherm.</li>
       </ol>
       <h3>Deurbel</h3>
       <ol>
         <li>Maak in Homey een flow. Kies bij Als je deurbel, en daar de kaart voor aanbellen.</li>
         <li>Kies bij Dan je speaker, en laat hem een geluid afspelen of iets zeggen.</li>
-        <li>Wil je ook de camera in beeld? Zet dan in dezelfde flow de kaart met de link die bij Hele huis, Deurbel staat.</li>
+        <li>Wil je ook de camera in beeld? Zet dan in dezelfde flow de kaart met de link die bij Camera's en deuren staat.</li>
       </ol>
       <h3>Rook, CO, hitte en water</h3>
       <ol>
@@ -137,9 +134,51 @@
       <p>De flows voor deurbel, alarmen en deuren hoef je hier niet aan te vinken. Homey start ze zelf, ook als het scherm uit staat.</p>
       </details>
     </section>
+    <section id="opthuis" hidden>
+      <h2>Startscherm</h2>
+      <p class="voorwie" hidden>Hiermee begint een nieuw scherm. Wat je op een scherm zelf kiest, gaat daar voor.</p>
+      <p>Dit staat op het eerste scherm van het menu. Zet uit wat je daar niet wilt zien; onderaan het menu blijft het te vinden.</p>
+      <div id="thuisSoorten" class="lijst"></div>
+      <div id="thuisCamera">
+        <h3>Welke camera</h3>
+        <p id="geenCamera">Zet eerst een camera aan bij Camera's en deuren.</p>
+        <fieldset id="cameras" class="beeldkeuze" aria-label="Welke camera"></fieldset>
+      </div>
+      <p>Wil je op één plek zelf de apparaten kiezen? Dat kan bij Apparaten per kamer, Startscherm. Die keuze gaat daar voor.</p>
+    </section>
+    <section id="taaldeel" hidden>
+      <h2>Taal en regio</h2>
+      <p class="voorwie" hidden>Hiermee begint een nieuw scherm. Wat je op een scherm zelf kiest, gaat daar voor.</p>
+      <div class="velden">
+        <label>Taal <select id="taal"></select></label>
+        <label>Regio <select id="regio"></select></label>
+      </div>
+      <p>De regio bepaalt de klok (12 of 24 uur), °C of °F en hoe een datum eruitziet.</p>
+    </section>
+    <section id="apparaat" hidden>
+      <h2>Dit apparaat</h2>
+      <div id="zelfdraaien">
+        <h3>Dit scherm hangt</h3>
+        <p>Draait het scherm zelf mee als je het kantelt? Laat dit dan op de eerste keuze staan.</p>
+        <div id="hangt" class="lijst"></div>
+      </div>
+      <h3>Bijwerken</h3>
+      <div id="bijwerken" class="lijst"></div>
+      <div id="androiddeel" hidden>
+        <h3>Android</h3>
+        <p>Android draait het beeld mee als je het scherm kantelt. Draaien vastzetten, wifi en de tijd stel je in Android zelf in.</p>
+        <button id="naarAndroid" type="button" class="stil">Android-instellingen</button>
+      </div>
+    </section>
+    <section id="muziekdeel" hidden>
+      <h2>Speakers</h2>
+      <p>Kies welke speakers je bij Muziek ziet. Dit geldt voor alle schermen: wat je uitzet verdwijnt overal; in Homey blijft de speaker gewoon werken.</p>
+      <p id="geenSpeakers">Homey geeft nu geen speakers door.</p>
+      <div id="speakers" class="lijst"></div>
+    </section>
     <section id="overal" hidden>
-      <h2>Hele huis</h2>
-      <p>Camera's, deuren en ramen staan op elk scherm, waar het ook hangt. Een alarm van een rook-, CO-, hitte- of watermelder verschijnt altijd en is niet uit te zetten. Welk geluid het scherm dan geeft, kies je bij Geluid. Huisgenoten staan alleen op een scherm waar je ze aanzet: kies daar Instellingen, Scherm.</p>
+      <h2>Camera's en deuren</h2>
+      <p>Camera's, deuren en ramen staan op elk scherm, waar het ook hangt. Een alarm van een rook-, CO-, hitte- of watermelder verschijnt altijd en is niet uit te zetten. Welk geluid het scherm dan geeft, kies je bij Geluid. Huisgenoten staan alleen op een scherm waar je ze aanzet: kies daar Instellingen, Klok.</p>
       <div id="huis"></div>
       <h3>Deurbel</h3>
       <p>Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart "Maak een HTTP-verzoek" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. Hoe je de bel ook hoort, staat bij Geluid.</p>
@@ -147,18 +186,18 @@
       <div id="bellen" class="velden"></div>
     </section>
     <section id="perplek" hidden>
-      <h2>Per plek</h2>
+      <h2>Apparaten per kamer</h2>
       <div class="velden">
         <label>Plek <select id="plek"></select></label>
         <label>Zoeken <input id="zoek" type="search"></label>
       </div>
       <div id="soorten"></div>
-      <p id="uitleg">Lampen, zonwering, thermostaten, muziek en moods staan er vanzelf op. Flows, stopcontacten en zonneschermen vink je aan bij de kamer waar ze horen; ze staan dan ook op de verdieping en het huis erboven.</p>
-      <p id="thuisuitleg">Kies wat op het eerste scherm van deze plek staat: hoogstens 4 kaarten en 4 knoppen. Vink je niets aan, dan kiest het scherm zelf.</p>
+      <p id="uitleg">Lampen, zonwering, thermostaten, muziek en moods staan er vanzelf op. Flows, stopcontacten en zonneschermen zet je aan bij de kamer waar ze horen; ze staan dan ook op de verdieping en het huis erboven.</p>
+      <p id="thuisuitleg">Kies wat op het eerste scherm van deze plek staat: hoogstens 4 kaarten en 4 knoppen. Zet je niets aan, dan kiest het scherm zelf.</p>
       <div id="thuis"></div>
       <div id="dingen"></div>
     </section>
-    <footer><span id="bewaard" role="status"></span><button id="knop">Opslaan</button></footer>
+    <footer id="voet" hidden><span id="bewaard" role="status"></span><button id="knop">Opslaan</button></footer>
   </form>
 </main>
 </body>

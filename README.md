@@ -101,8 +101,8 @@ In de kiosk-app regelt Android de hardware, en HomeyView bedient Android. Er zit
 | Volume | Het mediavolume van Android | Een eigen stand onder die van het scherm |
 | Helderheid | De lamp van het scherm | Een donkere laag over het beeld |
 | Lichtsensor | Die van Android, als het scherm er een heeft | Alleen als de browser hem doorgeeft |
-| Draaien | Android, ook het toetsenbord | Zelf kiezen bij Instellingen, Scherm |
-| Android-instellingen | Knop bij Instellingen, Scherm | Niet |
+| Draaien | Android, ook het toetsenbord | Zelf kiezen bij Instellingen, Dit apparaat |
+| Android-instellingen | Knop bij Instellingen, Dit apparaat | Niet |
 
 Het menu dat de kiosk-app zelf heeft (twee vingers stilhouden) zit er in deze versie niet in: dat ging om de pincode heen. Zonder verbinding toont de app nog wel een knop voor de wifi.
 
@@ -161,7 +161,7 @@ Albums, fototijd en nachtstand uit `.env` gelden tot je op de instelpagina voor 
 
 ### Taal en regio
 
-HomeyView spreekt Nederlands, Engels, Duits, Frans en Spaans. De taal en de regio kies je los van elkaar bij Instellingen, Scherm, en elk scherm kan zijn eigen keuze hebben.
+HomeyView spreekt Nederlands, Engels, Duits, Frans en Spaans. De taal en de regio kies je los van elkaar bij Instellingen, Taal en regio, en elk scherm kan zijn eigen keuze hebben.
 
 - **Taal**: alle teksten, ook de klok Woorden. Een nieuwe installatie volgt de taal van de browser. Een installatie van vóór de taalkeuze blijft Nederlands.
 - **Regio**: 12 of 24 uur, °C of °F, de eerste dag van de week en hoe datums en getallen eruitzien. Kies je niets, dan geldt het land van de tijdzone van de container (`TZ`).
@@ -170,7 +170,7 @@ Namen van apparaten, kamers, moods en flows komen uit Homey, net als de omschrij
 
 ### Thema
 
-Bij Instellingen, Scherm kies je het thema van het menu. Elk scherm kan zijn eigen thema hebben; het rustscherm met je foto's blijft gelijk.
+Bij Instellingen, Thema kies je het thema van het menu, met een voorbeeld van elk. Elk scherm kan zijn eigen thema hebben; het rustscherm met je foto's blijft gelijk.
 
 - **HomeyView** is het begin: doorzichtige kaarten over je foto. De kleuren zijn donker, licht of automatisch.
 - **Amethist** is altijd donker, met verlichte knoppen en de thermostaat als draaiknop. Lampen en speakers hebben een balkje dat je opzij schuift; omhoog en omlaag vegen over een lampkaart werkt ook.
@@ -180,13 +180,13 @@ De temperatuur verander je in elk thema door over de thermostaat omhoog of omlaa
 
 ### Helderheid
 
-Een fotolijst hoeft niet zo fel te zijn als een monitor. Op het scherm zelf, bij Instellingen, Scherm, veeg je de helderheid voor overdag en voor 's avonds, en hoe warm de kleuren zijn. Rond zonsondergang gaat de ene stand vloeiend over in de andere. Een alarm blijft altijd op volle sterkte in beeld. Een nieuw aanraakscherm begint op 53% overdag, 23% 's avonds en 24% warm; een computer met een muis begint op volle helderheid. Elk scherm onthoudt zijn eigen stand, dus één container bedient zoveel schermen als je wilt.
+Een fotolijst hoeft niet zo fel te zijn als een monitor. Op het scherm zelf, bij Instellingen, Helderheid en nacht, veeg je de helderheid voor overdag en voor 's avonds, en hoe warm de kleuren zijn. Rond zonsondergang gaat de ene stand vloeiend over in de andere. Een alarm blijft altijd op volle sterkte in beeld. Een nieuw aanraakscherm begint op 53% overdag, 23% 's avonds en 24% warm; een computer met een muis begint op volle helderheid. Elk scherm onthoudt zijn eigen stand, dus één container bedient zoveel schermen als je wilt.
 
 Met de aangepaste [kiosk-app](#kiosk-app) regel je zo de lamp van het scherm zelf, en kiest een lichtsensor tussen overdag en 's avonds. Een gewone browser kan niet bij de lamp en maakt het beeld donkerder; is zwart dan nog te licht, zet dan ook de helderheid van het scherm zelf lager. De lichtsensor geeft een browser alleen door via https, en in Chrome moet dat nog apart aan staan. Warme kleuren zijn overal een laag over het beeld.
 
 ## Schermen bijwerken
 
-Zet je een nieuwe versie van de container neer, dan werken de schermen zichzelf bij zodra niemand ze gebruikt: eerst de pagina, daarna de kiosk-app. Per scherm uitzetten kan bij Instellingen, Scherm, Bijwerken. Uit betekent dat een scherm niet vanzelf herlaadt; na een herstart opent het wel de nieuwe pagina.
+Zet je een nieuwe versie van de container neer, dan werken de schermen zichzelf bij zodra niemand ze gebruikt: eerst de pagina, daarna de kiosk-app. Per scherm uitzetten kan bij Instellingen, Dit apparaat, Bijwerken. Uit betekent dat een scherm niet vanzelf herlaadt; na een herstart opent het wel de nieuwe pagina.
 
 De kiosk-app haalt een update alleen van je eigen server, en installeert alleen een nieuwere versie van zichzelf met dezelfde sleutel. Zonder kabel kan dat alleen op schermen waar een app zelf mag installeren (root), zoals het lijstje hierboven. Op andere schermen zet je een nieuwe app met de kabel erop. Een zelf gebouwde app heeft een eigen sleutel en werkt zich niet bij met de onze.
 
@@ -194,7 +194,7 @@ De container zelf werkt zich niet bij. Op Unraid kan dat met de plugin CA Auto U
 
 ## Geluid
 
-Heeft je scherm een luidspreker, dan klinkt het zelf bij de wekker, de timer, de deurbel, een nieuwe melding (een deur die lang open staat, een batterij die bijna leeg is) en een alarm van een rook-, CO-, hitte- of watermelder. Bij een alarm is dat een sirene op volle sterkte, tot iemand de melding sluit en hooguit 10 minuten. Op dat scherm kies je bij Instellingen, Geluid hoe hard, en voor elk een eigen geluid. Tik erop om het te horen. Behalve bij de wekker en de timer kan dat ook stil zijn. Heeft het scherm geen luidspreker, haal daar dan het vinkje weg: de keuzes verdwijnen en het scherm blijft stil.
+Heeft je scherm een luidspreker, dan klinkt het zelf bij de wekker, de timer, de deurbel, een nieuwe melding (een deur die lang open staat, een batterij die bijna leeg is) en een alarm van een rook-, CO-, hitte- of watermelder. Bij een alarm is dat een sirene op volle sterkte, tot iemand de melding sluit en hooguit 10 minuten. Op dat scherm kies je bij Instellingen, Geluid hoe hard, en voor elk een eigen geluid. Tik erop om het te horen. Behalve bij de wekker en de timer kan dat ook stil zijn. Heeft het scherm geen luidspreker, zet dat daar dan uit: de keuzes verdwijnen en het scherm blijft stil.
 
 **Stil.** Tik in het menu op het belletje, dan maken de deurbel en meldingen op dat scherm geen geluid tot 07:00. Nog een tik en het geluid is terug. Bij Instellingen, Geluid zet je het ook elke dag stil, en kies je de tijden. Je ziet nog wel wie er aanbelt. De wekker, de timer en een alarm klinken altijd. Speakers die via een flow in Homey klinken gaan hier niet van uit.
 
@@ -204,7 +204,7 @@ Niet elk scherm heeft een luidspreker. Laat dan een speaker in huis klinken, met
 
 1. Maak in Homey een flow. Als: "Deze Flow is gestart". Dan: zet het volume van je speaker en laat hem iets afspelen.
 2. Speelt hij door, zoals bij muziek? Maak dan nog zo'n flow die de speaker stopt.
-3. Vink de flows aan bij Instellingen, Per plek, Flows, bij de plek van het scherm, en sla op.
+3. Zet de flows aan bij Instellingen, Apparaten per kamer, Flows, bij de plek van het scherm, en sla op.
 4. Tik op het scherm op de tijd voor de wekker, of onderaan op Timer. Kies je flows bij Geluid en bij Stop of Klaar. Dat geldt per scherm.
 
 Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat dat in beeld. Is Homey of de server weg, dan is er dus geen geluid: zet voor iets belangrijks ook een andere wekker.
@@ -220,27 +220,27 @@ Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat
 - Nieuwe en verwijderde foto's in een album van Immich komen binnen ongeveer 20 minuten door.
 - Liggende foto's vullen het scherm. Met cijfers op je foto's toont een liggend scherm alleen liggende foto's en een staand scherm alleen staande die het vullen; zijn die er niet, dan staat de klok op een kleurverloop. Met de tijd in de hoek staan staande foto's er twee aan twee naast elkaar. Vierkante en heel brede foto's staan er in hun geheel op, met een vervaagde achtergrond. Filmpjes worden overgeslagen.
 - De server zoekt per foto één keer wie of wat erop staat, met een klein model dat op de server zelf draait. Dat duurt een paar seconden en gebeurt één foto tegelijk. Loopt het onderwerp niet door tot onder de cijfers, of maakt het een cijfer onleesbaar, dan staan de cijfers over de foto heen.
-- Er zijn twaalf klokken, te kiezen met een voorbeeld bij Instellingen, Scherm. Vier klassieke: cijfers op je foto's, tijd in de hoek, cijfers op kleur en wijzers. En acht getekende: Zwevend, Zonnestand (de zon of maan staat waar hij in de dag of nacht is), Woorden, Klapcijfers, Kalme wijzers, Lucht (volgt het weer), Homey-ring en Egel (loopt in een uur van links naar rechts, doet mee met het weer en slaapt in het donker). De tekeningen zijn eigen werk en tonen geen foto's. 's Nachts blijft de rode nachtklok.
+- Er zijn twaalf klokken, te kiezen met een voorbeeld bij Instellingen, Klok. Vier klassieke: cijfers op je foto's, tijd in de hoek, cijfers op kleur en wijzers. En acht getekende: Zwevend, Zonnestand (de zon of maan staat waar hij in de dag of nacht is), Woorden, Klapcijfers, Kalme wijzers, Lucht (volgt het weer), Homey-ring en Egel (loopt in een uur van links naar rechts, doet mee met het weer en slaapt in het donker). De tekeningen zijn eigen werk en tonen geen foto's. 's Nachts blijft de rode nachtklok.
 - Een andere klok komt binnen ongeveer een minuut op het scherm.
 - De speelduur van een nummer staat er alleen als de speaker die doorgeeft.
 - Valt Immich, Homey of de server weg, dan lopen klok en nachtstand door en blijft de laatste foto staan. Daarna herstelt alles vanzelf.
 - Lampen, zonwering, schakelaars, camera's en speakers krijgen het icoon dat ze in Homey hebben. Verander je het daar, dan verandert het hier mee.
 - Omhoog en omlaag vegen is meer en minder: helderheid, volume, zonwering en temperatuur (behalve in Eco).
-- Tik op de naam van de plek om een andere plek te kiezen. In de aangepaste kiosk-app draait het beeld vanzelf mee; anders kies je liggend of staand op het scherm zelf bij Instellingen, Scherm. Staand komen personen op een foto niet vóór de cijfers.
+- Tik op de naam van de plek om een andere plek te kiezen. In de aangepaste kiosk-app draait het beeld vanzelf mee; anders kies je liggend of staand op het scherm zelf bij Instellingen, Dit apparaat. Staand komen personen op een foto niet vóór de cijfers.
 - Veeg opzij voor het volgende menu, of in de agenda voor een andere maand.
 - Veeg opzij over een foto voor de volgende foto. Een tik opent het menu: die eerste tik schakelt niets. Na 30 seconden zonder aanraking komt de foto terug; bij een camera na 5 minuten. Loopt er een timer, dan blijft die in beeld tot hij klaar is. Sluit je het menu zelf, dan telt hij door op het rustscherm.
-- Een nieuw apparaat van een plek verschijnt vanzelf. Camera's, flows, stopcontacten en zonneschermen pas na een vinkje.
+- Een nieuw apparaat van een plek verschijnt vanzelf. Camera's, flows, stopcontacten en zonneschermen pas als je ze aanzet.
 - Op een huis of verdieping heeft elke soort (lampen, zonwering, klimaat, schakelaars, moods, flows) een rij kamerknoppen. Daaronder staat wat er in de gekozen kamer is. Lampen en zonwering openen op Alles, met alle kamers samen. Met Aan/Uit en Open/Dicht rechtsboven bedien je de hele kamer, of bij Alles elke kamer tegelijk; zonneschermen doen daar niet aan mee. Let op bij schakelaars: Uit zet elk aangevinkt stopcontact in die kamer uit.
 - Een lamp met kleur of wittinten heeft onderin een ring. Een tik daarop opent helderheid, wit (van koel naar warm) en kleur. Met de schakelaar rechtsboven kies je tussen twaalf stalen en een kleurwiel; elk scherm onthoudt zijn eigen keuze. Een lamp die uit was, gaat aan zodra je een kleur kiest.
-- Wat er op Thuis te zien is (lampen, klimaat, camera, muziek, moods) kies je in de instellingen bij Thuis, net als welke camera daar staat. Per plek kun je ook zelf apparaten kiezen: hoogstens 4 kaarten (lampen, thermostaat, camera, muziek) en 4 knoppen (moods, flows, schakelaars). Zonder keuze kiest het scherm zelf.
+- Wat er op Thuis te zien is (lampen, klimaat, camera, muziek, moods) kies je in de instellingen bij Startscherm, net als welke camera daar staat. Per plek kun je ook zelf apparaten kiezen: hoogstens 4 kaarten (lampen, thermostaat, camera, muziek) en 4 knoppen (moods, flows, schakelaars). Zonder keuze kiest het scherm zelf.
 - Kleuren van het menu in de thema's HomeyView en Porselein: donker, licht of automatisch. Automatisch glijdt rond zonsopkomst en zonsondergang in een uur over. De tijden rekent de server uit met de locatie uit Homey; die locatie gaat niet naar het scherm.
-- In rust toont het scherm de eerstvolgende afspraak binnen een dag, deuren en ramen die 10 minuten openstaan en batterijen tot 10%. Uitzetten kan per scherm: op het scherm zelf bij Instellingen, Scherm. Afspraken van een hele dag staan alleen in de agenda. 's Nachts blijft alleen de klok staan.
-- Welke speakers bij Muziek staan kies je in de instellingen bij Muziek. Dat geldt voor elk scherm; per plek kun je er daarna nog meer weghalen.
-- Huisgenoten uit Homey (thuis, weg of slaapt) staan alleen op schermen waar je ze aanzet, bij Instellingen, Scherm. Wie er te zien is kies je in de instellingen, bij Hele huis. Homey geeft geen plek op de kaart. Hun foto komt van Athom, via de server.
+- In rust toont het scherm de eerstvolgende afspraak binnen een dag, deuren en ramen die 10 minuten openstaan en batterijen tot 10%. Uitzetten kan per scherm: op het scherm zelf bij Instellingen, Klok. Afspraken van een hele dag staan alleen in de agenda. 's Nachts blijft alleen de klok staan.
+- Welke speakers bij Muziek staan kies je in de instellingen bij Speakers. Dat geldt voor elk scherm; per plek kun je er daarna nog meer weghalen.
+- Huisgenoten uit Homey (thuis, weg of slaapt) staan alleen op schermen waar je ze aanzet, bij Instellingen, Klok. Wie er te zien is kies je in de instellingen, bij Camera's en deuren. Homey geeft geen plek op de kaart. Hun foto komt van Athom, via de server.
 - Energie verschijnt vanzelf zodra Homey een bereikbare meter van het hele huis (P1) of zonnepanelen heeft. Je ziet wat er nu van of naar het net gaat, en per dag, week of maand hoeveel. Tik op een staaf voor de cijfers. Het paneel leest elke minuut de tellers en bewaart ze in `energie.json` in `GEGEVENS`, tot 30 dagen terug. De grafiek begint dus op de dag dat de meter erbij komt, en uren waarin de server uit stond hebben geen staaf.
 - Tijd, datum en weer zijn elk een knop: wekker, agenda en weersvoorspelling (van Homey). Een tik op de datum of het weer werkt ook in rust; bij de klok in de hoek ook een tik op de tijd. De agenda leest alleen, en ververst elke 10 minuten.
 - Eén wekker per scherm, eenmalig of op vaste dagen. Hij gaat hoogstens 10 minuten, ook als het scherm intussen herlaadt. Met "Nog 10 minuten" gaat hij later weer af (snooze); dat staat dan op het rustscherm en is op het wekkerscherm uit te zetten. Zonder flow piept het scherm zelf. Een browser geeft pas geluid na een tik: is het scherm opnieuw opgestart, dan vraagt het daar zelf om.
-- Vink een flow, stopcontact of zonnescherm aan bij de kamer waar het hoort. Het staat dan ook op de verdieping en het huis erboven, onder die kamer. Weghalen kan per plek.
+- Zet een flow, stopcontact of zonnescherm aan bij de kamer waar het hoort. Het staat dan ook op de verdieping en het huis erboven, onder die kamer. Weghalen kan per plek.
 - Staat een Nest-thermostaat op Eco, dan weigert hij een andere temperatuur. Het scherm toont dan Eco en een knop om dat uit te zetten.
 - Camera's, deuren en alarmen gelden voor het hele huis. Een alarm van een rook-, CO-, hitte- of watermelder komt over de foto heen, maar is een extraatje: vertrouw op de melder zelf. Een lamp of stekker met zo'n alarm meldt niets.
 - Is de verbinding met Homey of de server weg, dan staat dat na één tot ruim twee minuten op het rustscherm, ook 's nachts. Alarmen en de deurbel komen dan niet door.

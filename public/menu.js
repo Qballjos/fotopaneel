@@ -921,7 +921,7 @@ function klimaatblad(d0) {
 }
 
 function thuisIndeling(lijst, knoppen) {
-  if (!lijst.length && !knoppen.length) return [leeg(beeld.thuisUit.length ? t('Hier staat niets, want in de instellingen is bij Thuis bijna alles uitgezet. Onderaan vind je alles nog wel.') : t('Hier is nog niets te bedienen. Zet apparaten bij deze plek op de instelpagina van HomeyView, of kies een andere plek.'))]
+  if (!lijst.length && !knoppen.length) return [leeg(beeld.thuisUit.length ? t('Hier staat niets, want in de instellingen is bij Startscherm bijna alles uitgezet. Onderaan vind je alles nog wel.') : t('Hier is nog niets te bedienen. Zet apparaten bij deze plek op de instelpagina van HomeyView, of kies een andere plek.'))]
   if (porselein()) return thuisPorselein(lijst, knoppen)
   const klimaat = amethist() && lijst.find(k => k.el.classList.contains('draaikaart'))
   // De thermostaat is de grootste en staat vooraan; de rest komt ernaast, of staand eronder.

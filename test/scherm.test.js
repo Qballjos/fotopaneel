@@ -100,6 +100,13 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
   await open(`${basis}/instellingen?scherm`)
   await tot("document.documentElement.lang === 'de' && document.querySelector('#stilVan select')", 'De Duitse instellingen')
   assert.deepEqual(await vraag("[document.querySelector('h1').textContent, document.querySelector('#stilVan select').selectedOptions[0].text, document.querySelector('#taal').value, document.querySelector('#regio').value]"), ['Einstellungen', '10 PM', 'de', 'US'])
+  // Elk onderdeel van "Dit scherm" bewaart meteen; alleen een keuze voor het hele huis vraagt om Opslaan.
+  await vraag("document.querySelector('[name=stijl][value=porselein]').click(); document.querySelector('[name=klok][value=egel]').click(); document.querySelector('#thuisSoorten input').click()")
+  await tot("(s => s.stijl === 'porselein' && s.klok === 'egel' && s.thuisUit?.[0] === 'lamp')(JSON.parse(localStorage.getItem('scherm')))", 'Meteen bewaard')
+  await tot("document.querySelector('#voorbeeld').naturalWidth && document.body.classList.contains('porselein')", 'Het voorbeeld van het thema')
+  assert.equal(await vraag("document.querySelector('#voet').hidden"), true)
+  await vraag("document.querySelector('#overal input[type=checkbox]').click()")
+  await tot("!document.querySelector('#voet').hidden", 'De balk met Opslaan')
   // Het thema Amethist: elk scherm opent, en het balkje, de veeg over de kaart en de draaiknop sturen elk hun apparaat.
   await vraag("localStorage.setItem('scherm', JSON.stringify({ taal: 'nl', regio: 'NL', stijl: 'amethist' }))")
   await open(basis)
