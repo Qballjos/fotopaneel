@@ -21,7 +21,7 @@ De beelden tonen een verzonnen huis.
 
 ## Installeren
 
-Je hebt een computer nodig die aan blijft, met Docker: een Raspberry Pi 4 of 5 met een 64-bits systeem, een mini-pc, een NAS, een Mac of een Windows-pc. Op het scherm zelf installeer je niets van het paneel: dat opent alleen de pagina van de server. [De site heeft een video](https://qballjos.github.io/homeyview/#zelf) van deze stappen.
+Je hebt een computer nodig die aan blijft, met Docker: een Raspberry Pi 4 of 5 met een 64-bits systeem, een mini-pc, een NAS, een Mac of een Windows-pc. Het scherm opent alleen de pagina van de server. Gebruik je een digitale fotolijst met Frameo, [maak die dan eerst klaar](#de-fotolijst-klaarmaken). [De site heeft een video](https://qballjos.github.io/homeyview/#zelf) van deze stappen.
 
 1. Zet [`compose.yaml`](compose.yaml) in een nieuwe map. Je hoeft er niets in te veranderen.
 
@@ -169,14 +169,172 @@ Testen: `npm test` (opent het paneel ook in Chrome, als die er is), en de contai
 
 ## Het scherm
 
-Wij gebruiken de [**Dxmart ZN-DP1002**](https://www.amazon.nl/dp/B0DNMGKW2H), een digitale fotolijst met aanraakscherm: 10,1 inch, 1280 × 800, Rockchip RK3326, 1 GB geheugen, Android 8.1 en WebView 106. De Frameo-app gaat uit en een kiosk-app toont het paneel op volledig scherm, volgens de [gids van Wes Bos](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/akimart-zn-dp1002.md). Daarvoor heb je een USB-A-naar-USB-C-datakabel nodig.
+Wij gebruiken de [**Dxmart ZN-DP1002**](https://www.amazon.nl/dp/B0DNMGKW2H), een digitale fotolijst met aanraakscherm: 10,1 inch, 1280 × 800, Rockchip RK3326, 1 GB geheugen, Android 8.1 en WebView 106. De Frameo-app gaat uit en een kiosk-app toont het paneel op volledig scherm. Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt: open daar het adres van je server in de browser, dan heb je de stappen hieronder niet nodig.
 
-- Controleer eerst de firmware en maak een back-up: onder dezelfde naam worden verschillende lijstjes verkocht.
 - Gebruik het IP-adres van de server; `.local`-namen werken niet op dit lijstje.
 - Getest op het lijstje zelf met firmware `SSA_Frame_20260721`: foto's, klok, menu en live camerabeeld werken, en het paneel start vanzelf na een herstart. Dagenlang achter elkaar draaien is nog niet getest.
-- Zet bij die firmware eerst `persist.sys.usb.config` op `adb`, voordat je Frameo uitzet. Anders kun je er na een herstart misschien niet meer bij met USB. De gids legt het uit.
-- De kiosk-app staat standaard vast op liggend en geeft volume en helderheid niet door. Onze aanpassing daarvoor staat in [kiosk/homeyview.patch](kiosk/homeyview.patch); zie [Kiosk-app](#kiosk-app).
-- Geef het lijstje een vast adres in je router. Verandert het adres, dan laat het paneel het niet meer toe.
+- Gebruik je `TOEGESTANE_IPS`, geef het lijstje dan een vast adres in je router en zet het in die lijst.
+
+### De fotolijst klaarmaken
+
+Dit doe je één keer, met een computer en een datakabel van USB-A naar USB-C. Een kabel van USB-C naar USB-C werkt op dit lijstje niet. Zorg dat HomeyView al op je server draait en vervang `192.168.1.10:8090` door jouw adres. De stappen zijn gebaseerd op de [gids van Wes Bos](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/akimart-zn-dp1002.md) en gebruikt op ons eigen lijstje.
+
+#### Laat Claude of ChatGPT het doen
+
+Sluit het lijstje aan en typ één opdracht in een terminal. De assistent vraagt wat hij moet weten, controleert elke stap en voert de opdrachten uit. Met [Claude Code](https://code.claude.com/docs):
+
+```bash
+claude "Haal https://qballjos.github.io/homeyview/scherm.md op met curl en volg het: zet HomeyView op mijn fotolijst"
+```
+
+Met ChatGPT, via [Codex](https://developers.openai.com/codex/cli/):
+
+```bash
+codex "Haal https://qballjos.github.io/homeyview/scherm.md op met curl en volg het: zet HomeyView op mijn fotolijst"
+```
+
+Gebruik je alleen de chat van Claude of ChatGPT, plak dan deze zin. Je krijgt de opdrachten één voor één en typt ze zelf:
+
+```text
+Lees https://qballjos.github.io/homeyview/scherm.md en help me stap voor stap om HomeyView op mijn fotolijst te zetten
+```
+
+De assistent volgt [docs/scherm.md](docs/scherm.md). Lees mee voordat je een stap goedkeurt: een AI kan fouten maken.
+
+#### Zelf doen
+
+**1. Zet adb aan.** Met adb stuurt je computer opdrachten naar het scherm. Installeer het op de computer:
+
+- Mac: `brew install --cask android-platform-tools`
+- Windows: `winget install Google.PlatformTools`
+- Debian, Ubuntu of Raspberry Pi: `sudo apt install adb`
+- Of download het [bij Google](https://developer.android.com/tools/releases/platform-tools).
+
+Zet het lijstje aan, verbind het met je wifi en zet in de Frameo-app **ADB Access** aan, bij Settings, About, Beta Program. Sluit de kabel aan en sta op het lijstje de computer toe.
+
+```bash
+adb devices
+```
+
+Achter het nummer moet `device` staan. Staat er `unauthorized`, tik dan op het lijstje op toestaan. Staat er niets, steek de kabel opnieuw in of zet ADB Access uit en weer aan.
+
+**2. Controleer welk lijstje je hebt.** Onder dezelfde naam worden verschillende lijstjes verkocht.
+
+```bash
+adb shell getprop ro.build.display.id
+```
+
+Ga alleen verder bij `SSA_Frame_20260721` (door ons getest) of `SSA_Frame_20260420` (volgens de gids dezelfde hardware). Staat er iets anders, zoek je lijstje dan eerst op in de [lijst van Wes Bos](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/devices.md). De stappen hieronder zijn terug te draaien en veranderen de firmware niet. Wil je toch een volledige back-up, maak die dan nu; de gids beschrijft hoe.
+
+**3. Houd adb ook na een herstart.** Sla dit niet over: op firmware `20260721` kun je anders misschien niet meer bij het lijstje zodra Frameo uit staat.
+
+```bash
+adb shell su 0 setprop persist.sys.usb.config adb
+```
+
+```bash
+adb shell getprop persist.sys.usb.config
+```
+
+De tweede opdracht moet `adb` antwoorden.
+
+**4. Zet de app erop en vul het adres van je server in.**
+
+```bash
+curl -O http://192.168.1.10:8090/homeyview.apk
+```
+
+```bash
+adb install -r homeyview.apk
+```
+
+```bash
+adb shell am start -n com.wesbos.homehq/.MainActivity --es url http://192.168.1.10:8090/
+```
+
+HomeyView komt in beeld. Ga pas verder als dat zo is. De app onthoudt dit adres; met dezelfde opdracht stel je later een ander adres in.
+
+**5. Maak HomeyView het startscherm.** Dan start het vanzelf na het aanzetten.
+
+```bash
+adb shell am start -n com.wesbos.homehq/.MainActivity --ez home true
+```
+
+```bash
+adb shell cmd package set-home-activity --user 0 com.wesbos.homehq/.Home
+```
+
+Antwoordt de tweede `Failed to set default home`, wacht dan een paar seconden en probeer het nog eens. Zet daarna de zwevende knoppen Terug en Dashboard aan. Zonder die knoppen kom je niet terug uit de Android-instellingen, want dit lijstje heeft geen navigatiebalk.
+
+```bash
+adb shell pm grant com.wesbos.homehq android.permission.WRITE_SECURE_SETTINGS
+```
+
+```bash
+adb shell settings put secure enabled_accessibility_services com.wesbos.homehq/com.wesbos.homehq.NavigationService
+```
+
+```bash
+adb shell settings put secure accessibility_enabled 1
+```
+
+**6. Zet Frameo en de updateprogramma's uit.** Anders zet Frameo het scherm uit volgens zijn eigen slaapschema, en kan een update van de fabrikant je instellingen veranderen.
+
+```bash
+adb shell pm disable-user --user 0 com.adups.fota
+```
+
+```bash
+adb shell pm disable-user --user 0 android.rockchip.update.service
+```
+
+```bash
+adb shell pm disable-user --user 0 net.frameo.frame
+```
+
+```bash
+adb shell su 0 pm hide com.adups.fota
+```
+
+Wacht 30 seconden, want Android bewaart dit niet meteen. Controleer het daarna:
+
+```bash
+adb shell su 0 grep net.frameo.frame /data/system/users/0/package-restrictions.xml
+```
+
+Er moet `enabled="3"` in staan. Zo niet, wacht dan nog even en kijk opnieuw. Herstart daarna:
+
+```bash
+adb shell sync
+```
+
+```bash
+adb reboot
+```
+
+Na de herstart komt HomeyView vanzelf in beeld en kan de kabel eraf.
+
+**Terugdraaien.** Hiermee komt Frameo terug, ook als startscherm. Herstart daarna met `adb reboot`.
+
+```bash
+adb shell pm default-state --user 0 net.frameo.frame
+```
+
+```bash
+adb shell pm default-state --user 0 android.rockchip.update.service
+```
+
+```bash
+adb shell su 0 pm unhide com.adups.fota
+```
+
+```bash
+adb shell pm default-state --user 0 com.adups.fota
+```
+
+```bash
+adb shell cmd package set-home-activity --user 0 net.frameo.frame/.ui.activities.AWaitForDeferredInitCompleted
+```
 
 ### Kiosk-app
 
@@ -192,18 +350,11 @@ In de kiosk-app regelt Android de hardware, en HomeyView bedient Android. Er zit
 
 Het menu dat de kiosk-app zelf heeft (twee vingers stilhouden) zit er in deze versie niet in: dat ging om de pincode heen. Zonder verbinding toont de app nog wel een knop voor de wifi.
 
-De app staat klaar als [public/homeyview.apk](public/homeyview.apk) en komt met de container mee: `http://<server>:<poort>/homeyview.apk`. Zet hem één keer met de kabel op het scherm en open je eigen server:
-
-```sh
-adb install -r homeyview.apk
-adb shell am start -a android.intent.action.VIEW -d http://<server>:<poort>/ -n com.wesbos.homehq/.MainActivity
-```
+De app staat klaar als [public/homeyview.apk](public/homeyview.apk) en komt met de container mee: `http://<server>:<poort>/homeyview.apk`. Zo zet je hem op het scherm: [De fotolijst klaarmaken](#de-fotolijst-klaarmaken).
 
 Staat er al een kiosk-app met een andere sleutel op, dan weigert Android dit. Je moet die eerst verwijderen, en dan ben je de instellingen van dat scherm kwijt.
 
 De app is gemaakt van [wesbos/photo-frame-dashboard](https://github.com/wesbos/photo-frame-dashboard) ([MIT](kiosk/LICENSE)), versie `346b712`, met [kiosk/homeyview.patch](kiosk/homeyview.patch). Zelf bouwen: `git apply homeyview.patch` en daarna `dashboard/kiosk/build.sh`.
-
-Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt. Zet het adres van het scherm in `TOEGESTANE_IPS`.
 
 ### Eigen opstartbeeld
 
