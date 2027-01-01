@@ -160,6 +160,16 @@ export const zetDimKeuze = nieuw => localStorage.setItem('verlaten', JSON.string
 /** Is er al `na` minuten niemand? `iemand` komt van de server; weet die het niet, dan blijft het scherm aan. */
 export const isVerlaten = (na, iemand, aangeraakt, nu) => Boolean(na > 0 && iemand && !iemand.nu && nu - Math.max(iemand.op, aangeraakt) >= na * 60_000)
 
+const UUR = 3600_000
+/** De prijzen vanaf nu: wat het nu kost, de drie uren achter elkaar die samen het goedkoopst zijn, en het duurste uur. */
+export function prijsdelen(uren, nu) {
+  const komt = uren.filter(u => u.van + UUR > nu)
+  if (!komt.length || komt[0].van > nu) return null // de prijs van nu ontbreekt
+  const blok = i => komt.slice(i, i + 3), som = l => l.reduce((n, u) => n + u.prijs, 0)
+  const goedkoop = komt.slice(2).map((_, i) => blok(i)).filter(l => l[2].van - l[0].van === 2 * UUR).reduce((a, b) => !a || som(b) < som(a) ? b : a, null)
+  return { komt, nu: komt[0].prijs, goedkoop, duur: komt.reduce((a, b) => b.prijs > a.prijs ? b : a) }
+}
+
 /** Wat open staat of beweegt, en daaronder de rest. Beweging telt per kamer: twee sensoren in één kamer zijn één regel. `tijd` is de klok van nu, "18:42". */
 export function sensordelen(dingen, plaatsen, nu, tijd) {
   const min = op => Math.floor(nu / 60_000) - Math.floor(op / 60_000), dagen = op => Math.floor((nu - op) / 86_400_000)
@@ -175,7 +185,7 @@ export function sensordelen(dingen, plaatsen, nu, tijd) {
   const opNaam = (a, b) => a.naam.localeCompare(b.naam), weg = t('Weg##apparaat')
   return [
     { soort: 'contact', nu: deuren.filter(open).sort((a, b) => b.op - a.op).map(d => ({ naam: d.naam, icoon: d.icoon, zegt: sinds(d.op) })),
-      rust: deuren.filter(d => !open(d)).sort(opNaam).map(d => ({ naam: d.naam, zegt: !d.beschikbaar ? weg : d.waarden.alarm_contact === false ? t('Dicht') : t('Onbekend') })) },
+      rust: deuren.filter(d => !open(d)).sort(opNaam).map(d => ({ naam: d.naam, zegt: !d.beschikbaar ? weg : d.waarden.alarm_contact === false ? t('Dicht') : t('Onbekend'), dicht: d.beschikbaar && d.waarden.alarm_contact === false })) },
     { soort: 'beweging', nu: beweging.filter(k => k.nu).sort(opNaam).map(k => ({ naam: k.naam, zegt: t('Nu beweging') })),
       rust: beweging.filter(k => !k.nu).sort((a, b) => b.op - a.op || opNaam(a, b)).map(k => ({ naam: k.naam, zegt: k.weg ? weg : geleden(k.op) })) },
   ].filter(d => d.nu.length + d.rust.length)
@@ -258,6 +268,8 @@ export const rustUit = () => (localStorage.getItem('rustUit') ?? '').split(',').
 /** Huisgenoten staan standaard uit, en gelden ook voor het menu: bezoek ziet anders wie er weg is. */
 export const metMensen = () => localStorage.getItem('mensen') === 'aan'
 /** Waar iemand loopt staat ook standaard uit, om dezelfde reden. */
+/** Mogen er op dit scherm meer camera's naast elkaar live? Standaard niet: een oud scherm kan dat vaak niet bijhouden. */
+export const naastElkaarLive = () => localStorage.getItem('live') === 'aan'
 export const metBeweging = () => localStorage.getItem('beweging') === 'aan'
 export const inRust = naam => !rustUit().includes(naam)
 

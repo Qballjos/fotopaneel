@@ -32,6 +32,7 @@ export const nepAntwoorden = () => structuredClone({
     ding('cam-webrtc', 'doorbell', 'onder', [], { name: 'Deurbel', ...video('webrtc') }),
     ding('wasmachine', 'washer', 'boven', [cap('progress', 'number', null, { ...lees, units: '%' }), cap('operational_state', 'enum', 'stopped', lees), cap('alarm_water', 'boolean', false, lees)], { name: 'Wasmachine' }),
     ding('vaatwasser', 'other', 'kook', [cap('onoff', 'boolean', false), cap('bshc_string.progress', 'string', '0%', lees), cap('bshc_string.remaining_time', 'string', '170:00', lees)], { name: 'Vaatwasser' }),
+    ding('luchtmeter', 'sensor', 'boven', [cap('measure_humidity', 'number', 55, lees), cap('measure_co2', 'number', 700, lees)], { name: 'Luchtmeter' }),
     ding('slot', 'lock', 'onder', [cap('locked', 'boolean', true), cap('alarm_contact', 'boolean', false, lees)]),
     ding('garage', 'garagedoor', 'onder', [cap('garagedoor_closed', 'boolean', true), cap('windowcoverings_set', 'number', 0, getal)]),
     ding('alarm', 'homealarm', 'onder', [cap('onoff', 'boolean', false)]),

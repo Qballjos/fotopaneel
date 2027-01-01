@@ -59,10 +59,12 @@
 .porselein #weerknop { top: 16.4rem; height: 3rem }
 .porselein button.los[aria-pressed=true] { background: rgb(255 255 255 / .16) }
 
-/* Links onder: vier knoppen, de plek en de zon-maanschuif */
+/* Links onder: vijf knoppen, de plek en de zon-maanschuif */
 .porselein #links { left: 2.7rem; top: 22.1rem; bottom: 2.7rem; width: 17.9rem; gap: 1.2rem }
-.porselein #knoppen { flex: 1 1 0; min-height: 0; max-height: 14.8rem; display: grid; grid-template-columns: 1fr 1fr; place-items: center; gap: 0; margin: 0; padding: .7rem 1.1rem; border-radius: 3.5rem; background: var(--op); box-shadow: var(--hoog) }
+.porselein #knoppen { flex: 1 1 0; min-height: 0; max-height: 14.8rem; display: grid; grid-template-columns: repeat(6, 1fr); place-items: center; gap: 0; margin: 0; padding: .9rem 1rem; border-radius: 3.5rem; background: var(--op); box-shadow: var(--hoog) }
 .porselein #stil:not([hidden]) ~ #wekkerknop { display: none }
+.porselein #knoppen .rond { grid-column: span 2; width: 4.7rem; height: 4.7rem }
+.porselein #knoppen :is(#stil, #wekkerknop) { grid-column: 2 / span 2 }
 .porselein #plek { min-height: 1.6rem; margin: auto .6rem 0; gap: .4rem; font-size: 1.1rem; letter-spacing: -.01em }
 .porselein #plek img { display: none }
 .porselein #zin { margin: -1.1rem .6rem 0; font-size: 1.05rem; line-height: 1.45; color: var(--zacht) }
@@ -290,21 +292,37 @@
 
 /* Het dok: losse knoppen; het gekozen scherm is ingedrukt */
 .porselein #dok { left: 22.9rem; right: 3rem; bottom: 2.7rem; height: 6.5rem; justify-content: space-between }
-.porselein #dok button { flex: 1 1 0; min-width: 0; align-content: start; gap: .55rem; font-size: .88rem; color: var(--zacht) }
+.porselein #dok button { align-content: start; gap: .5rem; max-width: none; font-size: 1rem; color: var(--zacht) }
 .porselein #dok button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.porselein #dok:has(button:nth-child(11)) button { font-size: .8rem; letter-spacing: -.035em }
 .porselein #dok i { --icoon: brightness(0) var(--fi) opacity(.72); --eigen: var(--fi); width: 4.5rem; height: 4.5rem; background: var(--op); box-shadow: var(--hoogklein) }
-.porselein #dok:has(button:nth-child(11)) i { width: 4rem; height: 4rem }
 .porselein #dok img { width: 2.1rem; height: 2.1rem }
 .porselein #dok [aria-current=true] { font-weight: 650; color: rgb(var(--bi)) }
 .porselein #dok [aria-current=true] i { --icoon: brightness(0) var(--fi); background: var(--in); box-shadow: var(--laag) }
 
+/* Camera's, lucht en knoppen */
+.porselein .veilig, .porselein .naast, .porselein .cams, .porselein .sferen, .porselein .drie { gap: 1.5rem }
+.porselein .veilig .camera { padding: 1.1rem 1.9rem; border-radius: 3rem }
+.porselein .cams.meer, .porselein .strook, .porselein .lucht, .porselein .knoppenblad { margin: -1rem -1.4rem -1.4rem -1.2rem; padding: 1rem 1.4rem 1.4rem 1.2rem; border-radius: 0 }
+.porselein .strook { grid-auto-columns: calc((100% - 3rem) / 3); gap: 1.5rem }
+.porselein .pil.stil { color: inherit; --rustig: inherit; background: var(--op) }
+.porselein .pil.stil i { background: var(--in); box-shadow: var(--laag); --icoon: brightness(0) var(--fi) }
+.porselein .lucht em { --luchten: rgb(var(--bi)) }
+.porselein .lucht strong { font-weight: 300 }
+.porselein .klimaatblad .lucht { flex: 1 1 0; margin: 0; padding: .6rem 1.7rem; grid-auto-rows: max-content; align-content: safe center; gap: 0; border-radius: 3.2rem; background: var(--op); box-shadow: var(--hoog) }
+.porselein .klimaatblad .lucht .kaart { padding: .5rem 0; border-radius: 0; background: none; box-shadow: none; flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 0 .7rem }
+.porselein .klimaatblad .lucht strong { font-size: 1.3rem; font-weight: 600; letter-spacing: 0 }
+.porselein .klimaatblad .lucht small { font-size: .95rem }
+.porselein .klimaatblad:has(.lucht) .meet { flex: 0 0 8rem }
+.porselein .sferen .pil { border-radius: 3rem }
+.porselein .sferen .pil > span { flex: none; text-align: left }
+.porselein .sferen .pil i { order: 0 !important }
+
 @media (orientation: landscape) {
-  /* Met huisgenoten erbij staan de vier knoppen naast elkaar. */
-  .porselein #links:has(#wie p) #knoppen { flex: 0 0 9.4rem; padding: .4rem .7rem; grid-template-columns: repeat(4, 1fr) }
+  /* Met huisgenoten erbij staan de vijf knoppen naast elkaar. */
+  .porselein #links:has(#wie p) #knoppen { flex: 0 0 9.4rem; padding: .4rem .5rem; grid-template-columns: repeat(5, 1fr) }
   .porselein #links:has(#wie p) #knoppen { flex-basis: 5.6rem; border-radius: 2.8rem }
-  .porselein #links:has(#wie p) #knoppen .rond { width: 3.7rem; height: 3.7rem }
-  .porselein #links:has(#wie p) #knoppen .rond img { width: 1.7rem; height: 1.7rem }
+  .porselein #links:has(#wie p) #knoppen .rond { grid-column: auto; width: 3.2rem; height: 3.2rem }
+  .porselein #links:has(#wie p) #knoppen .rond img { width: 1.55rem; height: 1.55rem }
 }
 @media (orientation: portrait) {
   .porselein #menu::before { left: auto; right: 2.8rem; top: 2.8rem; width: 20.9rem; height: 15.6rem }
@@ -318,18 +336,17 @@
   .porselein #wekker { top: 8.8rem; height: 5.4rem }
   .porselein #weerknop { top: 14.3rem; height: 3rem }
   .porselein #links { left: 2.8rem; right: auto; top: 2.8rem; bottom: auto; width: 21.5rem; height: 15.6rem; gap: .5rem; padding: 0 }
-  .porselein #knoppen { position: static; flex: 0 0 6.1rem; flex-direction: row; grid-template-columns: repeat(4, 1fr); padding: .4rem .8rem; border-radius: 3.1rem }
-  .porselein #knoppen .rond { width: 4.3rem; height: 4.3rem }
+  .porselein #knoppen { position: static; flex: 0 0 6.1rem; flex-direction: row; grid-template-columns: repeat(5, 1fr); padding: .4rem .6rem; border-radius: 3.1rem }
+  .porselein #knoppen :is(.rond, #stil, #wekkerknop) { grid-column: auto; width: 3.8rem; height: 3.8rem }
   .porselein #zonmaan { height: 4.5rem; border-radius: 2.25rem }
   .porselein #zonmaan i { width: 4.5rem; height: 4.5rem }
   .porselein #zin { margin-top: -.6rem }
   .porselein #wie { position: absolute; left: auto; right: .2rem; top: 6.9rem; margin: 0 }
   .porselein #wie i { width: 2.5rem; height: 2.5rem }
   .porselein #wie p + p { margin-left: -.8rem }
-  .porselein #vel, .porselein #menu:has(#dok button:nth-child(6)) #vel { left: 2.8rem; right: 2.8rem; top: 20.3rem; bottom: 10.6rem }
-  .porselein #dok { left: 2.6rem; right: 2.6rem; flex-wrap: nowrap; gap: 0 }
-  .porselein #dok button, .porselein #dok:has(button:nth-child(11)) button { flex: 1 1 0; font-size: .8rem; letter-spacing: -.03em }
-  .porselein #dok:has(button:nth-child(11)) i { width: 3.6rem; height: 3.6rem }
+  .porselein #vel { left: 2.8rem; right: 2.8rem; top: 20.3rem; bottom: 10.6rem }
+  .porselein #dok { left: 2.2rem; right: 2.2rem }
+  .porselein #dok button { font-size: .92rem }
   .porselein .thuis, .porselein .thuis.metrij { display: flex; flex-direction: column; gap: 1.6rem }
   .porselein .kant { flex: 1.7 }
   .porselein .kant.smal { flex: 1; flex-direction: row; gap: 1.8rem }
@@ -346,6 +363,9 @@
   .porselein .klimaatblad .schijf { height: min(29rem, calc(100% - 3rem)) }
   .porselein .standen { display: grid; grid-template-columns: 1fr 1fr }
   .porselein .standen .pil { height: 4.9rem }
+  .porselein .strook { grid-auto-columns: calc((100% - 1.6rem) / 3); gap: .8rem }
+  .porselein .strook .pil i { width: 3.1rem; height: 3.1rem }
+  .porselein .klimaatblad .lucht { grid-column: 1 / -1 }
   .porselein .standen .pil:nth-last-child(2):nth-child(odd) { grid-column: 1 / -1 }
   .porselein .meet { grid-column: 1 / -1; min-height: 6.5rem; padding: .6rem 1.9rem }
   .porselein .muziek .vlak::after { left: 1.25rem; top: 27.2rem }

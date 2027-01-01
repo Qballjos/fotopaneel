@@ -1,4 +1,4 @@
-import { dimKeuze, duister, fotosAdres, fotosBijKlok, inRust, kleurPagina, metBeweging, metMensen, rustUit, stilKeuze, vanScherm, VAN_SCHERM, werktZichBij, zetDimKeuze, zetStilKeuze, zetVanScherm } from '/regels.js'
+import { dimKeuze, duister, fotosAdres, fotosBijKlok, inRust, kleurPagina, metBeweging, metMensen, naastElkaarLive, rustUit, stilKeuze, vanScherm, VAN_SCHERM, werktZichBij, zetDimKeuze, zetStilKeuze, zetVanScherm } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel, zetLuid } from '/piep.js'
@@ -23,7 +23,7 @@ function tijdveld(id, tijd, bij) {
 }
 const KOP = {
   camera: t('Camera\'s'), contact: t('Deuren en ramen'), beweging: t('Beweging'), lamp: t('Lampen'), zonwering: t('Zonwering'), klimaat: t('Klimaat'),
-  speaker: t('Muziek'), schakelaar: t('Stopcontacten'), mood: t('Moods'), flow: t('Flows'), mens: t('Huisgenoten'), apparaat: t('Huishoudapparaten'),
+  speaker: t('Muziek'), schakelaar: t('Stopcontacten'), mood: t('Moods'), flow: t('Flows'), mens: t('Huisgenoten'), apparaat: t('Huishoudapparaten'), lucht: t('Lucht##kamer'),
 }
 /** Geopend op het scherm zelf: Scherm en Thuis gelden dan voor dit apparaat en worden meteen bewaard. */
 const HIER = location.search === '?scherm'
@@ -242,9 +242,14 @@ function toon() {
     return l
   }))
   thuisCameras()
+  const camsAan = alles.dingen.filter(d => d.soort === 'camera' && keuzes.huis.erbij.includes(d.id)).length
+  if (HIER && camsAan > 1) {
+    $('bewegingdeel').hidden = false
+    $('beweging').append(vink(t('Camera\'s naast elkaar live'), t('Anders zie je een foto die zichzelf ververst, en live beeld na een tik. Hoogstens drie tegelijk; hapert het beeld, zet dit dan uit.'), naastElkaarLive(), ja => localStorage.setItem('live', ja ? 'aan' : 'uit')))
+  }
   if (HIER && alles.dingen.some(d => d.soort === 'beweging')) {
     $('bewegingdeel').hidden = false
-    $('beweging').append(vink(t('Beweging tonen'), t('In het menu, bij Sensoren. Bezoek ziet dan ook in welke kamer iemand loopt.'), metBeweging(), ja => localStorage.setItem('beweging', ja ? 'aan' : 'uit')))
+    $('beweging').append(vink(t('Beweging tonen'), t('In het menu, bij Beveiliging. Bezoek ziet dan ook in welke kamer iemand loopt.'), metBeweging(), ja => localStorage.setItem('beweging', ja ? 'aan' : 'uit')))
   }
   const bewegers = alles.dingen.filter(d => d.soort === 'beweging').sort((a, b) => a.waar.localeCompare(b.waar) || a.naam.localeCompare(b.naam))
   if (HIER && bewegers.length) {
@@ -254,7 +259,8 @@ function toon() {
     $('verlatenBij').lastElementChild.append(...bewegers.map(d => vink(d.naam, d.waar, dimKeuze().sensoren.includes(d.id), ja => zetDimKeuze({ sensoren: dimKeuze().sensoren.filter(x => x !== d.id).concat(ja ? d.id : []) }), d.icoon)))
   }
   $('apparaatuitleg').hidden = !alles.apparaten.length
-  groepen($('huis'), [...alles.apparaten, ...alles.dingen.filter(d => d.huis && !d.vast), ...alles.mensen.map(m => ({ ...m, soort: 'mens', waar: '', vanzelf: true }))], d => d.vanzelf, () => keuzes.huis, () => keuzes.huis)
+  $('luchtuitleg').hidden = !alles.lucht.length
+  groepen($('huis'), [...alles.apparaten, ...alles.lucht, ...alles.dingen.filter(d => d.huis && !d.vast), ...alles.mensen.map(m => ({ ...m, soort: 'mens', waar: '', vanzelf: true }))], d => d.vanzelf, () => keuzes.huis, () => keuzes.huis)
   const speakers = alles.dingen.filter(d => d.soort === 'speaker').sort((a, b) => a.waar.localeCompare(b.waar) || a.naam.localeCompare(b.naam))
   $('geenSpeakers').hidden = speakers.length > 0
   $('speakers').replaceChildren(...speakers.map(d => vink(d.naam, d.waar, !uitBijMuziek(d), ja => {
@@ -374,7 +380,7 @@ if (HIER) {
     Object.assign(l.querySelector('input'), { type: 'radio', name: 'draai', checked: slag === gedraaid })
     return l
   }))
-  $('inrust').append(...[['straks', t('Volgende afspraak')], ['deuren', t('Wat open staat')], ['batterijen', t('Lege batterijen')], ['berichten', t('Berichten van Homey')], ['apparaten', t('Hoe ver huishoudapparaten zijn')]].map(([id, naam]) =>
+  $('inrust').append(...[['straks', t('Volgende afspraak')], ['deuren', t('Wat open staat')], ['batterijen', t('Lege batterijen')], ['berichten', t('Berichten van Homey')], ['apparaten', t('Hoe ver huishoudapparaten zijn')], ['lucht', t('Tijd om te luchten')]].map(([id, naam]) =>
     vink(naam, '', inRust(id), ja => localStorage.setItem('rustUit', ja ? rustUit().filter(x => x !== id) : [...rustUit(), id]))),
   vink(t('Huisgenoten'), t('Ook in het menu'), metMensen(), ja => localStorage.setItem('mensen', ja ? 'aan' : 'uit')))
   $('bijwerken').append(vink(t('Dit scherm werkt zichzelf bij'), t('Als niemand het gebruikt') + (globalThis.android?.versie ? `. Kiosk-app ${android.versie()}` : ''), werktZichBij(), ja => localStorage.setItem('bijwerken', ja ? 'ja' : 'nee')))

@@ -30,6 +30,7 @@ async function start(t, { paginas = [[foto('a')]], albums = [{ id: 'album-1', al
     if (pathname === '/api/image/oprit') return new Response('oprit', { headers: { 'content-type': 'image/jpeg' } })
     if (pathname.startsWith('/api/icon/')) return new Response(pathname.endsWith('groot') ? 'x'.repeat(100_001) : '<svg/>', { headers: { 'content-type': pathname.endsWith('fout') ? 'text/html' : 'image/svg+xml' } })
     if (pathname.endsWith('/option/location')) return s.locatie ? json(s.locatie) : json({}, 403)
+    if (pathname.includes('/price/electricity/')) return s.prijs?.(pathname.split('/').at(-1), new URL(url).searchParams.get('date')) ?? json({}, 403)
     if (host === 'homey') return json(s.weer ?? WEER)
     if (pathname === '/api/albums') return json(s.albums)
     if (pathname === '/api/search/metadata') {
@@ -469,6 +470,24 @@ test('energie: de meter vult de grafiek, is niet te bedienen, en stuurt niet ste
   assert.equal((await s.post('/api/opdracht', { plek: 'salon', id: 'p1', stand: 'measure_power', waarde: 1 })).status, 403)
   api.meld('deur', 'alarm_contact', false)
   assert.equal((await volgende()).dingen.find(d => d.id === 'deur').waarden.alarm_contact, false, 'het eerstvolgende bericht is de deur, niet de meter')
+})
+
+test('stroomprijs: alleen met een dynamisch contract en het recht, en morgen komt er vanzelf bij', async t => {
+  const s = await start(t, { api: nepApi() }), dag = n => { const d = new Date(s.tijd); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv') }
+  const prijs = async () => { await s.get('/api/energie'); await new Promise(r => setTimeout(r, 50)); return (await (await s.get('/api/energie')).json()).prijs }
+  const vragen = () => s.verzoeken.filter(v => v.pad.includes('dynamic?')).map(v => v.pad.split('date=')[1])
+  assert.equal(await prijs(), null, 'zonder recht')
+  s.tijd += 11 * 60_000; s.prijs = () => json('fixed')
+  assert.equal(await prijs(), null)
+  assert.deepEqual(vragen(), [])
+  let bekend = [dag(0)]
+  s.prijs = (wat, d) => json(wat === 'type' ? 'dynamic' : { priceUnit: 'EUR', pricesPerInterval: bekend.includes(d) ? [{ periodStart: `${d}T12:00:00Z`, value: .2 }] : [] })
+  s.tijd += 11 * 60_000
+  assert.equal((await prijs()).uren.length, 1)
+  bekend = [dag(0), dag(1)]; s.tijd += 11 * 60_000
+  assert.equal((await prijs()).uren.length, 2)
+  s.tijd += 11 * 60_000; await prijs()
+  assert.deepEqual(vragen(), [dag(0), dag(1), dag(1)], 'wat er is wordt niet opnieuw gevraagd')
 })
 
 test('gaat het scherm weg voordat de foto er is, dan stopt het ophalen ook', async t => {

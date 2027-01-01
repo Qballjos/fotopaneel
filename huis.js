@@ -1,4 +1,5 @@
 import { voortgangVan } from './apparaten.js'
+import { luchtVan } from './lucht.js'
 
 // Wat er in huis te zien en te bedienen valt. Hier staan nooit namen, merken of kamers uit een bepaald huis:
 // alles wordt gevonden op soort apparaat en plaats in Homey, zoals in huispaneel.
@@ -94,7 +95,7 @@ export function maakHuis({ zones, devices, moods = {}, flows = {}, advanced = {}
     .forEach(z => { plaatsen.push({ id: z.id, naam: z.name.trim(), ouder, diep }); if (diep < 8) zet(z.id, diep + 1) })
   zet(null, 0)
 
-  const dingen = new Map(), leeg = [], apparaten = []
+  const dingen = new Map(), leeg = [], apparaten = [], lucht = []
   for (const a of Object.values(devices)) {
     const klasse = a.virtualClass || a.class, caps = a.capabilitiesObj ?? {}
     if (NOOIT.has(klasse) || NOOIT.has(a.class)) continue
@@ -106,6 +107,11 @@ export function maakHuis({ zones, devices, moods = {}, flows = {}, advanced = {}
     if (voortgang) apparaten.push({
       id: a.id, naam: a.name.trim(), zone: a.zone, icoon: a.iconObj?.url ?? undefined, beschikbaar: a.available !== false, caps: voortgang, eenheid: caps[voortgang.rest]?.units,
       waarden: Object.fromEntries(Object.entries(voortgang).map(([k, c]) => [k, caps[c].value ?? null])), op: Math.max(0, ...['deel', 'rest'].map(k => Date.parse(caps[voortgang[k]]?.lastUpdated) || 0)),
+    })
+    const standen = luchtVan(klasse, caps)
+    if (standen) lucht.push({
+      id: a.id, naam: a.name.trim(), zone: a.zone, beschikbaar: a.available !== false, caps: standen, icoon: a.iconObj?.url ?? undefined,
+      waarden: Object.fromEntries(Object.entries(standen).map(([k, c]) => [k, caps[c].value ?? null])), op: Math.max(...Object.values(standen).map(c => +new Date(caps[c].lastUpdated ?? NaN) || 0)),
     })
     // Een lamp met een hittealarm blijft een lamp; wat verder nergens bij hoort en alarm kan geven is een melder.
     const soort = Object.keys(SOORTEN).find(s => SOORTEN[s].is?.(klasse, caps, a)) ?? (ALARMEN.some(c => caps[c]) ? 'rook' : null)
@@ -137,7 +143,7 @@ export function maakHuis({ zones, devices, moods = {}, flows = {}, advanced = {}
   }
   const mensen = Object.values(users).filter(u => u.enabled !== false && u.name)
     .map(u => ({ id: u.id, naam: u.name.trim().split(/\s+/)[0], thuis: u.present, slaapt: u.asleep, foto: u.avatar })).sort((a, b) => a.naam.localeCompare(b.naam))
-  return { plaatsen, dingen, leeg, mensen, apparaten }
+  return { plaatsen, dingen, leeg, mensen, apparaten, lucht }
 }
 
 /** Is er iemand bij deze bewegingssensoren? Ontbreekt er één of zwijgt hij, dan weten we het niet: null. */

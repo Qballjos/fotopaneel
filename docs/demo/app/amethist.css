@@ -37,7 +37,7 @@
 .amethist #zin { font-size: 1rem; line-height: 1.75; color: var(--grijs) }
 .amethist #zin .let { color: var(--wit) }
 .amethist #zin .let::before { content: ""; display: inline-block; width: .56rem; height: .56rem; margin-right: .55rem; border-radius: 50%; background: #54c8ea }
-.amethist #wie { left: 2.5rem; top: 16.6rem; width: 17.6rem }
+.amethist #wie { left: -.15rem; top: auto; bottom: 25rem; width: 17.6rem } /* gemeten vanaf #links: dat is hier een eigen laag */
 
 /* Bouwstenen */
 .amethist :is(.kaart, .pil, .rond, .glasknop, .portal, .laag2, .laag2 button, .timer .tijd, .weekdagen button, .kolom, .wissel, #dok, .rij) { border: 1px solid var(--omlijn, #2a2c3a) }
@@ -116,6 +116,10 @@
 .draaikaart .status::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: currentColor }
 .draaikaart select { margin-top: .8rem; max-width: 16rem; pointer-events: auto }
 .draaikaart .status:empty { display: none }
+.draaikaart .standrij { width: min(26rem, 100%); margin-top: .9rem; pointer-events: auto; background: var(--kuil) }
+.draaikaart .standrij [aria-pressed=true] { background: linear-gradient(#9a78ee, #6a45cf) }
+.amethist .lijst .draaikaart:only-child:has(.standrij) .schijf { top: 1.6rem; height: min(30rem, calc(100% - 11rem)) }
+.amethist .pil.stil i { --ic: #8a899c !important; background: var(--kuil) !important }
 .draaikaart[data-doet=heat] { --doet: #ffb27a } .draaikaart[data-doet=cool] { --doet: #54c8ea } .draaikaart[data-doet=eco] { --doet: #45e6c6 }
 .draaikaart:is([data-doet=heat], [data-doet=cool], [data-doet=eco]) :is(.status, .kuil) { --ic: var(--doet); color: var(--doet) }
 .draaikaart[data-doet=eco] .licht { opacity: .3 }
@@ -221,8 +225,7 @@
 
 /* Het dok is één balk; het gekozen scherm licht op */
 .amethist #dok { left: 21.4rem; right: 1.65rem; bottom: 1.4rem; height: 6.5rem; padding: 0 1rem; border-radius: 3.25rem; background: var(--vlak); box-shadow: var(--rand) }
-.amethist #dok button { position: relative; flex: 1 1 0; min-width: 0; height: 100%; align-content: center; gap: .15rem; font-size: .88rem; color: #9a99ac }
-.amethist #dok:has(button:nth-child(11)) button { font-size: .8rem; letter-spacing: -.045em }
+.amethist #dok button { position: relative; flex: 1 1 0; min-width: 0; height: 100%; align-content: center; gap: .15rem; max-width: none; font-size: .94rem; letter-spacing: -.02em; color: #9a99ac }
 .amethist #dok button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .amethist #dok i { width: 3.4rem; height: 3.1rem; background: none; box-shadow: none }
 .amethist #dok [aria-current=true] { color: var(--licht) }
@@ -242,9 +245,9 @@
   .amethist #knoppen { margin: 0 }
   .amethist #zin { line-height: 1.5 }
   .amethist #wie { width: auto }
-  .amethist #vel, .amethist #menu:has(#dok button:nth-child(6)) #vel { left: 1.65rem; top: 16.2rem; bottom: 9.1rem }
-  .amethist #dok { left: 1.65rem; flex-wrap: nowrap; gap: 0; padding: 0 .8rem }
-  .amethist #dok button, .amethist #dok:has(button:nth-child(11)) button { flex: 1 1 0; font-size: .8rem; letter-spacing: -.03em }
+  .amethist #vel { left: 1.65rem; top: 16.2rem; bottom: 9.1rem }
+  .amethist #dok { left: 1.65rem; padding: 0 .8rem }
+  .amethist #dok button { font-size: .82rem; letter-spacing: -.035em }
   .raster { grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)) }
   .raster.meer { grid-template-rows: repeat(3, minmax(0, 1fr)); grid-auto-columns: calc((100% - 2.5rem) / 2.25) }
   .amethist .kaarten.metdraai { grid-template: minmax(0, 1fr) 15rem / repeat(2, minmax(0, 1fr)) }

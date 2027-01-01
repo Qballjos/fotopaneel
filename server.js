@@ -7,7 +7,7 @@ import { dirname } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
-import { ipToegestaan, weerbeeld } from './public/regels.js'
+import { ipToegestaan, prijsdelen, weerbeeld } from './public/regels.js'
 import { GETEKEND } from './public/klokken.js'
 import { TALEN, kiesTaal, vertaal } from './public/taal.js'
 import { zontijden } from './zon.js'
@@ -15,6 +15,8 @@ import { volgApparaten } from './apparaten.js'
 import { SOORTEN, icoonAdres, iemandBij, kaart, opPlek, stroomNu, toegestaan, vanzelfOp } from './huis.js'
 import { maakBerichten } from './berichten.js'
 import { maakEnergie } from './energie.js'
+import { luchtPerKamer, maakLuchtwacht } from './lucht.js'
+import { leesPrijzen } from './prijs.js'
 import { maakHomey } from './homey.js'
 import { eerstvolgende, leesAgenda, maandAgenda } from './agenda.js'
 import { APPWACHTWOORD, Melding, maakAccounts } from './accounts.js'
@@ -235,6 +237,22 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     if (!Number.isFinite(value?.latitude) || !Number.isFinite(value?.longitude)) throw new Error('geen locatie in het antwoord')
     return value
   })
+  /** Alleen bij een dynamisch contract dat in Homey is ingesteld, en als de sleutel Energie mag lezen. */
+  const maakPrijs = () => {
+    const dagen = new Map()
+    const lees = pad => haal(`${inst.homeyUrl}/api/manager/energy/price/electricity/${pad}`, { headers: { authorization: `Bearer ${inst.homeySleutel}` }, signal: AbortSignal.timeout(WACHTTIJD) })
+    return onthoud('Stroomprijs', async () => {
+      const soort = await lees('type')
+      if (soort.status === 403 || soort.status === 404) return null // zonder het recht, of een oudere Homey
+      if (!soort.ok) throw new Error(`gaf ${soort.status}`)
+      if (!/dynamic/.test(await soort.text())) return null
+      const op = [0, 1].map(n => { const d = new Date(nu()); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv') })
+      for (const d of dagen.keys()) if (!op.includes(d)) dagen.delete(d)
+      // De prijzen van morgen komen pas in de middag; wat er is hoeft niet opnieuw.
+      for (const d of op) if (!dagen.has(d)) { const r = await lees(`dynamic?date=${d}`), x = r.ok ? await r.json() : null; if (leesPrijzen([x])) dagen.set(d, x); else if (d === op[0]) throw new Error(`gaf ${r.status}, zonder prijzen voor vandaag`) }
+      return leesPrijzen([...dagen.values()])
+    })
+  }
   /** Alleen de tijden gaan naar het scherm; de locatie blijft hier. Null als Homey ze niet geeft. */
   const zon = async () => { const l = inst.homeyUrl && await locatie(); return l && zontijden(l.waarde, nu()) }
 
@@ -250,7 +268,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     bewaar: (id, sleutel) => koppel.bewaar({ ...koppel.data, accounts: koppel.data.accounts.map(a => a.id === id ? { ...a, sleutel } : a) }),
   })
   // Na een andere koppeling opnieuw gemaakt: zo kan een antwoord dat nog onderweg is niet bij de nieuwe terechtkomen.
-  let weer = maakWeer(), locatie = maakLocatie(), agendas = maakAgendas()
+  let weer = maakWeer(), locatie = maakLocatie(), agendas = maakAgendas(), prijs = maakPrijs()
 
   async function leesHooguit(r, max) {
     let tekst = ''
@@ -286,7 +304,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     zetBronnen()
     if (soort === 'immich') perAlbum = new Map()
     if (soort === 'agenda') agendas = maakAgendas()
-    if (soort === 'homey') { weer = maakWeer(); locatie = maakLocatie(); await homey?.opnieuw(Boolean(inst.homeyUrl)) }
+    if (soort === 'homey') { weer = maakWeer(); locatie = maakLocatie(); prijs = maakPrijs(); await homey?.opnieuw(Boolean(inst.homeyUrl)) }
   }
 
   // Zonder TOEGESTANE_IPS komt een scherm binnen met de pincode, en houdt het daarna een eigen sleutel.
@@ -407,8 +425,9 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
   const berichten = maakBerichten(inst.gegevens, nu)
   const getoond = () => homey.huis.apparaten.filter(a => !keuzes.huis.weg.includes(a.id))
   const loop = volgApparaten(a => berichten.zet(a.naam, true), a => berichten.lijst.filter(b => b.klaar && b.tekst === a.naam).forEach(b => berichten.gezien(b.id)), nu)
+  const luchtwacht = maakLuchtwacht(nu), lucht = () => luchtPerKamer(homey.huis.lucht.filter(a => !keuzes.huis.weg.includes(`lucht-${a.id}`)), homey.huis.plaatsen, nu())
   // Elke minuut ook de schermen: een bericht van een dag oud verdwijnt dan, en "nog 25 min" loopt af.
-  const meting = setInterval(() => { meet(); if (homey?.bereikt) loop.kijk(getoond()); vertel() }, inst.minuut ?? 60_000).unref()
+  const meting = setInterval(() => { meet(); if (homey?.bereikt) { loop.kijk(getoond()); luchtwacht.kijk(lucht()); prijs() } vertel() }, inst.minuut ?? 60_000).unref()
   const plekNamen = () => new Map(homey.huis.plaatsen.map(p => [p.id, p.naam]))
 
   const teZien = () => homey.huis.mensen.filter(m => !keuzes.huis.weg.includes(m.id))
@@ -419,7 +438,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       wacht = null
       const zones = plekNamen()
       const tekst = JSON.stringify({
-        gekoppeld: Boolean(inst.homeyUrl), bereikt: homey.bereikt, fouten: homey.fouten, leeg: homey.huis.leeg, bel, berichten: berichten.lijst, apparaten: loop.bezig(getoond()),
+        gekoppeld: Boolean(inst.homeyUrl), bereikt: homey.bereikt, fouten: homey.fouten, leeg: homey.huis.leeg, bel, berichten: berichten.lijst, apparaten: loop.bezig(getoond()), lucht: luchtwacht.toon(lucht()), prijs: Boolean(prijsdelen(prijs.nu()?.uren ?? [], nu())),
         // Alleen of er iemand is, niet welke sensor het ziet.
         iemand: bij.length ? iemandBij(homey.huis, bij) : undefined,
         // Wie er thuis is gaat alleen naar een scherm dat het toont.
@@ -655,7 +674,8 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       if (!homey) return stop(404, 'Niet gevonden')
       meet()
       const { meters, ...stand } = stroomNu(homey.huis)
-      return json({ ...energie.overzicht(), ...stand, ...(!homey.bereikt && { w: null, zonW: null }), uur: new Date(nu()).getHours(), tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+      prijs() // niet op wachten: de meter is belangrijker
+      return json({ prijs: prijs.nu() ?? null, ...energie.overzicht(), ...stand, ...(!homey.bereikt && { w: null, zonW: null }), uur: new Date(nu()).getHours(), tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone })
     }
     if (pad === '/api/koppelen') return json(koppelStand(beheer))
     if (pad === '/api/huis') { const q = new URL(req.url, 'http://x').searchParams; return homey ? volg(q.get('plek'), q.has('mensen'), q.has('beweging'), q.get('bij')?.split(',').slice(0, 50) ?? [], res) : stop(503, 'Homey is niet ingesteld') }
@@ -669,6 +689,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
         vanzelf: Object.fromEntries((homey?.huis.plaatsen ?? []).map(p => [p.id, [...vanzelfOp(homey.huis, p.id)]])),
         dingen: [...(homey?.huis.dingen.values() ?? [])].map(d => ({ id: d.id, soort: d.soort, naam: d.naam, waar: zones.get(d.zone) ?? '', huis: Boolean(SOORTEN[d.soort].huis), vast: Boolean(SOORTEN[d.soort].vast), vanzelf: d.vanzelf, beschikbaar: d.beschikbaar, icoon: icoonAdres(d) })),
         apparaten: (homey?.huis.apparaten ?? []).map(a => ({ id: a.id, soort: 'apparaat', naam: a.naam, waar: zones.get(a.zone) ?? '', huis: true, vanzelf: true, icoon: icoonAdres(a) })),
+        lucht: (homey?.huis.lucht ?? []).map(a => ({ id: `lucht-${a.id}`, soort: 'lucht', naam: a.naam, waar: zones.get(a.zone) ?? '', huis: true, vanzelf: true, icoon: icoonAdres(a) })),
       })
     }
     const [, speaker] = pad.match(/^\/hoes\/([\w-]+)$/) ?? []
@@ -678,7 +699,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     const [, wie] = pad.match(/^\/wie\/([\w-]+)$/) ?? []
     if (wie) return stuurGezicht(homey && teZien().find(m => m.id === wie)?.foto)
     const [, getekend] = pad.match(/^\/icoon\/([\w-]+)$/) ?? []
-    if (getekend) return stuurIcoon((homey?.huis.dingen.get(getekend) ?? homey?.huis.apparaten.find(a => a.id === getekend))?.icoon)
+    if (getekend) return stuurIcoon((homey?.huis.dingen.get(getekend) ?? [...homey?.huis.apparaten ?? [], ...homey?.huis.lucht ?? []].find(a => a.id === getekend))?.icoon)
     const [, bekeken] = pad.match(/^\/camera\/([\w-]+)\/plaatje$/) ?? []
     if (bekeken) return stuurPlaatje(homey?.bereikt && opPlek(homey.huis, null, keuzes).find(d => d.id === bekeken)?.plaatje, 'no-store')
     const [, camera] = pad.match(/^\/camera\/([\w-]+)$/) ?? []
