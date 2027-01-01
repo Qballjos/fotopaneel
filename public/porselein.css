@@ -7,10 +7,11 @@
   --fi: invert(.661) sepia(.327) saturate(9.376) hue-rotate(189.1deg) brightness(.984);
   --buiten: linear-gradient(#09121e, #08111c); --paneel: linear-gradient(165deg, #1b2639, #121c2b);
   --op: linear-gradient(165deg, #202c43, #1a253a); --in: linear-gradient(165deg, #070f1a, #121c2d); --blauw: linear-gradient(170deg, #4a82e3, #3768c3); --groef: #0b1522;
-  --hoog: 0 .55rem 1.1rem rgb(2 6 14 / .75), .4rem .75rem 1.6rem rgb(2 6 14 / .45), -.25rem -.3rem .75rem rgb(70 100 160 / .1), inset 1px 1.5px 1.5px rgb(125 155 215 / .24);
-  --hoogklein: 0 .35rem .7rem rgb(2 6 14 / .7), -.15rem -.2rem .5rem rgb(70 100 160 / .1), inset 1px 1.5px 1.5px rgb(125 155 215 / .24);
-  --laag: inset .3rem .5rem .85rem rgb(1 4 10 / .85), inset -.12rem -.2rem .4rem rgb(84 114 172 / .2), 1px 1px 1px rgb(110 140 200 / .12);
-  --naad: inset 1px 1.5px 1.5px rgb(125 155 215 / .16), inset -1px -1px 1.5px rgb(0 0 0 / .35);
+  /* Hoogstens één vervaagde schaduw per laag (twee in het licht, voor het wit linksboven); lichtranden zijn scherp. Meer trekt de videochip van een oud scherm niet. */
+  --hoog: .15rem .6rem 1.2rem rgb(2 6 14 / .85), inset 1px 1.5px 0 rgb(125 155 215 / .17);
+  --hoogklein: 0 .35rem .7rem rgb(2 6 14 / .75), inset 1px 1.5px 0 rgb(125 155 215 / .17);
+  --laag: inset .3rem .5rem .85rem rgb(1 4 10 / .85), 1px 1px 0 rgb(110 140 200 / .1);
+  --naad: inset 1px 1.5px 0 rgb(125 155 215 / .1), inset -1px -1px 0 rgb(0 0 0 / .25);
   --tegel: linear-gradient(175deg, #1c3a86, #3a6bcb); --schuif: 100%; --zon: none; --maan: block; --inlijn: inset .12rem .2rem .3rem rgb(0 0 0 / .6); --knik: var(--in); --kniklaag: var(--laag);
   --icoon: brightness(0) var(--fi); --eigen: var(--fi); --rustig: var(--zacht); --vlak: var(--op); --knop: var(--op); --rand: var(--hoog); --bol: var(--hoogklein); --rim: 0 0 transparent; --portal: var(--blauw); --nu: #84b0fb; --ring: #84b0fb;
 }
@@ -20,15 +21,15 @@
   --fi: invert(.502) sepia(.668) saturate(4.503) hue-rotate(178.5deg) brightness(.69);
   --buiten: linear-gradient(#e7edf7, #dde6f2); --paneel: linear-gradient(160deg, #dfe9f5, #d8e3f1);
   --op: linear-gradient(165deg, #e3ebf7, #d8e3f2); --in: linear-gradient(165deg, #d3dfee, #e0e9f6); --blauw: linear-gradient(170deg, #4d7cc0, #4472b4); --groef: #eef4fb;
-  --hoog: 0 .55rem 1rem -.12rem rgb(58 92 165 / .46), .45rem .75rem 1.6rem rgb(74 108 178 / .3), -.3rem -.38rem .75rem rgb(255 255 255 / .85), inset 1.5px 2px 2px rgb(255 255 255 / .9);
-  --hoogklein: 0 .4rem .75rem -.06rem rgb(58 92 165 / .42), -.2rem -.28rem .6rem rgb(255 255 255 / .8), inset 1.5px 2px 2px rgb(255 255 255 / .9);
-  --laag: inset .3rem .5rem .8rem rgb(66 98 165 / .5), inset -.25rem -.38rem .55rem rgb(255 255 255 / .9), 1px 1px 1px rgb(255 255 255 / .7);
-  --naad: inset 1px 1.5px 1.5px rgb(255 255 255 / .85), inset -1px -1px 1.5px rgb(90 120 185 / .28);
+  --hoog: .2rem .6rem 1.15rem rgb(62 96 168 / .5), -.3rem -.38rem .75rem rgb(255 255 255 / .85), inset 1px 1.5px 0 rgb(255 255 255 / .8);
+  --hoogklein: 0 .4rem .75rem -.06rem rgb(58 92 165 / .42), -.2rem -.28rem .6rem rgb(255 255 255 / .8), inset 1px 1.5px 0 rgb(255 255 255 / .8);
+  --laag: inset .3rem .5rem .8rem rgb(66 98 165 / .5), inset -.1rem -.14rem 0 rgb(255 255 255 / .55), 1px 1px 0 rgb(255 255 255 / .6);
+  --naad: inset 1px 1.5px 0 rgb(255 255 255 / .7), inset -1px -1px 0 rgb(90 120 185 / .2);
   --tegel: linear-gradient(175deg, #3a6bb9, #5686d2); --schuif: 0%; --zon: block; --maan: none; --inlijn: inset .12rem .2rem .3rem rgb(66 98 165 / .42); --knik: linear-gradient(165deg, #dbe4f2, #fff); --kniklaag: inset .2rem .3rem .55rem rgb(66 98 165 / .35);
   --icoon: brightness(0) var(--fi); --eigen: var(--fi); --lamp: var(--blauw); --doek: var(--blauw); --nu: #3f69ae; --ring: #3f69ae;
   --vlak: var(--op); --knop: var(--op); --rim: 0 0 transparent; --rand: var(--hoog); --bol: var(--hoogklein);
 }
-.porselein.open { --tekst: var(--inktvol) }
+/* Geen andere tekstkleur op de hele pagina bij het openen: dan tekent het scherm ook de grote glazen cijfers achter het menu opnieuw. */
 #kopie { position: absolute; z-index: 7; inset: 0; overflow: hidden; color: rgb(var(--inkt)) }
 #kopie * { transition: none !important }
 .porselein .alleenvol { display: grid }
@@ -36,6 +37,8 @@
 /* Achtergrond en paneel */
 .porselein #zacht { background: var(--buiten) }
 .porselein #zacht canvas { display: none }
+.porselein:not(.open) #zacht { opacity: .002 } /* net als het menu: dan staat hij al klaar als het opent */
+.porselein :is(#dok, #links, .camera) { will-change: transform } /* eigen lagen: het live beeld begint pas bij het openen en zou anders alles eromheen opnieuw laten tekenen */
 .porselein #zacht::after { inset: .875rem; border: 1.5px solid var(--lijn); border-radius: 2.75rem; background: var(--paneel) }
 
 /* De tegel met tijd, datum en weer: diep in een opgehoogde lijst */
