@@ -85,6 +85,8 @@ function tik() {
 
 async function haal(pad) {
   const r = await fetch(pad, { signal: AbortSignal.timeout(25_000) })
+  // Na een nieuwe pincode kent de server dit scherm niet meer: dan terug naar het begin. Met een IP-lijst bestaat /api/begin niet.
+  if (r.status === 403 && (await fetch('/api/begin').then(b => b.ok && b.json(), () => null))?.binnen === false) location.replace('/')
   if (!r.ok) throw new Error(`${pad} gaf ${r.status}`)
   return r.json()
 }

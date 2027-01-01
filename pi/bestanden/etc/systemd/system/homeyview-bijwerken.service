@@ -1,0 +1,10 @@
+[Unit]
+Description=HomeyView bijwerken
+Wants=network-online.target
+After=network-online.target homeyview.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/homeyview
+# Lukt het ophalen niet, dan blijft de versie draaien die er al is.
+ExecStart=/bin/sh -c 'docker compose pull -q && NAAM="$(hostname).local" docker compose up -d && docker image prune -f'

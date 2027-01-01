@@ -25,23 +25,45 @@ jobs:
     uses: ./.github/workflows/test.yml
   container:
     needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    strategy:
+      matrix:
+        include: # arm64 is voor een Raspberry Pi en een Mac met Apple-chip
+          - { soort: amd64, machine: ubuntu-latest }
+          - { soort: arm64, machine: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
     env:
       BEELD: ghcr.io/qballjos/homeyview
+      SOORT: ${{ matrix.soort }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build --pull -t "$BEELD:latest" -t "$BEELD:${GITHUB_SHA::7}" .
-      - run: bash test/container.sh "$BEELD:latest"
+      - run: docker build --pull -t "$BEELD:${GITHUB_SHA::7}-$SOORT" .
+      - run: bash test/container.sh "$BEELD:${GITHUB_SHA::7}-$SOORT"
       - name: publiceren
         if: github.event_name == 'push'
         env:
           SLEUTEL: ${{ github.token }}
         run: |
           echo "$SLEUTEL" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push --all-tags "$BEELD"
+          docker push "$BEELD:${GITHUB_SHA::7}-$SOORT"
+  # Pas als beide goed zijn krijgt :latest de nieuwe versie; Docker kiest zelf de juiste.
+  samen:
+    needs: container
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    env:
+      BEELD: ghcr.io/qballjos/homeyview
+      SLEUTEL: ${{ github.token }}
+    steps:
+      - run: |
+          echo "$SLEUTEL" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          nu="$BEELD:${GITHUB_SHA::7}"
+          docker buildx imagetools create -t "$BEELD:latest" -t "$nu" "$nu-amd64" "$nu-arm64"

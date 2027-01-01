@@ -36,4 +36,11 @@ beeldtest=$(docker exec -i $naam node <<'JS'
 JS
 )
 is 'camerabeeld omzetten' "$beeldtest" true
+# Zo start iemand hem met compose.yaml: geen enkele instelling. De eerste pincode opent het, en de tijdzone komt van dat scherm.
+docker rm -fv $naam >/dev/null; docker run -d --name $naam -p 127.0.0.1:$poort:8090 --health-interval=2s "$beeld" >/dev/null
+is 'zonder instellingen: eerst de pincode' "$(code)" 403
+koek=$(mktemp)
+is 'pincode kiezen' "$(curl -s -c "$koek" -H "origin: http://127.0.0.1:$poort" -H 'content-type: application/json' -d '{"pin":"1234","tijdzone":"Asia/Tokyo"}' "http://127.0.0.1:$poort/api/begin")" '{"klaar":true}'
+is 'daarna binnen, in de tijdzone van het scherm' "$(curl -s -b "$koek" "http://127.0.0.1:$poort/api/status" | grep -o Asia/Tokyo)" Asia/Tokyo
+is 'nieuwe pincode vanaf de opdrachtregel' "$(docker exec $naam node pincode.js 5678)" 'De nieuwe pincode werkt na opnieuw starten.'
 is 'stopt netjes' "$(docker stop -t 8 $naam >/dev/null; docker inspect -f '{{.State.ExitCode}}' $naam)" 143

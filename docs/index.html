@@ -69,16 +69,13 @@
   <div class="binnen">
     <div class="tekst">
       <h2>Kom je thuis, dan is alles één tik weg</h2>
-      <p>De eerste tik opent alleen het menu en schakelt niets. Daarna veeg je omhoog voor meer licht, warmte of volume en opzij voor het volgende scherm. Na dertig seconden komt je foto terug.</p>
+      <p>Probeer het zelf: dit is het echte scherm, met een verzonnen huis. De eerste tik opent alleen het menu en schakelt niets. Daarna veeg je omhoog voor meer licht, warmte of volume en opzij voor het volgende scherm. Na dertig seconden komt de foto terug.</p>
     </div>
-    <img class="scherm groot" src="beeld/thuis.webp" width="1600" height="1000" loading="lazy" alt="Beginscherm met lampen, thermostaat, camera en muziek">
-    <div class="dok">
-      <button type="button" class="thuis" aria-pressed="true" data-beeld="thuis" data-alt="Beginscherm met lampen, thermostaat, camera en muziek" data-uitleg="Thuis laat zien wat je het vaakst gebruikt. Wat er staat, kies je zelf."><i><img src="beeld/huis.svg" alt=""></i>Thuis</button>
-      <button type="button" class="lamp" aria-pressed="false" data-beeld="lampen" data-alt="Lampen van de keuken als hoge schuiven" data-uitleg="Kies een kamer en veeg per lamp, of zet de hele kamer in één keer aan of uit."><i><img src="beeld/lamp.svg" alt=""></i>Lampen</button>
-      <button type="button" class="speaker" aria-pressed="false" data-beeld="muziek" data-alt="Muziekscherm met grote hoes, knoppen en volumebalk" data-uitleg="Muziek krijgt de kleur van de hoes. Het volume staat altijd klaar."><i><img src="beeld/speaker.svg" alt=""></i>Muziek</button>
-      <button type="button" class="stroom" aria-pressed="false" data-beeld="energie" data-alt="Grafiek met stroom van het net en teruglevering per uur" data-uitleg="Met een slimme meter in Homey zie je verbruik, teruglevering en je zonnepanelen."><i><img src="beeld/stroom.svg" alt=""></i>Energie</button>
+    <div class="demo groot" id="demo">
+      <img class="scherm" src="beeld/thuis.webp" width="1600" height="1000" loading="lazy" alt="Beginscherm met lampen, thermostaat, camera en muziek">
+      <a class="knop eerst" href="demo/app/">Bedien het scherm</a>
     </div>
-    <p class="uitleg" aria-live="polite">Thuis laat zien wat je het vaakst gebruikt. Wat er staat, kies je zelf.</p>
+    <p class="uitleg"><a href="demo/app/">Open de demo op volledig scherm</a></p>
   </div>
 </section>
 
@@ -87,16 +84,34 @@
   <div class="binnen">
     <div class="tekst">
       <h2>Kies het uiterlijk dat bij je kamer past</h2>
-      <p>Er zijn drie thema's, en elk scherm in huis kan zijn eigen thema hebben. Ook de taal kies je per scherm: Nederlands, Engels, Duits, Frans of Spaans. In de instellingen zie je van elk thema een voorbeeld.</p>
+      <p>Er zijn drie thema's, en elk scherm in huis kan zijn eigen thema hebben. Ook de taal kies je per scherm: Nederlands, Engels, Duits, Frans of Spaans.</p>
     </div>
-    <img class="scherm groot" src="beeld/thuis.webp" width="1600" height="1000" loading="lazy" alt="Het thema HomeyView: doorzichtige kaarten over een vervaagde foto">
-    <div class="dok">
-      <button type="button" class="homeyview" aria-pressed="true" data-beeld="thuis" data-alt="Het thema HomeyView: doorzichtige kaarten over een vervaagde foto" data-uitleg="HomeyView legt doorzichtige kaarten over je foto, in donker of licht."><i></i>HomeyView</button>
-      <button type="button" class="amethist" aria-pressed="false" data-beeld="amethist" data-alt="Het thema Amethist: donker, met paars licht en een grote draaiknop voor de thermostaat" data-uitleg="Amethist is altijd donker, met verlichte knoppen en een grote draaiknop voor de thermostaat."><i></i>Amethist</button>
-      <button type="button" class="porselein" aria-pressed="false" data-beeld="porselein" data-alt="Het thema Porselein in licht: zacht reliëf in blauw" data-uitleg="Porselein is zacht reliëf in blauw. Met de schuif met de zon en de maan maak je het donker."><i></i>Porselein</button>
-      <button type="button" class="porselein-donker" aria-pressed="false" data-beeld="porselein-donker" data-alt="Het thema Porselein in donker: zacht reliëf in nachtblauw" data-uitleg="Zo ziet Porselein er 's avonds uit."><i></i>Porselein, donker</button>
+    <div class="uiterlijken">
+      <article>
+        <img class="scherm" src="beeld/thuis.webp" width="1600" height="1000" loading="lazy" alt="Het thema HomeyView: doorzichtige kaarten over een vervaagde foto">
+        <h3>HomeyView</h3>
+        <p>Doorzichtige kaarten over je eigen foto, in donker of licht.</p>
+        <a class="knop" href="#demo" data-stijl="homeyview" data-thema="donker">HomeyView proberen</a>
+      </article>
+      <article>
+        <img class="scherm" src="beeld/amethist.webp" width="1600" height="1000" loading="lazy" alt="Het thema Amethist: donker, met paars licht en een grote draaiknop voor de thermostaat">
+        <h3>Amethist</h3>
+        <p>Altijd donker, met verlichte knoppen en een grote draaiknop voor de thermostaat.</p>
+        <a class="knop" href="#demo" data-stijl="amethist" data-thema="donker">Amethist proberen</a>
+      </article>
+      <article>
+        <img class="scherm" src="beeld/porselein.webp" width="1600" height="1000" loading="lazy" alt="Het thema Porselein in licht: zacht reliëf in blauw">
+        <h3>Porselein, licht</h3>
+        <p>Zacht reliëf in blauw. Wat aan staat, is ingedrukt.</p>
+        <a class="knop" href="#demo" data-stijl="porselein" data-thema="licht">Porselein, licht proberen</a>
+      </article>
+      <article>
+        <img class="scherm" src="beeld/porselein-donker.webp" width="1600" height="1000" loading="lazy" alt="Het thema Porselein in donker: zacht reliëf in nachtblauw">
+        <h3>Porselein, donker</h3>
+        <p>Hetzelfde reliëf voor de avond. Wisselen doe je met de schuif met de zon en de maan.</p>
+        <a class="knop" href="#demo" data-stijl="porselein" data-thema="donker">Porselein, donker proberen</a>
+      </article>
     </div>
-    <p class="uitleg" aria-live="polite">HomeyView legt doorzichtige kaarten over je foto, in donker of licht.</p>
   </div>
 </section>
 
@@ -143,38 +158,74 @@
 <section class="zelf" id="zelf">
   <div class="binnen">
     <h2>Zet het in je eigen huis</h2>
+    <p class="inleiding">Eén bestand en één opdracht, daarna wijst het scherm je de weg. De video laat alle stappen zien, zonder geluid.</p>
+    <video class="scherm" id="video" src="beeld/installeren.mp4" poster="beeld/installeren.webp" width="1280" height="800" controls muted playsinline preload="none" aria-label="Video: HomeyView installeren, van het Compose-bestand tot een werkend scherm"></video>
+    <div class="stappen">
+      <article>
+        <h3>1. Zorg dat Docker draait</h3>
+        <p>Je hebt een computer nodig die aan blijft: een Raspberry Pi 4 of 5, een mini-pc, een NAS, een Mac of een Windows-pc.</p>
+        <p>Op een Mac of Windows-pc installeer je <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a>. Voor een Raspberry Pi en andere Linux-computers staat de uitleg <a href="https://docs.docker.com/engine/install/">bij Docker</a>; kies op de Pi een 64-bits systeem. Op veel NAS-systemen zit Docker al in de appwinkel.</p>
+      </article>
+      <article>
+        <h3>2. Maak het bestand compose.yaml</h3>
+        <p>Maak een map homeyview en zet daarin een bestand <code>compose.yaml</code> met deze tekst. Je hoeft niets in te vullen.</p>
+        <pre id="compose">services:
+  homeyview:
+    image: ghcr.io/qballjos/homeyview:latest
+    container_name: homeyview
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    volumes:
+      - gegevens:/gegevens
+
+volumes:
+  gegevens:</pre>
+        <button class="knop" type="button" data-kopieer="compose">Kopieer de tekst</button>
+      </article>
+      <article>
+        <h3>3. Start HomeyView</h3>
+        <p>Open een terminal in die map en typ:</p>
+        <pre>docker compose up -d</pre>
+        <p>Heeft je NAS een venster voor Compose-projecten, plak de tekst dan daar en druk op start.</p>
+      </article>
+      <article>
+        <h3>4. Open het adres op je scherm</h3>
+        <p>Typ in de browser <code>http://</code>, het IP-adres van de computer en <code>:8090</code>. Bijvoorbeeld:</p>
+        <pre>http://192.168.1.10:8090</pre>
+        <p>Doe dit meteen na het starten, want het eerste apparaat kiest de pincode. Geef de computer in je router een vast adres.</p>
+      </article>
+      <article>
+        <h3>5. Volg de stappen op het scherm</h3>
+        <p>Kies je taal en een pincode. Scan daarna de QR-code met je telefoon om Homey te koppelen en foto's te kiezen.</p>
+        <p>De sleutel van Homey maak je op <a href="https://my.homey.app">my.homey.app</a> bij Instellingen, API-sleutels. Het adres van Homey zoekt HomeyView zelf.</p>
+      </article>
+      <article>
+        <h3>Nog een scherm erbij</h3>
+        <p>Open daar hetzelfde adres en typ één keer de pincode. Daarna onthoudt HomeyView dat scherm.</p>
+        <p>Pincode vergeten, bijwerken of installeren zonder Compose? Dat staat in de <a href="https://github.com/Qballjos/homeyview#installeren">handleiding</a>.</p>
+      </article>
+      <article class="pi">
+        <h3>Raspberry Pi: flashen en aanzetten</h3>
+        <p>Voor de Raspberry Pi 3B, 3B+, 4 en 5 is er een image waar alles al in zit. Open dit bestand met <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a> 2 of nieuwer en kies je Pi en een SD-kaart van 8 GB of meer. Vul als naam homeyview in, en je wifi als je geen netwerkkabel gebruikt.</p>
+        <p>Zet de kaart in de Pi en zet hem aan. Open na een paar minuten <code>http://homeyview.local</code> op je computer of telefoon en ga verder met stap 5.</p>
+        <a class="knop" href="https://github.com/Qballjos/homeyview/releases/latest/download/homeyview.rpi-imager-manifest">Download voor de Raspberry Pi</a>
+      </article>
+    </div>
     <div class="kolommen">
-      <div>
-        <h3>Wat waar draait</h3>
-        <p>De server draait in een Docker-container op een computer in huis, bijvoorbeeld een NAS met Unraid. Hij praat met Homey en Immich en bewaart je sleutels.</p>
-        <p>Op het scherm aan de muur draait alleen een browser die de server opent.</p>
-      </div>
       <div>
         <h3>Wat je nodig hebt</h3>
         <ul>
           <li>Een Homey Pro</li>
-          <li>Een Linux-computer die aan blijft, met Docker en een Intel- of AMD-processor</li>
+          <li>Een computer die aan blijft, met Docker</li>
           <li>Een aanraakscherm met Chrome 106 of nieuwer, liggend of staand</li>
           <li>Foto's: uit Immich, of zelf toegevoegd vanaf je telefoon of computer</li>
         </ul>
       </div>
       <div>
-        <h3>Installeren</h3>
-        <pre>docker run -d --name homeyview \
-  --restart unless-stopped \
-  -p 8090:8090 \
-  -v homeyview:/gegevens \
-  -e TZ=Europe/Amsterdam \
-  -e TOEGESTANE_IPS=192.168.1.50 \
-  -e BEHEER_IPS=192.168.1.10 \
-  ghcr.io/qballjos/homeyview</pre>
-        <p>Vul het adres van je scherm en van je eigen computer in, en open daarna op die computer <code>http://</code>, het adres van de server en <code>:8090</code>. Homey, Immich en je agenda koppel je op het scherm, of met je telefoon via een QR-code.</p>
-        <p>Voor Unraid is er een <a href="https://github.com/Qballjos/homeyview#unraid">sjabloon</a>. Zonder Docker <a href="https://github.com/Qballjos/homeyview#starten-zonder-docker">kan ook</a>. GitHub bouwt de <a href="https://github.com/Qballjos/homeyview/pkgs/container/homeyview">container</a> vanzelf bij elke wijziging aan de code.</p>
-      </div>
-      <div>
         <h3>Alleen op je eigen netwerk</h3>
-        <p>Alleen apparaten die jij toestaat krijgen antwoord. Sleutels gaan nooit naar het scherm, en sloten, garagedeuren en alarmsystemen kun je er niet mee bedienen. Zet de server niet open naar internet.</p>
-        <p>Dit is een hobbyproject in ontwikkeling, getest met één Homey Pro. De container wordt bij elke wijziging getest en draait bij ons op een Unraid-server.</p>
+        <p>Een scherm komt alleen binnen met de pincode, en alleen vanuit je eigen netwerk. Sleutels gaan nooit naar het scherm, en sloten, garagedeuren en alarmsystemen kun je er niet mee bedienen. Zet de server niet open naar internet.</p>
+        <p>Dit is een hobbyproject in ontwikkeling, getest met één Homey Pro. De container wordt bij elke wijziging getest.</p>
       </div>
     </div>
     <a class="knop eerst" href="https://github.com/Qballjos/homeyview#readme">Lees de hele handleiding</a>

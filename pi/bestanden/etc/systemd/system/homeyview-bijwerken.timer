@@ -1,0 +1,9 @@
+[Unit]
+Description=Elke nacht kijken of er een nieuwe HomeyView is
+
+[Timer]
+OnCalendar=*-*-* 04:00
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

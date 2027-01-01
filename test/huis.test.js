@@ -7,7 +7,7 @@ import { stroomNu } from '../huis.js'
 
 const huis = maakHuis(nepAntwoorden())
 const op = (plek, keuzes) => opPlek(huis, plek, keuzes).map(d => d.id).sort()
-const los = lijst => lijst.filter(id => !['rookmelder', 'leksensor', 'deur'].includes(id))
+const los = lijst => lijst.filter(id => !['rookmelder', 'leksensor', 'deur', 'raam', 'beweging', 'aanwezig'].includes(id))
 
 test('elk niveau werkt: kamer, verdieping en huis', () => {
   assert.deepEqual(los(op('salon')), ['klimaat', 'lamp-salon', 'mood-onder', 'speaker', 'stekkerlamp'])
@@ -32,6 +32,14 @@ test('camera, deur en rook horen bij het hele huis, op elke plek', () => {
     assert.ok(ids.includes('cam-rtsp') && !ids.includes('deur'), String(plek))
     assert.ok(ids.includes('rookmelder'), 'een rookmelder kun je niet uitzetten')
   }
+})
+
+test('beweging en aanwezigheid: van elk merk sensor, maar een camera blijft een camera', () => {
+  const a = nepAntwoorden(), alarm = { alarm_motion: { id: 'alarm_motion', type: 'boolean', value: true } }
+  Object.assign(a.devices['cam-rtsp'].capabilitiesObj, alarm); Object.assign(a.devices['lamp-salon'].capabilitiesObj, alarm)
+  const { dingen } = maakHuis(a)
+  assert.deepEqual(['beweging', 'aanwezig', 'cam-rtsp', 'lamp-salon'].map(id => dingen.get(id).soort), ['beweging', 'beweging', 'camera', 'lamp'])
+  assert.equal(toegestaan([...dingen.values()], { id: 'beweging', stand: 'alarm_motion', waarde: false }), null, 'alleen om te zien')
 })
 
 test('sloten, garagedeuren, alarm en sensorflows bestaan niet voor het paneel', () => {
@@ -156,6 +164,9 @@ test('batterijen: het percentage telt, anders het alarm; en een deur houdt zijn 
   assert.equal(homey.huis.dingen.get('deur').op, toen)
   api.meld('deur', 'alarm_contact', false)
   assert.ok(homey.huis.dingen.get('deur').op > toen)
+  assert.equal(homey.huis.dingen.get('beweging').op, 0, 'zonder tijd uit Homey is niet bekend wanneer')
+  api.meld('beweging', 'alarm_motion', false)
+  assert.ok(homey.huis.dingen.get('beweging').op > toen)
 })
 
 test('alarm: elke melder voor water, CO of hitte telt mee, maar een lamp met hittealarm blijft een lamp', () => {

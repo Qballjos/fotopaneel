@@ -9,16 +9,17 @@ import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 import { ipToegestaan, weerbeeld } from './public/regels.js'
 import { GETEKEND } from './public/klokken.js'
-import { TALEN, kiesTaal } from './public/taal.js'
+import { TALEN, kiesTaal, vertaal } from './public/taal.js'
 import { zontijden } from './zon.js'
-import { SOORTEN, opPlek, stroomNu, toegestaan, vanzelfOp } from './huis.js'
+import { SOORTEN, icoonAdres, kaart, opPlek, stroomNu, toegestaan, vanzelfOp } from './huis.js'
+import { maakBerichten } from './berichten.js'
 import { maakEnergie } from './energie.js'
 import { maakHomey } from './homey.js'
 import { eerstvolgende, leesAgenda, maandAgenda } from './agenda.js'
 import { APPWACHTWOORD, Melding, maakAccounts } from './accounts.js'
 import { maakLosser } from './los.js'
 import { MAX_FOTOS, maakEigen } from './eigen.js'
-import { MAX_AGENDAS, maakKoppel, qrTekening, telefoonAdres, thuisadres } from './koppel.js'
+import { MAX_AGENDAS, maakKoppel, qrTekening, telefoonAdres, thuisadres, zoekHomey } from './koppel.js'
 import { HARDWARE, stuurVideo } from './video.js'
 
 const VERVERS = 10 * 60_000, OPNIEUW = 30_000, WEER_GELDIG = 2 * 60 * 60_000, WACHTTIJD = 10_000, MAX_ACCOUNTS = 10, BELTIJD = 30_000
@@ -33,8 +34,9 @@ const BESTANDEN = Object.fromEntries([
   ['/instellingen', 'instellingen.html'],
   ['/koppelen', 'koppelen.html'],
   ['/telefoon', 'telefoon.html'],
-  ...['logo.svg', 'stijl.css', 'start.js', 'taal.js', ...Object.keys(TALEN).filter(t => t !== 'nl').map(t => `talen/${t}.js`), 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'piep.js', 'schuif.js', 'dimmer.js', 'menu.js', 'menu.css', 'amethist.css', 'porselein.css', 'montserrat.ttf', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'telefoon.js', 'koppel.css', 'inter.ttf', 'homeyview.apk',
-    ...['lamp', 'zonwering', 'klimaat', 'mood', 'flow', 'speaker', 'schakelaar', 'camera', 'timer', 'huis', 'kruis', 'omhoog', 'omlaag', 'stop', 'vorig', 'volgend', 'speel', 'pauze', 'schudden', 'herhaal', 'herhaal-een', 'volume', 'kast', 'instellen', 'terug', 'deur', 'batterij', 'bel', 'belstil', 'los', 'slaapt', 'stroom', 'golf', 'foto', 'taal', ...['bel', 'belstil', 'blad', 'camera', 'flow', 'helder', 'huis', 'instellen', 'klimaat', 'lamp', 'mood', 'pauze', 'schakelaar', 'speaker', 'speel', 'stroom', 'timer', 'vlam', 'vlok', 'volgend', 'volume', 'vorig', 'zonwering'].map(b => `lijn/${b}`), ...['agenda', 'bel', 'blad', 'huis', 'instellen', 'kast', 'klimaat', 'lamp', 'maan', 'mood', 'pauze', 'plek', 'speaker', 'stroom', 'timer', 'vlam', 'vlok', 'volgend', 'volume', 'vorig', 'zon', 'helft', 'zonwering'].map(b => `vol/${b}`)].map(b => `iconen/${b}.svg`), ...['zon', 'maan', 'half', 'wolk', 'regen', 'sneeuw', ...['zon', 'maan', 'half', 'halfmaan', 'wolk', 'regen', 'sneeuw'].map(b => `vol/${b}`)].map(b => `weer/${b}.svg`),
+  ['/begin', 'begin.html'],
+  ...['logo.svg', 'stijl.css', 'start.js', 'taal.js', ...Object.keys(TALEN).filter(t => t !== 'nl').map(t => `talen/${t}.js`), 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'piep.js', 'schuif.js', 'dimmer.js', 'menu.js', 'menu.css', 'amethist.css', 'porselein.css', 'montserrat.ttf', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'begin.js', 'telefoon.js', 'koppel.css', 'inter.ttf', 'homeyview.apk',
+    ...['lamp', 'zonwering', 'klimaat', 'mood', 'flow', 'speaker', 'schakelaar', 'camera', 'timer', 'huis', 'kruis', 'omhoog', 'omlaag', 'stop', 'vorig', 'volgend', 'speel', 'pauze', 'schudden', 'herhaal', 'herhaal-een', 'volume', 'kast', 'instellen', 'terug', 'deur', 'batterij', 'bel', 'belstil', 'los', 'slaapt', 'stroom', 'golf', 'foto', 'taal', 'beweging', 'bericht', ...['bel', 'belstil', 'blad', 'camera', 'flow', 'helder', 'huis', 'instellen', 'klimaat', 'lamp', 'mood', 'pauze', 'schakelaar', 'speaker', 'speel', 'stroom', 'timer', 'vlam', 'vlok', 'volgend', 'volume', 'vorig', 'zonwering'].map(b => `lijn/${b}`), ...['agenda', 'bel', 'blad', 'huis', 'instellen', 'kast', 'klimaat', 'lamp', 'maan', 'mood', 'pauze', 'plek', 'speaker', 'stroom', 'timer', 'vlam', 'vlok', 'volgend', 'volume', 'vorig', 'zon', 'helft', 'zonwering'].map(b => `vol/${b}`)].map(b => `iconen/${b}.svg`), ...['zon', 'maan', 'half', 'wolk', 'regen', 'sneeuw', ...['zon', 'maan', 'half', 'halfmaan', 'wolk', 'regen', 'sneeuw'].map(b => `vol/${b}`)].map(b => `weer/${b}.svg`),
     ...['homeyview-donker', 'homeyview-licht', 'amethist', 'porselein-donker', 'porselein-licht'].flatMap(b => Object.keys(TALEN).flatMap(t => [`themas/${t}/${b}.webp`, `themas/${t}/${b}-staand.webp`]))].map(b => ['/' + b, b]),
 ])
 
@@ -51,10 +53,22 @@ export function regioVan(zone) {
   return 'NL'
 }
 
-const REGIO = regioVan(Intl.DateTimeFormat().resolvedOptions().timeZone)
+if (!process.env.TZ) delete process.env.TZ // leeg ingevuld telt als niet ingevuld; anders is er geen geldige tijdzone
+const zoneNu = () => Intl.DateTimeFormat().resolvedOptions().timeZone, regios = new Map()
+const regioHier = () => { const z = zoneNu(); if (!regios.has(z)) regios.set(z, regioVan(z)); return regios.get(z) }
+/** Een container zonder TZ staat op UTC. Dan geldt de tijdzone van het eerste scherm. */
+function zetTijdzone(zone) {
+  if (process.env.TZ || !/^(Etc\/)?(UTC|GMT|Unknown)$/.test(zoneNu()) || typeof zone !== 'string') return false
+  try { new Intl.DateTimeFormat('en', { timeZone: zone }) } catch { return false }
+  process.env.TZ = zone
+  return true
+}
+export const BERICHTUITLEG = 'Houd de link ingedrukt en kopieer hem. Plak hem in Homey bij URL, in de kaart "Maak een HTTP-verzoek".'
 const OP_SLOT = 'De instellingen zijn weer op slot. Ga terug en typ de pincode opnieuw.'
 // Wat een onbekende telefoon mag openen, en alleen zolang er een koppelcode loopt.
 const VOOR_TELEFOON = ['/telefoon', '/inloggen/google', '/telefoon.js', '/koppel.css', '/regels.js', '/taal.js', '/inter.ttf', '/montserrat.ttf', '/logo.svg', ...Object.keys(TALEN).filter(t => t !== 'nl').map(t => `/talen/${t}.js`)]
+// Wat een nieuw scherm mag openen zolang het de pincode nog niet gaf. De kiosk-app haalt zijn update zonder sleutel op; die app is openbaar.
+const VOOR_NIEUW = [...VOOR_TELEFOON.filter(p => !/telefoon|google/.test(p)), '/begin', '/begin.js', '/api/begin', '/homeyview.apk']
 /** Eigen foto's hebben een naam die niet te raden is; foto's uit Immich krijgt een onbekende telefoon nooit. */
 const EIGEN_FOTO = /^\/foto\/eigen-[\w-]+$/
 const MAX_ICAL = 10_000_000, MAX_UPLOAD = 6_000_000
@@ -92,7 +106,7 @@ export function leesInstellingen(env) {
   const i = {
     immichUrl: env.IMMICH_URL?.replace(/\/+$/, ''), immichSleutel: env.IMMICH_API_KEY,
     homeyUrl: env.HOMEY_URL?.replace(/\/+$/, ''), homeySleutel: env.HOMEY_TOKEN,
-    ips: lijst(env.TOEGESTANE_IPS), beheerIps: lijst(env.BEHEER_IPS ?? '127.0.0.1,::1'), gegevens: env.GEGEVENS || 'gegevens', videoHardware: env.VIDEO_HARDWARE || 'geen', albums: lijst(env.ALBUMS || 'Fotopaneel'),
+    ips: lijst(env.TOEGESTANE_IPS), beheerIps: lijst(env.BEHEER_IPS ?? '127.0.0.1,::1'), naam: env.NAAM, gegevens: env.GEGEVENS || 'gegevens', videoHardware: env.VIDEO_HARDWARE || 'geen', albums: lijst(env.ALBUMS || 'Fotopaneel'),
     fotoSeconden: Number(env.FOTO_SECONDEN || 30), nachtVan: env.NACHT_VAN || '23:00', nachtTot: env.NACHT_TOT || '07:00',
     poort: Number(env.POORT || 8090), agendas: lijst(env.AGENDAS).map(a => a.replace(/^webcal:/i, 'https:')),
     ...PRODUCT,
@@ -100,14 +114,11 @@ export function leesInstellingen(env) {
   const fout = Object.entries({
     // Homey en Immich mogen ontbreken (koppelen kan ook op het scherm), maar niet half ingevuld zijn.
     IMMICH_URL: i.immichUrl || !i.immichSleutel, IMMICH_API_KEY: i.immichSleutel || !i.immichUrl, HOMEY_URL: i.homeyUrl || !i.homeySleutel, HOMEY_TOKEN: i.homeySleutel || !i.homeyUrl,
-    TOEGESTANE_IPS: i.ips.length, FOTO_SECONDEN: i.fotoSeconden >= 5, NACHT_VAN: tijd(i.nachtVan), NACHT_TOT: tijd(i.nachtTot), POORT: i.poort > 0, VIDEO_HARDWARE: Object.hasOwn(HARDWARE, i.videoHardware), AGENDAS: i.agendas.every(a => /^https?:$/.test(URL.canParse(a) && new URL(a).protocol)),
+    FOTO_SECONDEN: i.fotoSeconden >= 5, NACHT_VAN: tijd(i.nachtVan), NACHT_TOT: tijd(i.nachtTot), POORT: i.poort > 0, VIDEO_HARDWARE: Object.hasOwn(HARDWARE, i.videoHardware), AGENDAS: i.agendas.every(a => /^https?:$/.test(URL.canParse(a) && new URL(a).protocol)),
   }).filter(([, goed]) => !goed).map(([naam]) => naam)
   if (fout.length) throw new Error(`Ontbrekende of verkeerde instelling: ${fout.join(', ')}`)
   return i
 }
-
-/** Met het nummer van Homey erachter: een ander icoon in Homey is dan ook hier meteen anders. */
-const icoonAdres = d => d.icoon && `/icoon/${d.id}?${d.icoon.split('/').at(-1)}`
 
 /** Is het scherm al weg, dan moet het ophalen ook stoppen: anders loopt dat later op zijn tijdslimiet en valt de hele server om. */
 const geefDoor = (r, res) => res.destroyed ? r.body.cancel() : pipeline(Readable.fromWeb(r.body), res)
@@ -277,6 +288,10 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     if (soort === 'homey') { weer = maakWeer(); locatie = maakLocatie(); await homey?.opnieuw(Boolean(inst.homeyUrl)) }
   }
 
+  // Zonder TOEGESTANE_IPS komt een scherm binnen met de pincode, en houdt het daarna een eigen sleutel.
+  const metPin = !inst.ips.length, GEEN_BEGIN = 'Er is al iets gekoppeld, maar er is nog geen pincode. Stel er een in met de opdracht uit de handleiding, bij Pincode vergeten.'
+  const houdToe = (res, sleutel) => res.appendHeader('set-cookie', `scherm=${sleutel}; Path=/; Max-Age=34560000; HttpOnly; SameSite=Lax`)
+  if (koppel.data.tijdzone) zetTijdzone(koppel.data.tijdzone)
   const magPin = beheer => beheer || !(koppel.data.pin || inst.homeyUrl || inst.immichUrl || inst.agendas.length || koppel.data.accounts.length || eigen.lijst.size)
   const koppelStand = beheer => ({ pin: Boolean(koppel.data.pin), magPin: magPin(beheer), beheer, homey: Boolean(inst.homeyUrl), immich: Boolean(inst.immichUrl), fotos: eigen.lijst.size, agendas: agendas.length, ...koppel.stand })
 
@@ -309,6 +324,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
   }
 
   /** Alles wat de telefoon kan: beginnen, toevoegen, weghalen en klaar. Een beheeradres mag dit zonder code: daar kun je ook een nieuwe pincode kiezen. Een bewaarde sleutel komt nooit terug. */
+  let zoekt = null // twee telefoons tegelijk: samen één zoektocht
   async function telefoon(req, pad, v, beheer, { stop, json }) {
     const ip = req.socket.remoteAddress
     const lijst = async extra => {
@@ -330,6 +346,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     const verlopen = () => stop(401, 'De tijd is om. Maak op het scherm een nieuwe code.')
     if (!mag()) return verlopen()
     if (pad === '/api/koppel/lijst') return lijst()
+    if (pad === '/api/koppel/zoek') return json({ gevonden: await (zoekt ??= zoekHomey(telefoonAdres(req.headers.host), haal).finally(() => { zoekt = null })) })
     if (pad === '/api/koppel/klaar') { koppel.klaar(); return json({ klaar: true }) }
     if (pad === '/api/koppel/login') {
       const { soort } = v
@@ -384,28 +401,27 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     return lijst()
   }
 
-  const kaart = (d, plek, zones) => ({
-    id: d.id, soort: d.soort, naam: d.naam, zone: d.zone ?? undefined, waar: d.zone && d.zone !== plek ? zones.get(d.zone) ?? '' : '',
-    beschikbaar: d.beschikbaar, opties: d.opties, waarden: d.waarden, live: d.video ? d.video.type === 'webrtc' : undefined, op: d.op, hoes: d.hoes ? true : undefined, plaatje: d.plaatje ? true : undefined, scherm: d.scherm || undefined, icoon: icoonAdres(d),
-  })
   // De tellers worden elke minuut gelezen, ook als niemand kijkt: Homey geeft geen verbruik per uur door.
   const energie = maakEnergie(inst.gegevens, nu), meet = () => { if (homey?.bereikt) energie.meet(stroomNu(homey.huis).meters) }
-  const meting = setInterval(meet, 60_000).unref()
+  const berichten = maakBerichten(inst.gegevens, nu)
+  // Elke minuut ook de schermen: een bericht van een dag oud verdwijnt dan.
+  const meting = setInterval(() => { meet(); vertel() }, 60_000).unref()
   const plekNamen = () => new Map(homey.huis.plaatsen.map(p => [p.id, p.naam]))
 
   const teZien = () => homey.huis.mensen.filter(m => !keuzes.huis.weg.includes(m.id))
   /** Stuurt steeds het hele beeld van een plek: klein genoeg, en na een onderbreking klopt alles vanzelf weer. */
-  function volg(plek, metMensen, res) {
+  function volg(plek, metMensen, metBeweging, res) {
     let wacht = null, vorige = ''
     const stuur = () => {
       wacht = null
       const zones = plekNamen()
       const tekst = JSON.stringify({
-        gekoppeld: Boolean(inst.homeyUrl), bereikt: homey.bereikt, fouten: homey.fouten, leeg: homey.huis.leeg, bel,
+        gekoppeld: Boolean(inst.homeyUrl), bereikt: homey.bereikt, fouten: homey.fouten, leeg: homey.huis.leeg, bel, berichten: berichten.lijst,
         // Wie er thuis is gaat alleen naar een scherm dat het toont.
         kanMensen: teZien().length > 0, mensen: metMensen ? teZien().map(({ foto, ...m }) => ({ ...m, foto: Boolean(foto) })) : undefined, thuis: (Object.hasOwn(keuzes.plaatsen, plek ?? '') && keuzes.plaatsen[plek].thuis) || [], thuisUit: keuzes.thuisUit, thuisCamera: keuzes.thuisCamera, plek: homey.huis.plaatsen.find(p => p.id === plek) ?? null,
         plaatsen: homey.huis.plaatsen, // Een meter die even weg is houdt zijn scherm zolang er een grafiek is.
-        dingen: opPlek(homey.huis, plek, keuzes).filter(d => d.soort !== 'stroom' || d.beschikbaar || energie.heeft()).map(d => d.soort === 'stroom' ? { id: d.id, soort: d.soort, naam: d.naam, waar: '', beschikbaar: d.beschikbaar, waarden: {}, opties: {} } : kaart(d, plek, zones)),
+        // Waar iemand loopt gaat net als wie er thuis is alleen naar een scherm dat het toont.
+        dingen: opPlek(homey.huis, plek, keuzes).filter(d => d.soort !== 'beweging' || metBeweging).filter(d => d.soort !== 'stroom' || d.beschikbaar || energie.heeft()).map(d => d.soort === 'stroom' ? { id: d.id, soort: d.soort, naam: d.naam, waar: '', beschikbaar: d.beschikbaar, waarden: {}, opties: {} } : kaart(d, plek, zones)),
       })
       if (tekst !== vorige) res.write(`data: {"nu":${Date.now()},${(vorige = tekst).slice(1)}\n\n`) // `nu`: de klok van een lijstje loopt vaak niet gelijk
     }
@@ -416,36 +432,64 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     const weg = homey.luister(straks), hartslag = setInterval(() => res.write('event: hart\ndata:\n\n'), 20_000)
     res.on('close', () => { weg(); volgers.delete(straks); clearInterval(hartslag); clearTimeout(wacht) })
   }
-  const volgers = new Set()
+  const volgers = new Set(), vertel = () => { for (const straks of volgers) straks() }
 
   let bel = null, belKlaar = null
+  /** Komt dit verzoek van Homey, met de sleutel uit de link? Zo niet, dan is het antwoord al gegeven. */
+  function vanHomey(req, wat, goed, stop) {
+    const ip = req.socket.remoteAddress ?? '', thuis = inst.homeyUrl && new URL(inst.homeyUrl).hostname
+    // Heeft Homey een naam, of is er geen IP-lijst (Docker Desktop verbergt het adres), dan is de sleutel samen met het eigen netwerk de grens.
+    if (!thuis || !(isIP(thuis) && !metPin ? ipToegestaan(ip, [thuis]) : thuisadres(ip))) { console.error(`${wat} geweigerd: komt niet van het adres van Homey`); return stop(403, 'Geen toegang') }
+    if (!goed) { console.error(`${wat} geweigerd: verkeerde sleutel`); return stop(403, 'Geen toegang') }
+    if (req.method !== 'POST') return stop(405, 'Kies POST')
+    return true
+  }
+  /** Een flow in Homey zet een tekst op de schermen. */
+  async function bericht(req, sleutel, stop) {
+    const goed = Boolean(koppel.data.bericht) && sleutel === koppel.data.bericht
+    if (goed && req.method === 'GET' && thuisadres(req.socket.remoteAddress)) return 'uitleg'
+    if (!vanHomey(req, 'Bericht', goed, stop)) return
+    const tekst = await leesTekst(req, 10_000)
+    if (!berichten.zet(tekst ?? '')) return stop(400, 'Typ je bericht bij Body')
+    vertel()
+    return stop(200, 'Het bericht staat op de schermen')
+  }
   /** Een flow in Homey zegt dat er wordt aangebeld. Kan alleen een aangevinkte camera op de schermen tonen, verder niets. */
   function aanbellen(req, sleutel, camera, stop) {
-    const ip = req.socket.remoteAddress ?? '', thuis = inst.homeyUrl && new URL(inst.homeyUrl).hostname
-    // Heeft Homey een naam in plaats van een IP-adres, dan is de sleutel samen met het eigen netwerk de grens.
-    if (!thuis || !(isIP(thuis) ? ipToegestaan(ip, [thuis]) : thuisadres(ip))) { console.error('Aanbellen geweigerd: komt niet van het adres van Homey'); return stop(403, 'Geen toegang') }
-    if (!koppel.data.bel || sleutel !== koppel.data.bel) { console.error('Aanbellen geweigerd: verkeerde sleutel'); return stop(403, 'Geen toegang') }
-    if (req.method !== 'POST') return stop(405, 'Kies POST')
+    if (!vanHomey(req, 'Aanbellen', Boolean(koppel.data.bel) && sleutel === koppel.data.bel, stop)) return
     if (!opPlek(homey.huis, null, keuzes).some(d => d.id === camera && d.video)) return stop(404, 'Deze camera staat niet aan')
-    const zet = b => { bel = b; for (const straks of volgers) straks() }
+    const zet = b => { bel = b; vertel() }
     clearTimeout(belKlaar)
     belKlaar = setTimeout(zet, BELTIJD, null).unref()
     zet({ id: camera, nr: (bel?.nr ?? nu()) + 1 })
     return stop(200, 'Er wordt aangebeld')
   }
 
-  async function leesJson(req, max) {
+  async function leesTekst(req, max) {
     let tekst = ''
     for await (const deel of req.setEncoding('utf8')) if (tekst.length <= max) tekst += deel // wat te lang is wel uitlezen, anders komt het antwoord niet aan
-    if (tekst.length > max) return null
-    try { return JSON.parse(tekst) } catch { return null }
+    return tekst.length > max ? null : tekst
+  }
+  async function leesJson(req, max) {
+    try { return JSON.parse(await leesTekst(req, max)) } catch { return null }
   }
 
-  async function verander(req, pad, beheer, magInstellen, { stop, json, zetSlot }) {
+  async function verander(req, res, pad, beheer, magInstellen, { stop, json, zetSlot }) {
     // Een andere website in de browser van een toegestaan apparaat mag hier niets kunnen.
     if (req.headers.origin !== `http://${req.headers.host}` || req.headers['content-type'] !== 'application/json') return stop(403, 'Geen toegang')
     const vraag = await leesJson(req, pad === '/api/koppel/foto' ? MAX_UPLOAD : 200_000)
     if (!vraag || typeof vraag !== 'object') return stop(400, 'Onleesbaar verzoek')
+    if (pad === '/api/begin') {
+      if (!metPin) return stop(404, 'Niet gevonden')
+      if (typeof vraag.pin !== 'string' || !/^\d{4,8}$/.test(vraag.pin)) return stop(400, 'Een pincode heeft 4 tot 8 cijfers')
+      if (koppel.data.pin) { if (!pinGoed(vraag.pin, stop)) return } else {
+        if (!magPin(beheer)) return stop(403, GEEN_BEGIN)
+        koppel.zetPin(vraag.pin)
+        if (zetTijdzone(vraag.tijdzone)) koppel.bewaar({ ...koppel.data, tijdzone: vraag.tijdzone })
+      }
+      houdToe(res, koppel.laatToe())
+      return json({ klaar: true })
+    }
     if (pad === '/api/slot') {
       if (typeof vraag.pin !== 'string' || !/^\d{4,8}$/.test(vraag.pin)) return stop(400, 'Een pincode heeft 4 tot 8 cijfers')
       if (!koppel.data.pin) return stop(403, 'Er is nog geen pincode')
@@ -458,7 +502,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       const nieuw = controleerKeuzes(vraag)
       if (!nieuw) return stop(400, 'Ongeldige instelling')
       await bewaar(nieuw)
-      for (const straks of volgers) straks()
+      vertel()
       return json({ klaar: true })
     }
     if (pad === '/api/koppelen') return maakCode(req, vraag, beheer, { stop, json })
@@ -468,6 +512,14 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       const adres = telefoonAdres(req.headers.host)
       return adres ? json({ link: `http://${adres}/aanbellen/${koppel.belSleutel()}/` }) : stop(500, 'Deze server heeft geen adres in het thuisnetwerk')
     }
+    if (pad === '/api/bericht') {
+      if (!magInstellen) return stop(403, OP_SLOT)
+      const adres = telefoonAdres(req.headers.host), link = `http://${adres}/bericht/${koppel.berichtSleutel()}`
+      if (!adres) return stop(500, 'Deze server heeft geen adres in het thuisnetwerk')
+      if (typeof vraag.proef === 'string' && berichten.zet(vraag.proef)) vertel()
+      return json({ link, qr: qrTekening(link) })
+    }
+    if (pad === '/api/gezien') { berichten.gezien(vraag.id); vertel(); return json({ klaar: true }) }
     if (!homey?.bereikt) return stop(503, 'Homey is niet bereikbaar')
     const dingen = opPlek(homey.huis, vraag.plek, keuzes)
     try {
@@ -528,21 +580,42 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     const alsTelefoon = () => koppel.stand.code && thuisadres(req.socket.remoteAddress) && (req.method === 'GET' ? VOOR_TELEFOON.includes(pad) || EIGEN_FOTO.test(pad) : req.method === 'POST' && pad.startsWith('/api/koppel/'))
     const [, belSleutel, belCamera] = pad.match(/^\/aanbellen\/([\w-]+)\/([\w-]+)$/) ?? []
     if (belCamera && homey) return aanbellen(req, belSleutel, belCamera, stop)
-    if (!beheer && !ipToegestaan(req.socket.remoteAddress, inst.ips) && !alsTelefoon()) return stop(403, 'Geen toegang')
+    const [, berichtSleutel] = pad.match(/^\/bericht\/([\w-]+)$/) ?? []
+    if (berichtSleutel && homey) {
+      if (await bericht(req, berichtSleutel, stop) !== 'uitleg') return
+      // Een flow maak je op je telefoon. Die scant de QR-code en krijgt de link hier om te kopiëren; wie hem opent heeft hem al.
+      const taal = kiesTaal((req.headers['accept-language'] ?? '').split(',')), woorden = taal === 'nl' ? {} : (await import(`./public/talen/${taal}.js`)).default
+      const link = `http://${req.headers.host}${pad}`.replace(/[<&]/g, '')
+      res.writeHead(200, { 'content-type': SOORT.html, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" })
+      return res.end(`<!doctype html><html lang="${taal}"><meta name="viewport" content="width=device-width"><title>HomeyView</title><style>body{margin:2rem 1.5rem;font:1.1rem/1.5 system-ui;background:#14121f;color:#fff}textarea{box-sizing:border-box;width:100%;padding:1rem;border:0;border-radius:1rem;font:inherit;background:#2b2938;color:#fff}</style><p>${vertaal(woorden, taal, BERICHTUITLEG)}</p><textarea readonly rows="4">${link}</textarea></html>`)
+    }
+    const sleutel = metPin && thuisadres(req.socket.remoteAddress) ? req.headers.cookie?.match(/(?:^|; )scherm=([\w-]+)/)?.[1] : null, bekend = koppel.kentScherm(sleutel)
+    const binnen = beheer || bekend || ipToegestaan(req.socket.remoteAddress, inst.ips), nieuw = !binnen && !alsTelefoon()
+    if (nieuw && !(metPin && thuisadres(req.socket.remoteAddress))) return stop(403, 'Geen toegang')
     // Alleen via een IP-adres: zo kan een website niet onder een eigen naam bij deze server komen (DNS-rebinding).
     const naam = (req.headers.host ?? '').replace(/:\d+$/, '').replace(/^\[(.*)\]$/, '$1')
+    // Op de Raspberry Pi is er een naam om hem te vinden. Daarna telt het IP-adres, want een oud scherm en de QR-code kunnen niets met .local.
+    if (inst.naam && req.method === 'GET' && naam.toLowerCase() === inst.naam.toLowerCase()) {
+      const hier = req.socket.localAddress?.replace(/^::ffff:/, ''), poort = req.headers.host.match(/:\d+$/)?.[0] ?? ''
+      const adres = isIP(hier) === 4 ? hier + poort : telefoonAdres(`localhost${poort}`)
+      if (adres) return res.writeHead(302, { location: `http://${adres}${pad}`, 'cache-control': 'no-store' }).end()
+    }
     if (naam !== 'localhost' && !isIP(naam)) return stop(403, 'Open deze pagina met het IP-adres van de server')
+    if (nieuw && req.method === 'GET' && ['/', '/instellingen', '/koppelen', '/telefoon'].includes(pad)) return res.writeHead(303, { location: '/begin', 'cache-control': 'no-store' }).end()
+    if (nieuw && !VOOR_NIEUW.includes(pad)) return stop(403, 'Geen toegang')
     res.setHeader('x-content-type-options', 'nosniff')
     res.setHeader('content-security-policy', "default-src 'self'")
     res.setHeader('x-frame-options', 'SAMEORIGIN')
     // De pincode opent alleen de instellingen. Koppelen en een nieuwe pincode kiezen horen daar niet bij.
     const slot = req.headers.cookie?.match(/(?:^|; )slot=([\w-]+)/)?.[1], magInstellen = beheer || koppel.slotIsOpen(slot, req.socket.remoteAddress)
     const zetSlot = s => res.setHeader('set-cookie', `slot=${s}; Path=/; HttpOnly; SameSite=Strict`)
-    if (req.method === 'POST') return verander(req, pad, beheer, magInstellen, { stop, json, zetSlot })
+    if (req.method === 'POST') return verander(req, res, pad, beheer, magInstellen, { stop, json, zetSlot })
     if (req.method !== 'GET') return stop(405, 'Kan niet')
-    if (pad === '/instellingen' && !magInstellen) return res.writeHead(303, { location: '/koppelen?slot', 'cache-control': 'no-store' }).end()
+    if (pad === '/instellingen' && !magInstellen) return res.writeHead(303, { location: `/koppelen?slot${req.url.endsWith('?scherm') ? '' : '=huis'}`, 'cache-control': 'no-store' }).end()
     if (pad === '/api/instellingen' && !magInstellen) return stop(403, OP_SLOT)
     if (pad === '/' && slot) koppel.slotDicht(slot) // terug naar de foto's is weer op slot
+    if (pad === '/' && bekend) houdToe(res, sleutel) // een browser bewaart een sleutel hoogstens 400 dagen
+    if (pad === '/api/begin') return json({ pin: Boolean(koppel.data.pin), mag: metPin && magPin(beheer), binnen })
 
     if (pad === '/inloggen/google' && inst.inlogdienst) {
       const q = new URL(req.url, 'http://x').searchParams
@@ -557,7 +630,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       // Taal en regio staan al in de pagina: zo is er geen flits in een andere taal.
       if (naam.endsWith('.html')) {
         const taal = keuzes.taal ?? kiesTaal((req.headers['accept-language'] ?? '').split(','))
-        inhoud = String(inhoud).replace('<html lang="nl">', `<html lang="${taal}" data-regio="${keuzes.regio ?? REGIO}" data-stijl="${keuzes.stijl}">`)
+        inhoud = String(inhoud).replace('<html lang="nl">', `<html lang="${taal}" data-regio="${keuzes.regio ?? regioHier()}" data-stijl="${keuzes.stijl}">`)
       }
       return res.writeHead(200, { 'content-type': SOORT[naam.split('.').pop()], 'cache-control': 'no-cache' }).end(inhoud)
     }
@@ -580,7 +653,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       return json({ ...energie.overzicht(), ...stand, ...(!homey.bereikt && { w: null, zonW: null }), uur: new Date(nu()).getHours(), tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone })
     }
     if (pad === '/api/koppelen') return json(koppelStand(beheer))
-    if (pad === '/api/huis') { const q = new URL(req.url, 'http://x').searchParams; return homey ? volg(q.get('plek'), q.has('mensen'), res) : stop(503, 'Homey is niet ingesteld') }
+    if (pad === '/api/huis') { const q = new URL(req.url, 'http://x').searchParams; return homey ? volg(q.get('plek'), q.has('mensen'), q.has('beweging'), res) : stop(503, 'Homey is niet ingesteld') }
     if (pad === '/api/instellingen') {
       if (inst.homeyUrl) await homey?.werkBij() // een net gemaakte flow moet meteen in de lijst staan
       const albums = inst.immichUrl ? await immich('/albums').then(r => r.json()).then(l => l.map(a => ({ naam: a.albumName, aantal: a.assetCount })).sort((a, b) => a.naam.localeCompare(b.naam)), () => null) : []

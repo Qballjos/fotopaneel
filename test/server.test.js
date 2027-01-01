@@ -190,7 +190,7 @@ test('onbekend adres en andere methodes', async t => {
 })
 
 test('verkeerde instellingen: niet starten en zeggen welke', () => {
-  for (const naam of ['IMMICH_API_KEY', 'HOMEY_TOKEN', 'TOEGESTANE_IPS', 'IMMICH_URL', 'HOMEY_URL']) {
+  for (const naam of ['IMMICH_API_KEY', 'HOMEY_TOKEN', 'IMMICH_URL', 'HOMEY_URL']) {
     assert.throws(() => leesInstellingen({ ...ENV, [naam]: '' }), new RegExp(naam))
   }
   assert.throws(() => leesInstellingen({ ...ENV, NACHT_VAN: '9:00' }), /NACHT_VAN/)
@@ -262,7 +262,7 @@ test('een andere website kan niets sturen of lezen', async t => {
 
 test('instellingen: alleen op een beheeradres, zonder sleutels, en bewaard na herstart', async t => {
   const lijstje = await start(t, { api: nepApi() })
-  assert.equal((await lijstje.get('/instellingen', { redirect: 'manual' })).headers.get('location'), '/koppelen?slot')
+  assert.equal((await lijstje.get('/instellingen', { redirect: 'manual' })).headers.get('location'), '/koppelen?slot=huis')
   for (const r of [await lijstje.get('/api/instellingen'), await lijstje.post('/api/instellingen', KEUZES)]) assert.equal(r.status, 403)
 
   const s = await start(t, { api: nepApi(), env: BEHEER })

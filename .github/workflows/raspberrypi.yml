@@ -1,0 +1,30 @@
+# Maakt het image voor de Raspberry Pi en zet het bij Releases. Start hem met de hand, na een geslaagde container.
+name: raspberrypi
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xz-utils fdisk e2fsprogs
+      - run: mkdir uit && sudo pi/bouw.sh ghcr.io/qballjos/homeyview:latest uit && sudo chown -R "$USER" uit
+      - run: >-
+          docker run --rm -v "$PWD/pi:/pi:ro" -v "$PWD/uit:/uit:ro" debian:trixie-slim sh -c
+          'apt-get update -qq && apt-get install -y -qq --no-install-recommends qemu-system-arm mtools xz-utils fdisk && /pi/proef.sh /uit/homeyview-raspberrypi.img.xz'
+      - name: publiceren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd uit
+          sha256sum homeyview-raspberrypi.img.xz > homeyview-raspberrypi.img.xz.sha256
+          gh release create "pi-$(date +%F)-${GITHUB_SHA::7}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Raspberry Pi $(date +%F)" \
+            --notes 'Image voor de Raspberry Pi 3B, 4 en 5. Open `homeyview.rpi-imager-manifest` met Raspberry Pi Imager 2, zie de README.' \
+            homeyview-raspberrypi.img.xz homeyview-raspberrypi.img.xz.sha256 homeyview.rpi-imager-manifest

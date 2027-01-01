@@ -1,4 +1,4 @@
-import { alsDeel, anderStil, berichten, houVol, inRust, isBleek, isStil, kleurVan, lampDeel, langOpen, maandrooster, metMensen, opWiel, pasMensen, restTijd, schermkleur, schuifDag, schuifMaand, schuifTijd, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, wanneer, wekkerGaat, zetStilKeuze } from '/regels.js'
+import { alsDeel, anderStil, berichten, houVol, inRust, isBleek, isStil, kleurVan, lampDeel, langOpen, maandrooster, metBeweging, metMensen, opWiel, pasMensen, restTijd, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, wanneer, wekkerGaat, zetStilKeuze } from '/regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from '/piep.js'
 import { draai, opRand, schuif, schuiftZelf } from '/schuif.js'
 import { klokTekst, notatie, nu as regio, t, warmte } from '/taal.js'
@@ -46,6 +46,7 @@ const TABS = {
   mood: [t('Moods'), 'mood', 'linear-gradient(35deg,#b801d4,#ff0046)'],
   flow: [t('Flows'), 'flow', 'linear-gradient(#4a6cf0,#2c45b8)'],
   stroom: [t('Energie'), 'stroom', 'linear-gradient(#f2b830,#d98a00)'],
+  sensor: [t('Sensoren'), 'deur', 'linear-gradient(#ffb12e,#f08400)'],
   timer: [t('Timer'), 'timer', 'linear-gradient(#5c5c5e,#3c3c3e)'],
 }
 const ALARM = { alarm_smoke: t('Rook'), alarm_co: t('Koolmonoxide'), alarm_heat: t('Hitte'), alarm_water: t('Waterlek') }
@@ -897,6 +898,28 @@ function energiescherm() {
   return [el('div', { class: 'energie' }, tegels, el('div', { class: 'kaart verloop' }, el('div', { class: 'balk' }, uitleg, el('div', { class: 'acties' }, ...keuzes)), vlak, as))]
 }
 
+/** Deuren, ramen en beweging van het hele huis: wat open staat of beweegt groot, de rest in een rustige lijst. Alleen om te zien. */
+function sensorscherm() {
+  const DEEL = { contact: [t('Deuren en ramen'), 'deur', TABS.sensor[2], n => t('{n} open', { n }), t('Alles is dicht')], beweging: [t('Beweging'), 'beweging', 'linear-gradient(#25ace8,#247bd2)', n => t('{n} kamer|{n} kamers', { n }), t('Geen beweging')] }
+  const vak = el('div', { class: 'sensoren' })
+  let was = ''
+  const vul = () => {
+    const delen = sensordelen(beeld.dingen, beeld.plaatsen, Date.now() - verschil, hier.tijd || '00:00'), vorm = JSON.stringify(delen)
+    if (vorm === was) return
+    was = vorm
+    vak.classList.toggle('een', delen.length < 2)
+    vak.replaceChildren(...delen.map(({ soort, nu, rust }) => {
+      const [naam, pictogram, kleur, telt, niets] = DEEL[soort]
+      return el('section', {}, el('h2', {}, naam, el('small', {}, nu.length ? telt(nu.length) : niets)),
+        ...(nu.length ? [el('div', { class: 'groot' }, ...nu.map(d => el('div', { class: 'pil nu' }, kuil(eigenIcoon(d, pictogram), { kleur }), el('span', {}, el('span', {}, d.naam), el('small', {}, d.zegt)))))] : []),
+        ...(rust.length ? [el('div', { class: 'kaart rust' }, ...rust.map(d => el('p', {}, el('b', {}, d.naam), el('span', {}, d.zegt))))] : []))
+    }))
+  }
+  const elke = setInterval(vul, 5000) // "4 min geleden" loopt door
+  kaarten.push({ id: 'sensor', bij: vul, stop: () => clearInterval(elke) })
+  return [vak]
+}
+
 /** Links de brede kaarten met de knoppen eronder, rechts de thermostaat met de capsules voor licht en geluid. */
 function thuisPorselein(lijst, knoppen) {
   const klimaat = lijst.filter(k => k.el.classList.contains('putkaart')), breed = lijst.filter(k => k.el.matches('.speler, .camera'))
@@ -963,6 +986,7 @@ const SCHERM = {
   weer: () => weer ? [weerscherm()] : [leeg(t('Het weer is nu niet bekend.'))],
   wekker: wekkerscherm,
   stroom: energiescherm,
+  sensor: sensorscherm,
   timer() {
     const rest = el('strong'), stop = el('button', { class: 'portal', onclick: () => { zetTimer(0); werkBij() } }, t('Stop'))
     const erbij = m => el('button', { class: 'tijd', onclick: () => { zetTimer(Math.max(eind, Date.now()) + m * 60_000); geluid(); werkBij() } }, t('+{n} min', { n: m }))
@@ -1006,6 +1030,7 @@ function ruimOp() { for (const k of kaarten) k.stop?.(); kaarten = [] }
 function werkBij() {
   if (film) return
   const soorten = beeld ? new Set(beeld.dingen.map(d => d.soort)) : new Set()
+  if (soorten.has('contact') || soorten.has('beweging')) soorten.add('sensor')
   const tabs = Object.keys(TABS).filter(t => t === 'thuis' || t === 'timer' || soorten.has(t))
   if (tab !== 'plekken' && !LOS[tab] && !tabs.includes(tab)) tab = 'thuis'
   const kan = beeld?.bereikt && verbonden, toon = LOS[tab] || tab === 'timer' ? tab : !kan ? 'weg' : !beeld.plek && tab !== 'camera' ? 'plekken' : tab
@@ -1107,11 +1132,24 @@ function wisselStil() {
   meld(stilNu() ? t('Deurbel en meldingen zijn stil tot {tijd}', { tijd: klokTekst(stilKeuze().tot) }) : t('Deurbel en meldingen maken weer geluid'))
 }
 
+/** Berichten van een flow in Homey, als dit scherm ze toont. */
+const teLezen = () => verbonden && inRust('berichten') ? beeld?.berichten ?? [] : []
+function berichtGezien(b) {
+  beeld.berichten = beeld.berichten.filter(x => x.id !== b.id); tips()
+  post('/api/gezien', { id: b.id }).catch(() => meld(t('{naam} lukte niet', { naam: t('Gezien') }))) // het volgende beeld van de server zet hem dan terug
+}
+/** Eén tegelijk, het nieuwste eerst: zo blijft de klok te lezen. */
+function berichtkaart(b, meer) {
+  const klik = e => { e.stopPropagation(); berichtGezien(b) } // anders gaat ook het menu open
+  return el('article', { class: 'bericht' }, el('i', {}, icoon('bericht')), el('div', {}, el('b', {}, b.tekst), el('small', {}, el('span', {}, b.om), ...(meer ? [el('span', {}, t('nog {n} bericht|nog {n} berichten', { n: meer }))] : []))),
+    el('button', { onclick: klik, onkeydown: e => e.stopPropagation() }, t('Gezien')))
+}
+
 let gemeld = null
 /** Een nieuwe melding klinkt één keer. Niet voor wat er bij het openen al stond, en 's nachts niet. */
 function meldGeluid() {
   if (!verbonden || !beeld?.bereikt) return
-  const nu = [...inRust('deuren') ? langOpen(vanSoort('contact'), Date.now() - verschil).map(d => d.id) : [], ...inRust('batterijen') ? beeld.leeg : []]
+  const nu = [...inRust('deuren') ? langOpen(vanSoort('contact'), Date.now() - verschil).map(d => d.id) : [], ...inRust('batterijen') ? beeld.leeg : [], ...teLezen().map(b => b.id)]
   if (gemeld && nu.some(x => !gemeld.includes(x)) && !overNu && !document.body.classList.contains('nacht') && !stilNu()) speel('melding')
   gemeld = nu
 }
@@ -1128,10 +1166,12 @@ function tips() {
   if (metLuidspreker() && stilKeuze().hand && stilNu()) lijst.push(['los dempt', t('Stil tot {tijd}', { tijd: klokTekst(stilKeuze().tot) })])
   if (wek.snooze) lijst.push(['los bel', t('De wekker gaat om {tijd} weer af', { tijd: klokTekst(wek.snooze.tijd) })])
   if ((wek.aan || wek.snooze) && !klank.wekker.flow && (!metLuidspreker() || !luid() || !magKlinken())) lijst.push(['los bel', !metLuidspreker() ? t('De wekker heeft geen geluid: kies er een flow bij') : luid() ? t('Tik op het scherm, anders heeft de wekker geen geluid') : t('Het volume staat op nul: de wekker geeft geen geluid')])
-  const vorm = JSON.stringify(lijst)
+  const [brief, ...rest] = teLezen(), om = brief && hier.tijd && klokTekst(schuifTijd(hier.tijd, Math.floor(brief.op / 60_000) - Math.floor((Date.now() - verschil) / 60_000)))
+  const vorm = JSON.stringify([lijst, brief?.id, om, rest.length])
   if ($('tips').dataset.vorm === vorm) return
   $('tips').dataset.vorm = vorm
-  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', los: 'los', 'los bel': 'bel', 'los dempt': 'belstil', 'los tijd': 'timer' }[soort]), r)))
+  $('tips').classList.toggle('metbericht', Boolean(brief))
+  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', los: 'los', 'los bel': 'bel', 'los dempt': 'belstil', 'los tijd': 'timer' }[soort]), r)), ...(brief ? [berichtkaart({ ...brief, om: om || '' }, rest.length)] : []))
 }
 
 let belNr = 0, belEinde = null
@@ -1235,6 +1275,7 @@ function klinkVerder() {
 }
 /** Elke seconde, met dag en tijd in de tijdzone van de server. */
 export function tikMenu(dag, tijd, nieuwWeer) {
+  if (!hier.tijd) setTimeout(tips) // een bericht dat er al stond krijgt nu zijn tijd
   hier = { dag, tijd }; weer = nieuwWeer
   if (wekkerGaat(wek, dag, tijd)) { bewaarWekker({ klaar: dag, aan: wek.dagen.length > 0 }); gaAf('wekker') }
   else if (wek.snooze && Date.now() >= wek.snooze.om) {
@@ -1355,7 +1396,7 @@ const pasThuis = () => { const { thuisUit, thuisCamera } = vanScherm(); return {
 function volg() {
   bron?.close(); clearTimeout(hart)
   const leeft = () => { clearTimeout(hart); hart = setTimeout(() => { verbonden = false; werkBij(); volg() }, STIL) }
-  const deze = bron = new EventSource(`/api/huis?${new URLSearchParams({ ...(plek && { plek }), ...(metMensen() && { mensen: '' }) })}`)
+  const deze = bron = new EventSource(`/api/huis?${new URLSearchParams({ ...(plek && { plek }), ...(metMensen() && { mensen: '' }), ...(metBeweging() && { beweging: '' }) })}`)
   leeft()
   deze.addEventListener('hart', leeft)
   deze.onmessage = e => { beeld = { ...JSON.parse(e.data), ...pasThuis() }; verschil = Date.now() - beeld.nu; verbonden = true; leeft(); belt(); werkBij(); over(); tips() }

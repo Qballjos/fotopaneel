@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { maakHomey } from '../homey.js'
@@ -39,7 +40,7 @@ async function tabblad(t) {
     for (let n = 0; n < 150; n++) { if (await vraag(voorwaarde)) return; await new Promise(r => setTimeout(r, 100)) }
     assert.fail(`${wat} komt niet in beeld. ${fouten.join('\n')}`)
   }
-  return { fouten, vraag, tot, open: url => stuur('Page.navigate', { url }) }
+  return { stuur, fouten, vraag, tot, open: url => stuur('Page.navigate', { url }) }
 }
 
 test('het paneel start in een echte browser, en elk scherm opent zonder fouten', { skip: !chrome && !process.env.CI && 'geen Chrome gevonden', timeout: 90_000 }, async t => {
@@ -63,6 +64,11 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
   await vraag("localStorage.setItem('scherm', JSON.stringify({ taal: 'nl', regio: 'NL' }))") // een nieuwe installatie volgt de taal van Chrome
   await open(basis)
   await tot("document.body?.classList.contains('met-foto')", 'De foto')
+  // Een bericht van Homey: Gezien haalt het weg zonder het menu te openen.
+  await vraag("fetch('/api/bericht', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ proef: 'De was is klaar' }) }).then(r => r.ok)")
+  await tot("document.querySelector('.bericht b')?.textContent === 'De was is klaar'", 'Het bericht')
+  await vraag("document.querySelector('.bericht button').click()")
+  await tot("!document.querySelector('.bericht') && !document.body.classList.contains('open')", 'Het bericht is weg')
   await vraag('document.body.click()')
   await tot("document.body.classList.contains('open') && document.querySelector('.plekken button')", 'De keuze van een plek')
   await vraag("document.querySelector('.plekken button').click()")
@@ -74,6 +80,9 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
     await tot(`document.querySelector('[data-tab=${tab}]').getAttribute('aria-current') === 'true' && document.querySelector('#vel').children.length`, tab)
     if (['lamp', 'zonwering'].includes(tab)) assert.equal(await vraag("document.querySelector('.kamers [aria-pressed=true] span').textContent"), 'Alles', tab)
   }
+  await vraag("document.querySelector('[data-tab=sensor]').click()")
+  await tot("document.querySelector('.sensoren .pil.nu')?.textContent.startsWith('Achterdeur') && document.querySelector('.sensoren .rust')?.textContent === 'SlaapkamerraamDicht'", 'De open deur')
+  assert.equal(await vraag("document.querySelectorAll('.sensoren section').length"), 1, 'beweging staat standaard uit')
   // Lampkleur: een staal, het wiel en de schakelaar ertussen.
   await vraag("document.querySelector('[data-tab=lamp]').click()")
   await tot("document.querySelector('.ring')", 'De kleurring')
@@ -192,4 +201,63 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
     await gestuurd('target_temperature', w => w < eerst, `omlaag vegen in ${stijl}`)
   }
   assert.deepEqual(fouten, [])
+})
+
+test('een nieuwe installatie: van taal tot QR-code, en daarna kent de server dit scherm', { skip: !chrome && !process.env.CI && 'geen Chrome gevonden', timeout: 60_000 }, async t => {
+  const map = mkdtempSync(join(tmpdir(), 'begin-')), homey = maakHomey(async () => { throw new Error('niet gekoppeld') })
+  const server = maakServer(leesInstellingen({ BEHEER_IPS: '', GEGEVENS: map }), async () => Response.json({}, { status: 404 }), Date.now, homey).listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => { homey.stop(); server.close(); server.closeAllConnections(); rmSync(map, { recursive: true, force: true }) })
+  const { stuur, fouten, vraag, tot, open } = await tabblad(t), basis = `http://127.0.0.1:${server.address().port}`
+  const knop = n => vraag(`[...document.querySelectorAll('#keuzes button')].at(${n}).click()`), stap = n => tot(`document.querySelector('[aria-current] i')?.textContent === '${n}'`, `Stap ${n}`)
+  const pin = () => vraag("['1', '2', '3', '4', 'ok'].forEach(c => document.querySelector(`#cijfers [value='${c}']`).click())")
+  await open(basis)
+  await tot("location.pathname === '/begin' && document.querySelector('#keuzes button')", 'Het stappenplan')
+  await knop(-1) // op 127.0.0.1 legt het eerst uit dat een telefoon het IP-adres nodig heeft
+  await stap(1)
+  assert.deepEqual(await vraag("[...document.querySelectorAll('#keuzes button')].map(b => b.textContent)"), ['Nederlands', 'English', 'Deutsch', 'Français', 'Español'])
+  await knop(0); await stap(2)
+  await pin(); await tot("document.getElementById('stippen').textContent === '○○○○'", 'Nog een keer')
+  await pin(); await stap(3)
+  await tot("document.querySelector('#qr svg') || document.querySelector('#uitleg.mis')", 'De QR-code')
+  await knop(-1); await stap(4); await knop(-1); await stap(5)
+  await stuur('Page.enable')
+  await stuur('Page.addScriptToEvaluateOnNewDocument', { source: '{ const s = setTimeout; window.setTimeout = (f, ms, ...a) => s(f, ms === 60000 ? 300 : ms, ...a) }' }) // de minuut tussen twee keer kijken
+  await knop(-1)
+  await tot("location.pathname === '/' && document.getElementById('menu')", 'Het scherm')
+  await new Promise(r => setTimeout(r, 1000)) // de eerste keer kijken is dan geweest
+  assert.deepEqual(fouten, [])
+  // Na een nieuwe pincode kent de server dit scherm niet meer. Aan de muur is er geen adresbalk: het moet zelf terug naar het begin.
+  assert.equal(await vraag('location.pathname'), '/')
+  await stuur('Network.clearBrowserCookies')
+  await tot("location.pathname === '/begin' && document.getElementById('cijfers')?.hidden === false && !document.querySelector('#stappen li')", 'De vraag om de pincode')
+})
+
+test('de demo op de site werkt: openen, een lamp bedienen en elk scherm', { skip: !chrome && !process.env.CI && 'geen Chrome gevonden', timeout: 60_000 }, async t => {
+  const SOORT = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' }, mis = []
+  const server = createServer((req, res) => {
+    const pad = new URL(req.url, 'http://x').pathname.replace(/\/$/, '/index.html')
+    try { const b = readFileSync(new URL(`../docs${pad}`, import.meta.url)); res.writeHead(200, { 'content-type': SOORT[pad.split('.').at(-1)] ?? 'application/octet-stream' }).end(b) } catch { mis.push(pad); res.writeHead(404).end() }
+  }).listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => { server.close(); server.closeAllConnections() })
+  const { fouten, vraag, tot, open } = await tabblad(t)
+  for (const taal of ['nl', 'de']) {
+    await open(`http://127.0.0.1:${server.address().port}/demo/app/?taal=${taal}`)
+    await tot(`document.documentElement.lang === '${taal}' && document.body?.classList.contains('met-foto') && document.querySelector('.bericht')`, 'De foto met het bericht')
+    await vraag('document.body.click()')
+    await tot("document.querySelector('#dok [data-tab=lamp]')", 'Het menu')
+    for (const tab of await vraag("[...document.querySelectorAll('#dok button')].map(b => b.dataset.tab)")) {
+      await vraag(`document.querySelector('[data-tab=${tab}]').click()`)
+      await tot(`document.querySelector('[data-tab=${tab}]').getAttribute('aria-current') === 'true' && document.querySelector('#vel').children.length`, tab)
+    }
+    const aan = () => vraag("Number(document.querySelector('#zin').textContent.match(/\\d+/)?.[0])")
+    const was = await aan()
+    await vraag("document.querySelector('[data-tab=lamp]').click()")
+    await tot("document.querySelector('#vel [role=slider], #vel .kolom')", 'De lampen')
+    await vraag("fetch('/api/opdracht', { method: 'POST', body: JSON.stringify({ plek: 'huis', id: 'spiegel', stand: 'onoff', waarde: true }) })")
+    await tot(`Number(document.querySelector('#zin').textContent.match(/\\d+/)?.[0]) === ${was + 1}`, 'Nog een lamp aan')
+  }
+  assert.deepEqual(fouten, [])
+  assert.deepEqual(mis.filter(p => p !== '/favicon.ico'), [])
 })

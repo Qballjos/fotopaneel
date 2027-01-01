@@ -4,16 +4,17 @@ if (kolom >= 0) {
   const woorden = await import('./talen.js').then(m => m.default, () => ({}))
   const kaal = s => s.replace(/\s+/g, ' ').trim(), t = s => woorden[kaal(s)]?.[kolom] ?? s
   document.title = t(document.title)
-  for (const naam of ['alt', 'data-alt', 'data-uitleg', 'aria-label', 'content']) for (const e of document.querySelectorAll(`[${naam}]`)) e.setAttribute(naam, t(e.getAttribute(naam)))
-  for (const e of document.querySelectorAll('h1, h2, h3, p, li, dt, dd, a.knop')) {
+  for (const naam of ['alt', 'aria-label', 'content']) for (const e of document.querySelectorAll(`[${naam}]`)) e.setAttribute(naam, t(e.getAttribute(naam)))
+  for (const e of document.querySelectorAll('h1, h2, h3, p, li, dt, dd, .knop:not(select)')) {
     const delen = [...e.children], nl = [...e.childNodes].map(n => n.nodeType === 3 ? n.data : `{${n.textContent}}`).join('')
     e.replaceChildren(...t(nl).split(/[{}]/).map((s, i) => { if (i % 2) delen[(i - 1) / 2].textContent = s; return i % 2 ? delen[(i - 1) / 2] : s }))
   }
-  for (const b of document.querySelectorAll('.dok button')) b.lastChild.data = t(b.lastChild.data)
 }
 // Elke taal heeft zijn eigen schermbeelden; op het nachtscherm staan alleen cijfers.
 const beeld = naam => `beeld/${kolom >= 0 && naam !== 'nacht' ? `${taal}/` : ''}${naam}.webp`
-if (kolom >= 0) for (const i of document.querySelectorAll('img.scherm')) i.src = beeld(i.getAttribute('src').match(/(\w+)\.webp/)[1])
+if (kolom >= 0) for (const i of document.querySelectorAll('img.scherm')) i.src = beeld(i.getAttribute('src').match(/([\w-]+)\.webp/)[1])
+const video = document.getElementById('video')
+if (kolom >= 0) { video.src = `beeld/${taal}/installeren.mp4`; video.poster = `beeld/${taal}/installeren.webp` }
 document.documentElement.classList.add('klaar')
 kies.value = taal
 kies.addEventListener('change', () => {
@@ -43,8 +44,20 @@ function tik() {
 }
 tik(); setInterval(tik, 1000)
 
-for (const dok of document.querySelectorAll('.dok')) for (const b of dok.children) b.addEventListener('click', () => {
-  const scherm = dok.previousElementSibling, uitleg = dok.nextElementSibling
-  for (const x of dok.children) x.setAttribute('aria-pressed', x === b)
-  scherm.src = beeld(b.dataset.beeld); scherm.alt = b.dataset.alt; uitleg.textContent = b.dataset.uitleg
+for (const b of document.querySelectorAll('[data-kopieer]')) b.addEventListener('click', async () => {
+  const was = b.textContent
+  await navigator.clipboard.writeText(document.getElementById(b.dataset.kopieer).textContent)
+  b.textContent = '✓'; setTimeout(() => { b.textContent = was }, 1500)
 })
+
+// De demo is het echte scherm. Met een muis start hij vanzelf; op een telefoon pas na een tik, anders blijf je er met je vinger in hangen.
+const demo = document.getElementById('demo'), adres = keuze => `demo/app/?${new URLSearchParams({ taal, ...keuze })}`
+function start(keuze) {
+  const kader = demo.querySelector('iframe') ?? document.createElement('iframe')
+  kader.src = adres(keuze); kader.title = 'HomeyView'
+  demo.replaceChildren(kader)
+}
+for (const a of document.querySelectorAll('a[href="demo/app/"]')) a.href = adres()
+demo.querySelector('.knop').addEventListener('click', e => { e.preventDefault(); start() })
+for (const a of document.querySelectorAll('[data-stijl]')) a.addEventListener('click', () => start({ ...a.dataset, open: '' })) // het thema zie je in het menu
+if (matchMedia('(pointer: fine)').matches) new IntersectionObserver(([x], kijker) => { if (x.isIntersecting) { kijker.disconnect(); if (!demo.querySelector('iframe')) start() } }, { rootMargin: '300px' }).observe(demo)

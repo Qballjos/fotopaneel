@@ -32,6 +32,7 @@
       <div class="groep">
         <h2>Hele huis</h2>
         <button type="button" value="overal"><i><img src="/iconen/camera.svg" alt=""></i><b>Camera's en deuren</b><small data-nu="overal"></small></button>
+        <button type="button" value="berichtdeel"><i><img src="/iconen/bericht.svg" alt=""></i><b>Berichten</b><small>Via een flow in Homey</small></button>
         <button type="button" value="muziekdeel"><i><img src="/iconen/speaker.svg" alt=""></i><b>Speakers</b><small data-nu="muziekdeel"></small></button>
         <button type="button" value="perplek"><i><img src="/iconen/kast.svg" alt=""></i><b>Apparaten per kamer</b><small data-nu="perplek"></small></button>
         <a href="/koppelen"><i><img src="/iconen/flow.svg" alt=""></i><b>Koppelingen</b><small >Homey, Immich en agenda's</small></a>
@@ -144,6 +145,10 @@
         <p id="geenCamera">Zet eerst een camera aan bij Camera's en deuren.</p>
         <fieldset id="cameras" class="beeldkeuze" aria-label="Welke camera"></fieldset>
       </div>
+      <div id="bewegingdeel" hidden>
+        <h3>Sensoren</h3>
+        <div id="beweging" class="lijst"></div>
+      </div>
       <p>Wil je op één plek zelf de apparaten kiezen? Dat kan bij Apparaten per kamer, Startscherm. Die keuze gaat daar voor.</p>
     </section>
     <section id="taaldeel" hidden>
@@ -176,9 +181,22 @@
       <p id="geenSpeakers">Homey geeft nu geen speakers door.</p>
       <div id="speakers" class="lijst"></div>
     </section>
+    <section id="berichtdeel" hidden>
+      <h2>Berichten</h2>
+      <p>Laat Homey een bericht op je schermen zetten, bijvoorbeeld als de was klaar is of de container aan de straat moet.</p>
+      <h3>Zo maak je er een</h3>
+      <ol>
+        <li>Maak in Homey een flow. Kies bij Als wanneer het bericht moet komen.</li>
+        <li>Kies bij Dan de kaart "Maak een HTTP-verzoek", met POST en deze link bij URL. Op je telefoon? Scan de code, dan kun je de link daar kopiëren.</li>
+        <li>Typ bij Body je bericht. Er passen ook tags van Homey in, zoals een temperatuur. Headers mag leeg blijven.</li>
+      </ol>
+      <div id="berichtlink"><div id="berichtqr"></div><div><input id="berichtadres" readonly aria-label="Link voor een bericht"><button id="kopieer" type="button" class="stil">Kopieer de link</button><button id="proef" type="button" class="stil">Stuur een proefbericht</button><p id="berichtzegt" role="status"></p></div></div>
+      <h3>Op het scherm</h3>
+      <p>Een bericht staat op het rustscherm tot iemand op Gezien tikt, en is dan van alle schermen weg. Na een dag verdwijnt het vanzelf. 's Nachts blijft alleen de klok staan. Wil je op een scherm geen berichten? Zet ze daar uit bij Klok.</p>
+    </section>
     <section id="overal" hidden>
       <h2>Camera's en deuren</h2>
-      <p>Camera's, deuren en ramen staan op elk scherm, waar het ook hangt. Een alarm van een rook-, CO-, hitte- of watermelder verschijnt altijd en is niet uit te zetten. Welk geluid het scherm dan geeft, kies je bij Geluid. Huisgenoten staan alleen op een scherm waar je ze aanzet: kies daar Instellingen, Klok.</p>
+      <p>Camera's, deuren en ramen staan op elk scherm, waar het ook hangt. Een alarm van een rook-, CO-, hitte- of watermelder verschijnt altijd en is niet uit te zetten. Welk geluid het scherm dan geeft, kies je bij Geluid. Huisgenoten en beweging zie je alleen op een scherm waar je ze aanzet: kies daar Instellingen en dan Klok of Startscherm.</p>
       <div id="huis"></div>
       <h3>Deurbel</h3>
       <p>Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart "Maak een HTTP-verzoek" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. Hoe je de bel ook hoort, staat bij Geluid.</p>

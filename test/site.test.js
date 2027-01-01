@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
+import { demo } from '../demo.mjs'
+import huisnamen from '../docs/demo/woorden.js'
 import woorden from '../docs/talen.js'
 
 test('de site: elke tekst is vertaald, met evenveel links', () => {
   const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'), alle = new Set()
   const bij = s => alle.add(s.replace(/<(a|code)\b[^>]*>(.*?)<\/\1>/g, '{$2}').replace(/\s+/g, ' ').trim())
   for (const m of html.matchAll(/<(title|h1|h2|h3|p|li|dt|dd)\b[^>]*>([\s\S]*?)<\/\1>/g)) bij(m[2])
-  for (const m of html.matchAll(/<a class="knop[^>]*>([^<]+)<|<\/i>([^<]+)<\/button>|(?: (?:alt|data-alt|data-uitleg|aria-label)|name="description" content)="([^"]+)"/g)) bij(m[1] ?? m[2] ?? m[3])
+  for (const m of html.matchAll(/<(?:a|button) class="knop[^>]*>([^<]+)<|(?: (?:alt|aria-label)|name="description" content)="([^"]+)"/g)) bij(m[1] ?? m[2])
   const eigen = ['HomeyView', 'Rockchip RK3326', 'Android 8.1', 'WebView 106'] // overal gelijk
   assert.ok(alle.size > 75)
   assert.deepEqual([...alle].filter(s => !Object.hasOwn(woorden, s) && !eigen.includes(s)), [], 'ontbreekt')
@@ -18,7 +20,17 @@ test('de site: elke tekst is vertaald, met evenveel links', () => {
 
 test('de site: elk schermbeeld is er in elke taal', () => {
   const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8')
-  const namen = new Set([...html.matchAll(/<img class="scherm[^>]*src="beeld\/([\w-]+)\.webp|data-beeld="([\w-]+)"/g)].map(m => m[1] ?? m[2]))
-  assert.ok(namen.size >= 12)
+  for (const map of ['', 'en/', 'de/', 'fr/', 'es/']) for (const soort of ['mp4', 'webp']) assert.ok(existsSync(new URL(`../docs/beeld/${map}installeren.${soort}`, import.meta.url)), `video ${map}${soort}`)
+  assert.ok(html.includes(`<pre id="compose">${readFileSync(new URL('../compose.yaml', import.meta.url), 'utf8').trimEnd()}</pre>`), 'compose.yaml op de site is niet die van nu')
+  const namen = new Set([...html.matchAll(/<img class="scherm[^>]*src="beeld\/([\w-]+)\.webp/g)].map(m => m[1]))
+  assert.ok(namen.size >= 8)
   for (const naam of namen) for (const map of naam === 'nacht' ? [''] : ['', 'en/', 'de/', 'fr/', 'es/']) assert.ok(existsSync(new URL(`../docs/beeld/${map}${naam}.webp`, import.meta.url)), map + naam)
+})
+
+test('de demo op de site is het scherm van nu', () => {
+  const map = new URL('../docs/demo/app/', import.meta.url), bestanden = demo()
+  const er = readdirSync(map, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).length
+  assert.deepEqual([...bestanden].filter(([naam, inhoud]) => !existsSync(new URL(naam, map)) || !inhoud.equals(readFileSync(new URL(naam, map)))).map(([naam]) => naam), [], 'draai: node demo.mjs')
+  assert.equal(er, bestanden.size, 'draai: node demo.mjs')
+  for (const [nl, rij] of Object.entries(huisnamen)) assert.ok(rij.length === 4 && rij.every(Boolean), nl)
 })

@@ -44,15 +44,16 @@ html:not([lang=nl]):not(.klaar) body { animation: wacht 2s step-end }
 .naast { margin-top: clamp(2.2rem, 4vw, 3.5rem); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 2.4vw, 2rem) }
 figcaption { margin-top: .9rem; font-size: 1.05rem; color: rgb(255 255 255 / .8); line-height: 1.5 }
 
-.dok { margin-top: 1.8rem; display: flex; justify-content: center; gap: clamp(.9rem, 3vw, 2.4rem); flex-wrap: wrap }
-.dok button { font: 550 1rem Inter, sans-serif; color: rgb(255 255 255 / .8); background: none; border: 0; padding: 0; display: grid; justify-items: center; gap: .55rem; min-width: 4.5rem; cursor: pointer }
-.dok i { width: 4rem; height: 4rem; border-radius: 50%; display: grid; place-items: center; box-shadow: inset .07rem .07rem .05rem rgb(255 255 255 / .4), 0 .5rem 1.2rem rgb(0 0 0 / .3) }
-.dok img { width: 1.9rem; height: 1.9rem }
-.dok [aria-pressed=true] { color: #fff }
-.dok [aria-pressed=true] i { outline: 3px solid #fff; outline-offset: 4px }
-.thuis i { background: linear-gradient(#5b5c70, #37384a) } .lamp i { background: linear-gradient(#ffb12e, #f08400) } .speaker i { background: linear-gradient(#8a4be0, #5e2bb8) } .stroom i { background: linear-gradient(#f2b830, #d98a00) }
-.homeyview i { background: linear-gradient(160deg, #3d6a94, #f08400) } .amethist i { background: linear-gradient(145deg, #a684ff, #2a1b69) } .porselein i { background: linear-gradient(165deg, #e3ebf7, #4d7cc0) } .porselein-donker i { background: linear-gradient(165deg, #4a82e3, #121c2b) }
-.uitleg { min-height: 3.2em; margin: 1.4rem auto 0; max-width: 40rem; text-align: center }
+/* De demo staat in dezelfde lijst als de schermbeelden; op een telefoon staat hij rechtop. */
+.demo { position: relative }
+.demo iframe { display: block; width: 100%; aspect-ratio: 16 / 10; background: #000; border-radius: clamp(.7rem, 1.6vw, 1.4rem); border: clamp(.35rem, .8vw, .7rem) solid #0b0b0d; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 2.5rem 6rem rgb(0 0 0 / .5) }
+.demo .knop { position: absolute; left: 50%; top: 50%; translate: -50% -50%; white-space: nowrap; box-shadow: 0 .6rem 2rem rgb(0 0 0 / .5) }
+.uitleg { margin-top: 1.4rem; text-align: center }
+.uiterlijken { margin-top: clamp(2.2rem, 4vw, 3.5rem); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2.4rem, 4vw, 3.5rem) clamp(1rem, 2.4vw, 2rem) }
+.uiterlijken article { display: grid; grid-template-columns: 1fr auto; gap: .3rem 1.2rem; align-items: center }
+.uiterlijken .scherm { grid-column: 1 / -1; margin-bottom: 1rem }
+.uiterlijken p { color: rgb(255 255 255 / .86); line-height: 1.45 }
+.uiterlijken .knop { grid-area: 2 / 2 / 4; min-height: 3rem; padding: 0 1.3rem; border-radius: 1.5rem; font-size: 1rem }
 
 .nacht { position: relative; margin-top: -1px; background: #000; padding: var(--los) var(--rand) }
 .nacht .scherm { border-color: #000; box-shadow: 0 0 0 1px rgb(255 255 255 / .1) }
@@ -60,6 +61,13 @@ figcaption { margin-top: .9rem; font-size: 1.05rem; color: rgb(255 255 255 / .8)
 .zelf { background: #f1f1f4; color: #15161c; padding: var(--los) var(--rand) }
 .zelf .kolommen { margin-top: 3rem; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem clamp(2rem, 6vw, 6rem) }
 .zelf p, .zelf li { color: #3d3e4a; margin-top: .7rem }
+.zelf .inleiding { max-width: 34rem }
+#video { display: block; width: 100%; height: auto; margin-top: 2rem; background: #0b0a12 }
+.stappen { margin-top: 3rem; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem clamp(2rem, 6vw, 6rem) }
+.stappen article { min-width: 0 }
+.stappen .pi { grid-column: 1 / -1; padding: 2rem; border-radius: 1.2rem; background: #fff }
+.stappen .pi p { max-width: 46rem }
+#zelf .stappen .knop { margin-top: 1rem; background: #15161c; box-shadow: none; border: 0; font: inherit; font-weight: 600; cursor: pointer }
 .zelf ol, .zelf ul { padding-left: 1.3rem }
 .zelf pre { margin-top: .7rem; padding: 1rem 1.2rem; border-radius: .8rem; background: #15161c; color: #fff; font: 500 .95rem/1.7 ui-monospace, Menlo, monospace; overflow-x: auto }
 .zelf :focus-visible { outline-color: #15161c }
@@ -83,6 +91,9 @@ footer p + p { margin-top: .7rem }
   .kop { position: relative; inset: auto; padding: calc(var(--h) - 3rem) var(--rand) 0 }
 }
 @media (max-width: 760px) {
-  .naast, .lijstje, .zelf .kolommen { grid-template-columns: minmax(0, 1fr) }
+  .naast, .uiterlijken, .lijstje, .stappen, .zelf .kolommen { grid-template-columns: minmax(0, 1fr) }
+  .demo iframe { aspect-ratio: 5 / 8 }
+  .uiterlijken article { grid-template-columns: 1fr }
+  .uiterlijken .knop { grid-area: auto; justify-self: start; margin-top: .6rem }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }

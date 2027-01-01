@@ -130,8 +130,8 @@
 .amethist .rij { min-height: 6rem; padding: 0 1rem; border-radius: 3rem; background: var(--vlak); box-shadow: var(--rand) }
 .amethist .rij .pil { background: none; box-shadow: none; height: 5.9rem; padding: 0 }
 .amethist .pil i { --ic: #c6bbee; width: 3.75rem; height: 3.75rem; background: var(--knop); border: 1px solid transparent }
-.amethist .pil[aria-pressed=true] { box-shadow: var(--rand) }
-.amethist .pil[aria-pressed=true] i { --ic: #efe9ff; background: radial-gradient(circle at 50% 82%, rgb(var(--kl) / .8), rgb(var(--kl) / .24) 42%, transparent 74%), #12131a }
+.amethist .pil:is([aria-pressed=true], .nu) { box-shadow: var(--rand) }
+.amethist .pil:is([aria-pressed=true], .nu) i { --ic: #efe9ff; background: radial-gradient(circle at 50% 82%, rgb(var(--kl) / .8), rgb(var(--kl) / .24) 42%, transparent 74%), #12131a }
 .amethist .pil[aria-pressed=false] i { --ic: #8a899c; background: var(--kuil) }
 
 /* Een tweede thermostaat past alleen klein. */

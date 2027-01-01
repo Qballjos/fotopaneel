@@ -1,0 +1,137 @@
+@font-face { font-family: Inter; src: url(../../inter.ttf) format("truetype"); font-weight: 100 900; font-display: block }
+
+/* Kleuren van Homey (UITERLIJK.md in huispaneel). Alle maten in rem: 1rem is 16px op een scherm van 1280 bij 800. */
+:root {
+  --achtergrond: #000;
+  --tekst: #fff;
+  --tekst-nacht: #3b3d4a;
+  --portal: linear-gradient(30deg, #b801d4, #ff0046 60%, #ff7f00 115%);
+  font-size: min(2vh, 1.25vw);
+}
+
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+
+body {
+  height: 100vh;
+  overflow: hidden;
+  background: var(--achtergrond);
+  color: var(--tekst);
+  font: 500 1.15rem/1.3 Inter, sans-serif;
+  letter-spacing: -.014em;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Deze vlakken blijven los bewaard: anders tekent het lijstje ze bij elk openen en sluiten van het menu opnieuw. */
+.laag, #glas, #los, #zacht, #klok, #menu { will-change: opacity }
+.laag { position: absolute; inset: 0; opacity: 0 }
+/* Onzichtbaar, maar al wel getekend: anders gebeurt dat pas bij het begin van de overgang. */
+.laag.klaar { opacity: .002 }
+.laag.zichtbaar { opacity: 1; transition: opacity 1.2s ease-in-out }
+.laag > * { position: absolute; width: 100%; height: 100%; object-fit: cover }
+.laag > .pas { object-fit: contain }
+.paar { display: flex; gap: .3rem }
+.paar img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: 50% 35% }
+
+#kleur, #wijzers, #glas, #los, #verloop { position: absolute; inset: 0; opacity: 0; pointer-events: none }
+#kleur { background: radial-gradient(60% 80% at 12% 8%, #7a1be0, transparent 70%), radial-gradient(60% 85% at 92% 92%, #ff8a1f, transparent 70%), radial-gradient(65% 90% at 78% 10%, #e01276, transparent 72%), radial-gradient(60% 80% at 20% 100%, #c4127e, transparent 70%), #e8203f }
+.kleur #kleur { opacity: 1 }
+
+/* Steil begin, zodat datum en weer ook op een witte foto leesbaar blijven. */
+#verloop { z-index: 2; inset: 78% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / .4) 45%, rgb(0 0 0 / .66)) }
+.met-foto #verloop { opacity: 1 }
+
+/* Foto, dan de cijfers, dan wie er op de foto staat. */
+#glas { z-index: 3; opacity: 1; transition: opacity .3s }
+#los { z-index: 4 }
+#los.zichtbaar { opacity: 1; transition: opacity .8s }
+#los canvas { position: absolute; width: 100%; height: 100%; object-fit: cover }
+#los canvas.pas { object-fit: contain }
+#glas svg, #wijzers svg { display: block; width: 100%; height: 100% }
+
+#wijzers { z-index: 3; background: #f2532f; transition: opacity .3s }
+.wijzers #wijzers { opacity: 1 }
+.wijzers #glas { display: none }
+#wijzers text { fill: #160500 }
+#wijzers i { position: absolute; left: 50%; top: 50%; width: 0; height: 0 }
+.wijzers #wijzers i { will-change: transform }
+#wijzers i::before, #wijzers i::after { content: ""; position: absolute; border-radius: 1rem; background: #fff }
+#wijzers i::before { left: -.28rem; width: .56rem; bottom: 0; height: 5rem }
+#wijzers i::after { left: -.94rem; width: 1.88rem; bottom: 3.8rem; height: 9.6rem }
+#wijzers .minuut::after { height: 17.8rem }
+#wijzers .seconde::before { left: -.16rem; width: .32rem; bottom: -3.75rem; height: 25.6rem; background: #ffd9c9 }
+#wijzers .seconde::after { display: none }
+#wijzers b { position: absolute; left: 50%; top: 50%; width: 1.9rem; height: 1.9rem; margin: -.95rem; border-radius: 50%; background: #f2532f; border: .56rem solid #fff }
+
+/* In rust laten de grote cijfers of de wijzers de tijd zien; deze kleine hoort bij het open menu. */
+#klok { position: absolute; z-index: 4; left: 3.25rem; top: 4.5rem; font-size: 6.6rem; font-weight: 500; line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .25s; pointer-events: none }
+#onder { position: absolute; z-index: 5; left: 3.25rem; right: 3.25rem; bottom: 2.5rem; display: flex; justify-content: space-between; gap: 1.6rem; font-size: 1.5rem; font-weight: 600; pointer-events: none }
+.met-foto #onder { justify-content: flex-start }
+.wijzers:not(.open) #onder { color: #160500 }
+.wijzers:not(.open) #weerbeeld { filter: brightness(0) }
+#weer { display: flex; align-items: center; gap: .6rem }
+#weerbeeld { width: 2rem; height: 2rem }
+body:not(.open) #weertekst { display: none }
+/* Een tik op de datum opent de agenda, een tik op het weer de voorspelling; het vlak eromheen maakt ze groot genoeg. */
+body:not(.open) :is(#datum, #weer) { position: relative; pointer-events: auto; cursor: pointer }
+body:not(.open) :is(#datum, #weer)::after { content: ""; position: absolute; inset: -1.1rem -.8rem }
+/* Klok in de hoek, zoals op een Nest Hub: tijd, datum en weer linksonder op de foto. 's Nachts blijft de grote rode klok. */
+.hoek:not(.nacht) #glas { display: none }
+.hoek:not(.nacht):not(.open) #klok { opacity: 1; z-index: 5; top: auto; left: 2.9rem; bottom: 5.4rem; font-size: 8rem; pointer-events: auto; cursor: pointer; text-shadow: 0 .1rem 1.2rem rgb(0 0 0 / .35) }
+.hoek #straks { bottom: 14.6rem }
+.hoek #verloop { inset: 58% 0 0 }
+/* Volgende afspraak boven de datum, meldingen boven de fotogegevens. */
+#straks { position: absolute; z-index: 5; left: 3.25rem; bottom: 5.4rem; max-width: 24rem; padding-left: 1rem; font-size: 1.25rem; line-height: 1.35; pointer-events: none }
+#straks i { position: absolute; left: 0; top: .15rem; bottom: .15rem; width: .3rem; border-radius: 1rem }
+#straks b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.wijzers:not(.open) #straks { color: #160500 }
+#tips { position: absolute; z-index: 5; right: 3.25rem; bottom: 6.3rem; max-width: 46rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; pointer-events: none }
+#tips p { display: flex; align-items: center; gap: .6rem; padding: .6rem 1.2rem .6rem .9rem; border-radius: 2rem; background: rgb(20 18 32 / .72); box-shadow: inset .07rem .07rem 0 rgb(255 255 255 / .24), inset -.06rem -.06rem 0 rgb(255 255 255 / .1), 0 .3rem .7rem rgb(0 0 0 / .16); font-size: 1.15rem; font-weight: 600 }
+#tips img { width: 1.6rem; height: 1.6rem }
+/* Een bericht van Homey: onder de andere regels, op een eigen rij. */
+.bericht { flex: 0 0 auto; display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; gap: 0 1.2rem; width: 37rem; padding: .8rem 1rem .8rem .8rem; border-radius: 2.8rem; color: #fff; background: rgb(20 18 32 / .82); box-shadow: inset .07rem .07rem 0 rgb(255 255 255 / .24), inset -.06rem -.06rem 0 rgb(255 255 255 / .1), 0 .5rem 1.4rem rgb(0 0 0 / .28); pointer-events: auto }
+.bericht i { width: 4rem; height: 4rem; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#3d6df0, #2947c4) }
+.bericht b { display: block; font-size: 1.4rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere }
+.bericht small { font-size: 1.05rem; color: rgb(255 255 255 / .76) }
+.bericht small span + span::before { content: ", " }
+.bericht button { height: 3.6rem; padding: 0 1.5rem; border-radius: 1.8rem; background: rgb(255 255 255 / .16); font-size: 1.1rem; font-weight: 650; color: inherit }
+#tips.metbericht { flex-direction: column; align-items: flex-end }
+.nacht .bericht { display: none }
+/* De getekende klokken vullen het hele scherm, ook als dat niet precies de maat van de tekening heeft. */
+.getekend #glas svg { overflow: visible }
+.klapt { animation: klapt .3s ease-in forwards }
+.valt { animation: valt .3s .3s ease-out both }
+@keyframes klapt { to { transform: scaleY(0) } }
+@keyframes valt { from { transform: scaleY(0) } }
+@media (prefers-reduced-motion: reduce) { .klapt, .valt { animation-duration: .01s; animation-delay: 0s } }
+.wijzers #tips { flex-direction: column; align-items: flex-end }
+.open #straks, .open #tips { display: none }
+.nacht #tips { bottom: 2.5rem }
+#tips .tijd { font-variant-numeric: tabular-nums }
+.nacht #tips .los { background: none; box-shadow: none; color: #8a2323 }
+.nacht #tips .los img { display: none }
+@media (orientation: portrait) {
+  #straks { max-width: 18rem }
+  #tips { flex-direction: column; align-items: flex-end; max-width: 24rem }
+  #tips.metbericht { left: 3.25rem; bottom: 9.6rem; max-width: none }
+  .bericht { width: 100% }
+  .hoek:not(.nacht) #tips.metbericht { bottom: 18.6rem }
+}
+#foto { position: absolute; z-index: 5; right: 3.25rem; bottom: 2.5rem; text-align: right; font-size: 1.15rem; line-height: 1.35 }
+#plaats { font-weight: 650 }
+
+.open #glas, .open #wijzers, .open #los, .open #foto { opacity: 0 }
+.open #klok { opacity: 1 }
+
+.nacht:not(.open) .laag, .nacht:not(.open) #verloop, .nacht:not(.open) #foto, .nacht:not(.open) #onder, .nacht #straks, .nacht #tips p:not(.los), .nacht #los { display: none }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+/* Over alles heen, behalve een alarm. De nachtklok is zelf al donker. */
+/* De eigen achtergrond van een pagina doet in een kader niet mee met mengen (Chrome 106); een vlak in de pagina wel. */
+body::before { content: ""; position: fixed; z-index: -1; inset: 0; background: inherit }
+#dimmer { position: fixed; z-index: 10; inset: 0; pointer-events: none }
+.nacht:not(.open, .lamp) #dimmer { display: none }
+/* In de kiosk-app staat 's nachts de lamp zelf laag; dezelfde kleur moet dan lichter. */
+.lamp.nacht #glas svg * { stroke: #f22f2f }
+.lamp.nacht:not(.open) #tips .los { color: #ff6a6a }

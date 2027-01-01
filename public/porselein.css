@@ -116,9 +116,9 @@
 .porselein .pil i { --inkt: var(--bi); --icoon: brightness(0) var(--fi); --eigen: var(--fi); width: 4.5rem; height: 4.5rem; background: var(--in); box-shadow: var(--laag) }
 .porselein .pil i img { width: 2.35rem; height: 2.35rem }
 .porselein .pil:nth-child(odd) i { order: 1 }
-.porselein .pil:is([aria-pressed=true], :active) { --rustig: rgb(255 255 255 / .85); color: #fff; background: var(--blauw); box-shadow: var(--hoog) }
+.porselein .pil:is([aria-pressed=true], .nu, :active) { --rustig: rgb(255 255 255 / .85); color: #fff; background: var(--blauw); box-shadow: var(--hoog) }
 .porselein .pil[aria-pressed=false] i { background: var(--in); --icoon: brightness(0) var(--fi); --eigen: var(--fi) }
-.porselein .pil:is([aria-pressed=true], :active) i { background: var(--knik); box-shadow: var(--kniklaag) }
+.porselein .pil:is([aria-pressed=true], .nu, :active) i { background: var(--knik); box-shadow: var(--kniklaag) }
 
 /* Thuis */
 .porselein #vel { left: 22.6rem; right: 2.7rem; top: 2.7rem; bottom: 10.8rem }
@@ -168,7 +168,12 @@
 .porselein .lijst .putkaart .zij { top: 1.3rem; right: 1.3rem; bottom: auto }
 .porselein .status { color: var(--zacht) }
 .porselein .lijst { gap: 1.7rem; margin: -1rem -1.6rem 0 -1.2rem; padding: 1rem 1.6rem 2rem 1.2rem; border-radius: 0 }
-.porselein .lijst .pil { height: 6.2rem }
+.porselein .lijst .pil, .porselein .pil.nu { height: 6.2rem }
+/* De hoge schaduw valt buiten het vak dat schuift. */
+.porselein .sensoren { gap: 0; margin: -1rem -1.4rem 0 -1.2rem }
+.porselein .sensoren section { padding: 1rem 1.4rem 2rem 1.2rem }
+.porselein .pil.nu i { order: 0 }
+.porselein .pil.nu > span { text-align: left }
 .porselein .klimaatblad { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 18.2rem; gap: 2.2rem }
 .porselein .klimaatblad .groot { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0 }
 .porselein .klimaatblad .putkaart { border-radius: 4.6rem }

@@ -66,6 +66,11 @@ a.users.tim = { id: 'tim', name: 'Tim', enabled: true, present: true, asleep: fa
 for (const u of Object.values(a.users)) u.avatar = ['eva', 'sam'].includes(u.id) ? 'https://api.athom.com/verzonnen' : null
 // Iets om op het rustscherm te melden.
 a.devices.deur.capabilitiesObj.alarm_contact.lastUpdated = new Date(Date.now() - 12 * 60_000).toISOString()
+for (const [i, naam] of ['Voordeur', 'Keukenraam', 'Badkamerraam', 'Schuur'].entries()) a.devices[`deur-${i}`] = { ...structuredClone(a.devices.raam), id: `deur-${i}`, name: naam }
+Object.assign(a.devices.aanwezig.capabilitiesObj.alarm_presence, { lastUpdated: new Date(Date.now() - 4 * 60_000).toISOString() })
+Object.assign(a.devices.beweging.capabilitiesObj.alarm_motion, { lastUpdated: new Date().toISOString() })
+a.devices.gang = { ...structuredClone(a.devices.aanwezig), id: 'gang', zone: 'boven' }
+a.devices.gang.capabilitiesObj.alarm_presence.lastUpdated = new Date(Date.now() - 95 * 60_000).toISOString()
 a.devices.rolgordijn.capabilitiesObj.measure_battery = { id: 'measure_battery', type: 'number', value: 6 }
 // Een meter, zonnepanelen en een maand aan verzonnen tellerstanden. STROOM=nieuw: net aangesloten, STROOM=geen: niets.
 const getal = value => ({ type: 'number', value, getable: true, setable: false }), gegevens = mkdtempSync(join(tmpdir(), 'naspelen-'))

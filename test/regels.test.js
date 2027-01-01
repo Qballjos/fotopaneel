@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isBleek, kleurVan, opWiel, schermkleur, vanWiel, anderStil, isStil, fotosAdres, fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
+import { sensordelen, isBleek, kleurVan, opWiel, schermkleur, vanWiel, anderStil, isStil, fotosAdres, fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
 
 test('stil: met de knop, elke dag, en allebei door elkaar', () => {
   const om = t => Date.parse(`2026-12-31T${t}:00Z`), s = { elke: false, van: '22:00', tot: '07:00', hand: null }, uur = 3_600_000
@@ -122,6 +122,21 @@ test('rustscherm: een deur pas na tien minuten, veel deuren samengevat, en batte
   assert.deepEqual(berichten([deur('Voordeur', 9), deur('Raam', 700, false)], [], nu), { deuren: [], batterijen: [] })
   assert.deepEqual(berichten([deur('Voordeur', 12), deur('Raam', 130)], ['Knop'], nu), { deuren: ['Voordeur al 12 min open', 'Raam al 2 uur open'], batterijen: ['Batterij Knop bijna leeg'] })
   assert.deepEqual(berichten([1, 2, 3].map(n => deur(`Raam ${n}`, 5000)), ['a', 'b'], nu), { deuren: ['3 deuren of ramen open'], batterijen: ['2 batterijen bijna leeg'] })
+})
+
+test('sensoren: wat open staat of beweegt eerst, per kamer, en zonder bekende tijd geen verzonnen tijd', () => {
+  const nu = 1e12, min = 60_000, d = (id, soort, zone, waarden, op, beschikbaar = true) => ({ id, soort, naam: id, zone, waarden, op, beschikbaar })
+  const [deuren, beweging] = sensordelen([
+    d('Voordeur', 'contact', 'hal', { alarm_contact: false }, nu), d('Achterdeur', 'contact', 'hal', { alarm_contact: true }, nu - 12 * min), d('Zolderraam', 'contact', 'hal', { alarm_contact: true }, nu - 50 * 60 * min),
+    d('Schuur', 'contact', 'hal', { alarm_contact: true }, nu, false), d('Kelder', 'contact', 'hal', { alarm_contact: null }, nu),
+    d('a', 'beweging', 'hal', { alarm_motion: false }, nu - 4 * min), d('b', 'beweging', 'hal', { alarm_presence: true }, nu), d('c', 'beweging', 'kook', { alarm_motion: false }, nu - 3 * 60 * min), d('Los', 'beweging', null, { alarm_motion: null }, 0), d('e', 'beweging', 'bad', { alarm_motion: true }, nu, false),
+  ], [{ id: 'hal', naam: 'Hal' }, { id: 'kook', naam: 'Keuken' }, { id: 'bad', naam: 'Bad' }], nu, '00:05')
+  const kort = l => l.map(x => `${x.naam}: ${x.zegt}`)
+  assert.deepEqual(kort(deuren.nu), ['Achterdeur: Open sinds 23:53', 'Zolderraam: Al 2 dagen open'])
+  assert.deepEqual(kort(deuren.rust), ['Kelder: Onbekend', 'Schuur: Weg', 'Voordeur: Dicht'])
+  assert.deepEqual(kort(beweging.nu), ['Hal: Nu beweging'])
+  assert.deepEqual(kort(beweging.rust), ['Keuken: 3 uur geleden', 'Bad: Weg', 'Los: Geen beweging'])
+  assert.deepEqual(sensordelen([], [], nu, '00:05'), [])
 })
 
 test('afspraak bij de klok: aftellen in het laatste uur, en morgen heet morgen', () => {

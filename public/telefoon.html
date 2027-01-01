@@ -55,9 +55,12 @@
     </section>
     <form data-soort="homey">
       <h2>Homey <small></small></h2>
-      <label>Adres <input name="adres" type="text" inputmode="url" placeholder="192.168.1.20" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <label>Adres <input name="adres" type="text" inputmode="url" list="homeys" placeholder="192.168.1.20" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
       <label>API-sleutel <input name="sleutel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <datalist id="homeys"></datalist>
+      <p id="zoek" role="status"></p>
       <details><summary>Waar vind ik die sleutel?</summary>
+        <p>Het adres van je Homey staat in de lijst met apparaten van je router. Geef Homey daar een vast adres.</p>
         <p>Op my.homey.app bij Instellingen, API-sleutels. Geef leesrecht op zones, apparaten, moods, flows en locatie, en recht om apparaten te bedienen en moods en flows te starten.</p>
       </details>
       <button>Controleren en koppelen</button><button type="button" class="stil weg" hidden>Ontkoppelen</button><p class="uitslag" role="status"></p>

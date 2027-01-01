@@ -45,7 +45,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 
 #dok { position: absolute; left: 24.5rem; right: 2.75rem; bottom: 1.7rem; display: flex; justify-content: space-around }
 #dok button { display: grid; justify-items: center; gap: .5rem; min-width: 5.2rem; font-size: .95rem; font-weight: 550; color: rgb(var(--inkt) / .76) }
-#dok:has(button:nth-child(11)) button { flex: 1 1 0; min-width: 0; font-size: .85rem } /* met elf knoppen past de rij anders niet */
+#dok:has(button:nth-child(11)) button { flex: 1 1 0; min-width: 0; font-size: .8rem; letter-spacing: -.03em } /* met elf knoppen past de rij anders niet */
+#dok button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #dok i { width: 4rem; height: 4rem; border-radius: 50%; display: grid; place-items: center; background: var(--glans), var(--k); box-shadow: var(--bol) }
 #dok img { width: 1.9rem; height: 1.9rem }
 #dok [aria-current=true] { color: inherit }
@@ -181,6 +182,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .pil span span { display: block }
 .pil > span { min-width: 0; line-height: 1.25; max-height: 2.6em; overflow: hidden }
 .pil small { font-size: 1rem; font-weight: 500; color: var(--rustig) }
+.pil.nu { flex: none; font-size: 1.3rem }
 .pil[aria-pressed=true] { box-shadow: inset 0 0 0 .16rem rgb(var(--inkt) / .85), var(--rand) }
 .pil[aria-pressed=false] i { background: var(--knop) }
 .dag .pil[aria-pressed=false] i { --icoon: brightness(0) opacity(.85); --eigen: opacity(.85) }
@@ -267,6 +269,20 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .reeks { position: relative; height: .5rem; border-radius: .25rem; background: rgb(var(--inkt) / .16) }
 .reeks i { position: absolute; inset: 0; min-width: .5rem; border-radius: inherit; background: linear-gradient(90deg, #2f94e0, #ffb020) }
 
+/* Sensoren: links wat open kan, rechts beweging. */
+.sensoren { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.8rem }
+.sensoren section { min-height: 0; padding-bottom: 1.2rem; overflow-y: auto; scrollbar-width: none }
+.sensoren section::-webkit-scrollbar { display: none }
+.sensoren h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0 .6rem; margin-bottom: 1.1rem; font-size: 1.5rem; font-weight: 650; letter-spacing: -.03em }
+.sensoren h2 small { font-size: 1.1rem; font-weight: 600; letter-spacing: 0; color: var(--rustig) }
+.sensoren .groot { display: grid; gap: 1.1rem; margin-bottom: 1.1rem }
+.sensoren .rust { display: block; height: auto; padding: .7rem 1.6rem }
+.sensoren .rust p { display: flex; justify-content: space-between; gap: 1rem; padding: .78rem 0; font-size: 1.15rem }
+.sensoren .rust p + p { border-top: 1px solid rgb(var(--inkt) / .12) }
+.sensoren .rust b { min-width: 0; font-weight: 600; overflow-wrap: anywhere }
+.sensoren .rust span { flex: none; color: var(--rustig) }
+.sensoren.een { grid-template-columns: 1fr }
+.sensoren.een .groot { grid-template-columns: 1fr 1fr }
 #melding { position: absolute; z-index: 8; left: 50%; bottom: 9rem; transform: translate(-50%, 1rem); padding: 1.1rem 1.9rem; border-radius: 2rem; background: #1f2029; box-shadow: var(--rand); font-size: 1.2rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s }
 #melding.toon { opacity: 1; transform: translate(-50%, 0) }
 
@@ -452,7 +468,9 @@ body:not(.met-foto) #mensen { order: 0; margin-left: auto }
   #dok { left: 1.5rem; right: 1.5rem; flex-wrap: wrap; justify-content: center; gap: 1.1rem 0 }
   #dok button { flex: 0 0 20% }
   #menu:has(#dok button:nth-child(6)) #vel { bottom: 16.3rem }
-  #dok:has(button:nth-child(11)) button { flex: 0 0 16.66%; font-size: .95rem } /* zes op een rij, zodat het er nooit drie worden */
+  #dok:has(button:nth-child(11)) button { flex: 0 0 16.66%; font-size: .95rem; letter-spacing: inherit } /* zes op een rij, zodat het er nooit drie worden */
+  .sensoren { display: block; overflow-y: auto; scrollbar-width: none }
+  .sensoren section { overflow: visible; padding-bottom: 1.8rem }
   .tegels { grid-auto-flow: row; grid-template-columns: 1fr 1fr }
   .tegel:nth-child(odd):last-child { grid-column: 1 / -1 }
   #verloop { inset: 86% 0 0 }

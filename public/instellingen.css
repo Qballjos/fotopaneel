@@ -22,7 +22,7 @@ nav { grid-area: delen; display: grid; gap: 14px; align-content: start; overflow
 nav::-webkit-scrollbar { display: none }
 .groep { padding: 6px; border-radius: 26px; background: var(--vlak); box-shadow: var(--rim) }
 .groep h2 { font-size: 15px; letter-spacing: 0; color: var(--rustig); margin: 0; padding: 4px 12px 3px }
-.groep :is(button, a) { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-content: center; align-items: center; column-gap: 13px; width: 100%; height: auto; min-height: 48px; padding: 2px 10px; border-radius: 20px; background: none; box-shadow: none; color: inherit; text-align: left; text-decoration: none; line-height: 1.18 }
+.groep :is(button, a) { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-content: center; align-items: center; column-gap: 13px; width: 100%; height: auto; min-height: 45px; padding: 2px 10px; border-radius: 20px; background: none; box-shadow: none; color: inherit; text-align: left; text-decoration: none; line-height: 1.18 }
 .groep [hidden] { display: none }
 .groep i, .lijst i { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--k); box-shadow: inset 1px 1px 1px rgb(255 255 255 / .35) }
 .groep i { grid-row: 1 / 3 }
@@ -41,6 +41,7 @@ nav::-webkit-scrollbar { display: none }
 .groep [value=taaldeel] { --k: linear-gradient(#3d6df0, #2947c4) }
 .groep [value=apparaat] { --k: linear-gradient(#62636d, #33343b) }
 .groep [value=overal] { --k: linear-gradient(#25ace8, #247bd2) }
+.groep [value=berichtdeel] { --k: linear-gradient(#3d6df0, #2947c4) }
 .groep [value=muziekdeel] { --k: linear-gradient(#8a4be0, #5e2bb8) }
 .groep [value=perplek] { --k: linear-gradient(#3fbf7f, #1f7d55) }
 .groep a { --k: linear-gradient(#5b7cf0, #3148c8) }
@@ -55,6 +56,13 @@ section { grid-area: deel; position: relative; /* houdt de verborgen keuzerondje
 section > p { max-width: 65ch }
 .velden { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px }
 .velden + p { margin-top: 12px }
+#berichtlink { display: flex; align-items: center; gap: 22px; margin-top: 18px }
+#berichtlink > div:last-child { flex: 1; min-width: 0 }
+#berichtqr { flex: none; width: 168px; height: 168px; border-radius: 18px; overflow: hidden; background: #fff }
+#berichtqr svg { display: block; fill: #0b0a12 }
+#berichtlink input { width: 100% }
+#berichtlink button { margin-right: 10px }
+#berichtzegt { min-height: 1.5em; margin-top: 10px }
 .velden label, .tijdveld { display: grid; gap: 6px; color: var(--rustig) }
 .tijdveld span { display: flex; align-items: center; gap: 6px }
 .tijdveld select { min-width: 84px }

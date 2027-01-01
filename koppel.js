@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
 import qrcode from 'qrcode-generator'
@@ -6,6 +6,7 @@ import qrcode from 'qrcode-generator'
 const CODE_GELDIG = 5 * 60_000, SESSIE_GELDIG = 15 * 60_000, POGINGEN = 5, DICHT = 15 * 60_000, SLOT_OPEN = 15 * 60_000
 export const MAX_AGENDAS = 20
 
+const MAX_SCHERMEN = 50, hashVan = sleutel => createHash('sha256').update(sleutel).digest('base64url')
 const willekeurig = () => randomBytes(16).toString('base64url')
 /** Alleen adressen in het eigen netwerk: een telefoon van buiten kan nooit koppelen. */
 export const thuisadres = ip => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.|::1$|f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:)/i.test((ip ?? '').replace(/^::ffff:/i, ''))
@@ -16,6 +17,25 @@ export function telefoonAdres(host, netwerk = networkInterfaces()) {
   const eigen = Object.values(netwerk).flat().filter(n => n.family === 'IPv4' && !n.internal && thuisadres(n.address)).map(n => n.address)
   const ip = eigen.find(a => a.startsWith('192.168.')) ?? eigen[0]
   return ip ? ip + (host.match(/:\d+$/)?.[0] ?? '') : null
+}
+
+/**
+ * Zoekt Homey op de adressen naast dat van de server. mDNS komt niet door een container heen; deze vraag wel, en Homey beantwoordt hem zonder sleutel.
+ * shortcut: alleen hetzelfde blok van 254 adressen; staat Homey in een ander netwerk, dan vul je het adres zelf in.
+ */
+export async function zoekHomey(host, haal = fetch) {
+  const ip = host?.replace(/:\d+$/, '') ?? ''
+  if (!/^\d+\.\d+\.\d+\.\d+$/.test(ip) || !thuisadres(ip) || ip.startsWith('127.')) return []
+  const rij = Array.from({ length: 254 }, (_, i) => ip.replace(/\d+$/, i + 1)), gevonden = []
+  const kijk = async () => {
+    for (let a; (a = rij.shift());) try {
+      const r = await haal(`http://${a}/api/manager/system/ping`, { redirect: 'manual', signal: AbortSignal.timeout(1500) })
+      await r.body?.cancel()
+      if (r.headers.has('x-homey-id')) gevonden.push(a)
+    } catch { /* geen apparaat, of geen Homey */ }
+  }
+  await Promise.all(Array.from({ length: 64 }, kijk))
+  return gevonden
 }
 
 /** Tekening van een QR-code, met de lege rand die een camera nodig heeft. */
@@ -55,7 +75,7 @@ export function maakKoppel(map, nu) {
     },
     zetPin(pin) {
       const zout = willekeurig()
-      this.bewaar({ ...data, pin: { zout, hash: scryptSync(pin, zout, 32).toString('base64url') } })
+      this.bewaar({ ...data, schermen: [], pin: { zout, hash: scryptSync(pin, zout, 32).toString('base64url') } })
       fout = dichtTot = 0
       sloten.clear() // wie de oude pincode wist, moet opnieuw
     },
@@ -79,11 +99,23 @@ export function maakKoppel(map, nu) {
       x.tot = nu() + SLOT_OPEN
       return true
     },
+    /** Laat een scherm toe dat de pincode wist. Alleen de hash blijft hier; het scherm bewaart de sleutel. */
+    laatToe() {
+      const sleutel = willekeurig()
+      this.bewaar({ ...data, schermen: [...data.schermen ?? [], hashVan(sleutel)].slice(-MAX_SCHERMEN) })
+      return sleutel
+    },
+    kentScherm: sleutel => Boolean(sleutel && data.schermen?.includes(hashVan(sleutel))),
     slotDicht(sleutel) { sloten.delete(sleutel) },
     /** De sleutel waarmee een flow in Homey zegt dat er wordt aangebeld. Bestaat pas als iemand hem opvraagt. */
     belSleutel() {
       if (!data.bel) this.bewaar({ ...data, bel: willekeurig() })
       return data.bel
+    },
+    /** Zo ook voor een bericht op de schermen. Een andere sleutel: wie de ene link heeft, kan de andere niet raden. */
+    berichtSleutel() {
+      if (!data.bericht) this.bewaar({ ...data, bericht: willekeurig() })
+      return data.bericht
     },
     /** Een nieuwe code maakt de vorige code en telefoon ongeldig. */
     nieuweCode() { sessie = null; return code = { waarde: willekeurig(), tot: nu() + CODE_GELDIG } },

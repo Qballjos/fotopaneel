@@ -5,12 +5,12 @@ import { GETEKEND } from '../public/klokken.js'
 import { GELUIDEN } from '../public/piep.js'
 import { TALEN, kiesTaal, klokTekst, nu, regels, vertaal, vierCijfers, warmte } from '../public/taal.js'
 import { maandrooster } from '../public/regels.js'
-import { controleerKeuzes, regioVan } from '../server.js'
+import { BERICHTUITLEG, controleerKeuzes, regioVan } from '../server.js'
 
 const lees = f => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8')
 /** Elke tekst die een pagina kan tonen: alles in t('…') en alles in de HTML. */
 function teksten() {
-  const uit = new Set([...Object.values(GETEKEND).map(([naam]) => naam), ...Object.values(GELUIDEN).map(g => g.naam), 'Kaarten', 'Knoppen', 'Liggend', 'Staand', 'Liggend andersom', 'Staand andersom'])
+  const uit = new Set([...Object.values(GETEKEND).map(([naam]) => naam), ...Object.values(GELUIDEN).map(g => g.naam), 'Kaarten', 'Knoppen', 'Liggend', 'Staand', 'Liggend andersom', 'Staand andersom', BERICHTUITLEG])
   for (const f of readdirSync(new URL('../public', import.meta.url))) {
     if (f.endsWith('.js')) for (const m of lees(f).matchAll(/\bt\(('(?:\\.|[^'\\])*'|"[^"]*")/g)) uit.add(m[1].slice(1, -1).replaceAll("\\'", "'"))
     if (!f.endsWith('.html')) continue

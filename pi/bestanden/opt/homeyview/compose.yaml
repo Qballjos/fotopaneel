@@ -1,0 +1,16 @@
+# HomeyView op de Raspberry Pi. Eigen aanpassingen: daarna "sudo systemctl restart homeyview".
+services:
+  homeyview:
+    image: ghcr.io/qballjos/homeyview:latest
+    container_name: homeyview
+    restart: unless-stopped
+    # Rechtstreeks op het netwerk van de Pi: zo weet HomeyView het adres voor de QR-code.
+    network_mode: host
+    environment:
+      POORT: 80
+      NAAM: ${NAAM:-homeyview.local}
+    volumes:
+      - gegevens:/gegevens
+
+volumes:
+  gegevens:

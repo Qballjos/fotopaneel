@@ -7,7 +7,7 @@ const wacht = ms => new Promise(klaar => setTimeout(klaar, ms))
 let stand = null, pin = '', eerste = null, nieuw = false, bezig = false, beurt = 0, einde = 0, aangeraakt = Date.now(), melding = ''
 
 /** Deze pagina is ook het slot voor de instellingen. */
-const slot = location.search === '?slot'
+const slot = location.search.startsWith('?slot')
 const kiest = () => nieuw || !stand.pin
 /** Een code waarvan de tekening hier niet (meer) staat telt niet: dan kan er met de pincode een nieuwe komen. */
 const loopt = () => slot ? null : stand.code === 'wacht' && !$('qr').firstChild ? null : stand.code
@@ -57,7 +57,7 @@ async function klaar() {
   if (kiest() && eerste !== pin) { eerste = null; pin = ''; melding = t('De twee pincodes zijn niet gelijk. Kies opnieuw.'); return toon() }
   bezig = true; beurt++; toon()
   try {
-    if (slot) { await vraag({ pin }, '/api/slot'); return location.replace('/instellingen?scherm') }
+    if (slot) { await vraag({ pin }, '/api/slot'); return location.replace(location.search === '?slot' ? '/instellingen?scherm' : '/instellingen') }
     const s = await vraag({ pin, ...(nieuw && { nieuw }) })
     $('qr').innerHTML = s.qr; $('link').textContent = s.link
     melding = ''; nieuw = false

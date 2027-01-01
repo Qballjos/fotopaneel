@@ -1,6 +1,6 @@
 import { SOORTEN, maakHuis } from './huis.js'
 
-const VERVERS = 5 * 60_000, OPNIEUW = 30_000
+const VERVERS = 5 * 60_000, OPNIEUW = 30_000, SENSOR = ['contact', 'beweging']
 
 /** `maakApi` geeft een verbinding van homey-api, of een nagemaakte in de testen. */
 export function maakHomey(maakApi, { ververs = VERVERS, opnieuw = OPNIEUW } = {}) {
@@ -26,7 +26,7 @@ export function maakHomey(maakApi, { ververs = VERVERS, opnieuw = OPNIEUW } = {}
       const d = huis.dingen.get(ding.id)
       if (!d || d.waarden[c] === waarde) return
       if (d.soort === 'speaker') hertel(d, c)
-      if (d.soort === 'contact') d.op = Date.now()
+      if (SENSOR.includes(d.soort)) d.op = Date.now()
       d.waarden[c] = waarde
       meld()
     })))
@@ -57,10 +57,10 @@ export function maakHomey(maakApi, { ververs = VERVERS, opnieuw = OPNIEUW } = {}
     ])
     const vorig = huis
     huis = maakHuis({ zones, devices, moods, flows, advanced, users })
-    // Sommige sensoren melden zich elk uur met dezelfde stand; dan staat de deur nog steeds even lang open.
+    // Sommige sensoren melden zich elk uur met dezelfde stand; dan staat de deur nog steeds even lang open en was de beweging niet net.
     for (const d of huis.dingen.values()) {
-      const was = d.soort === 'contact' && vorig.dingen.get(d.id)
-      if (was && was.waarden.alarm_contact === d.waarden.alarm_contact) d.op = Math.min(was.op, d.op)
+      const was = SENSOR.includes(d.soort) && vorig.dingen.get(d.id)
+      if (was && Object.keys(d.waarden).every(c => was.waarden[c] === d.waarden[c])) d.op = Math.min(was.op || d.op, d.op)
     }
     for (const [id, koppelingen] of gekoppeld) if (!huis.dingen.has(id)) { koppelingen.forEach(k => k.destroy()); gekoppeld.delete(id) }
     for (const d of huis.dingen.values()) if (d.waarden) koppel(devices[d.id], d)

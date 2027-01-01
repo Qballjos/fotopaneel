@@ -89,6 +89,15 @@ body:not(.open) :is(#datum, #weer)::after { content: ""; position: absolute; ins
 #tips { position: absolute; z-index: 5; right: 3.25rem; bottom: 6.3rem; max-width: 46rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; pointer-events: none }
 #tips p { display: flex; align-items: center; gap: .6rem; padding: .6rem 1.2rem .6rem .9rem; border-radius: 2rem; background: rgb(20 18 32 / .72); box-shadow: inset .07rem .07rem 0 rgb(255 255 255 / .24), inset -.06rem -.06rem 0 rgb(255 255 255 / .1), 0 .3rem .7rem rgb(0 0 0 / .16); font-size: 1.15rem; font-weight: 600 }
 #tips img { width: 1.6rem; height: 1.6rem }
+/* Een bericht van Homey: onder de andere regels, op een eigen rij. */
+.bericht { flex: 0 0 auto; display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; gap: 0 1.2rem; width: 37rem; padding: .8rem 1rem .8rem .8rem; border-radius: 2.8rem; color: #fff; background: rgb(20 18 32 / .82); box-shadow: inset .07rem .07rem 0 rgb(255 255 255 / .24), inset -.06rem -.06rem 0 rgb(255 255 255 / .1), 0 .5rem 1.4rem rgb(0 0 0 / .28); pointer-events: auto }
+.bericht i { width: 4rem; height: 4rem; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#3d6df0, #2947c4) }
+.bericht b { display: block; font-size: 1.4rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere }
+.bericht small { font-size: 1.05rem; color: rgb(255 255 255 / .76) }
+.bericht small span + span::before { content: ", " }
+.bericht button { height: 3.6rem; padding: 0 1.5rem; border-radius: 1.8rem; background: rgb(255 255 255 / .16); font-size: 1.1rem; font-weight: 650; color: inherit }
+#tips.metbericht { flex-direction: column; align-items: flex-end }
+.nacht .bericht { display: none }
 /* De getekende klokken vullen het hele scherm, ook als dat niet precies de maat van de tekening heeft. */
 .getekend #glas svg { overflow: visible }
 .klapt { animation: klapt .3s ease-in forwards }
@@ -105,6 +114,9 @@ body:not(.open) :is(#datum, #weer)::after { content: ""; position: absolute; ins
 @media (orientation: portrait) {
   #straks { max-width: 18rem }
   #tips { flex-direction: column; align-items: flex-end; max-width: 24rem }
+  #tips.metbericht { left: 3.25rem; bottom: 9.6rem; max-width: none }
+  .bericht { width: 100% }
+  .hoek:not(.nacht) #tips.metbericht { bottom: 18.6rem }
 }
 #foto { position: absolute; z-index: 5; right: 3.25rem; bottom: 2.5rem; text-align: right; font-size: 1.15rem; line-height: 1.35 }
 #plaats { font-weight: 650 }

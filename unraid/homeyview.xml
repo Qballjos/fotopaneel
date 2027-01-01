@@ -15,8 +15,8 @@
   <TemplateURL>https://raw.githubusercontent.com/Qballjos/homeyview/main/unraid/homeyview.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/Qballjos/homeyview/main/unraid/icoon.png</Icon>
   <Config Name="Poort" Target="8090" Default="8090" Mode="tcp" Description="Is 8090 al bezet, kies hier dan een andere." Type="Port" Display="always" Required="true" Mask="false">8090</Config>
-  <Config Name="Schermen" Target="TOEGESTANE_IPS" Default="" Mode="" Description="IP-adressen van je schermen, met komma's ertussen. Alleen deze krijgen antwoord." Type="Variable" Display="always" Required="true" Mask="false"/>
-  <Config Name="Beheer" Target="BEHEER_IPS" Default="" Mode="" Description="IP-adressen van de computers waarop je de instellingen wilt openen, met komma's ertussen." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Schermen" Target="TOEGESTANE_IPS" Default="" Mode="" Description="Mag leeg blijven: dan typ je op een nieuw scherm de pincode. Ingevuld krijgen alleen deze IP-adressen antwoord, met komma's ertussen." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Beheer" Target="BEHEER_IPS" Default="" Mode="" Description="Mag leeg blijven. IP-adressen van computers die de instellingen zonder pincode openen, met komma's ertussen." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Gegevens" Target="/gegevens" Default="/mnt/user/appdata/homeyview" Mode="rw" Description="Je keuzes, koppelingen en eigen foto's. Hier staan ook sleutels in: deel deze map niet." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/homeyview</Config>
   <Config Name="Videohardware" Target="VIDEO_HARDWARE" Default="geen|vaapi|nvidia" Mode="" Description="Waarmee camerabeeld wordt omgezet. geen gebruikt de processor." Type="Variable" Display="always" Required="false" Mask="false">geen</Config>
 </Container>

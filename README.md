@@ -2,11 +2,11 @@
 
 # HomeyView
 
-Een fotolijst voor in huis: foto's uit Immich of van je eigen telefoon of computer, met grote glazen cijfers achter wie er op de foto staat, de datum en het weer uit Homey. 's Nachts een zwart scherm met een donkerrode klok. Na een tik verschijnt een menu voor lampen, zonwering, klimaat, camera's, muziek, stopcontacten, moods, flows en een timer. Immich mag ontbreken: dan staat de klok op een kleurverloop of heeft hij wijzers. Gemaakt voor elke Homey Pro; getest met één Homey Pro en Immich 3.4.3. De schermen zijn in het Nederlands.
+Een fotolijst voor in huis: foto's uit Immich of van je eigen telefoon of computer, met grote glazen cijfers achter wie er op de foto staat, de datum en het weer uit Homey. 's Nachts een zwart scherm met een donkerrode klok. Na een tik verschijnt een menu voor lampen, zonwering, klimaat, camera's, muziek, stopcontacten, moods, flows, sensoren en een timer. Immich mag ontbreken: dan staat de klok op een kleurverloop of heeft hij wijzers. Gemaakt voor elke Homey Pro; getest met één Homey Pro en Immich 3.4.3. De schermen zijn in het Nederlands.
 
 [![Container](https://github.com/Qballjos/homeyview/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/Qballjos/homeyview/actions/workflows/container.yml) [![Testen](https://github.com/Qballjos/homeyview/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Qballjos/homeyview/actions/workflows/test.yml)
 
-**[Bekijk de site](https://qballjos.github.io/homeyview/)** · **[Bekijk de container](https://github.com/Qballjos/homeyview/pkgs/container/homeyview)**
+**[Bekijk de site en bedien de demo](https://qballjos.github.io/homeyview/)** · **[Bekijk de container](https://github.com/Qballjos/homeyview/pkgs/container/homeyview)**
 
 ![Het paneel in rust: de tijd in glazen cijfers achter een hond](docs/beeld/rust.webp)
 
@@ -19,53 +19,116 @@ Een fotolijst voor in huis: foto's uit Immich of van je eigen telefoon of comput
 
 De beelden tonen een verzonnen huis.
 
-## Installeren met Docker
+## Installeren
 
-De container bevat alles wat de server nodig heeft. Op het scherm zelf installeer je niets van het paneel: dat opent alleen de pagina van de server. GitHub Actions bouwt en test het beeld bij elke wijziging aan de code en zet het [openbaar klaar](https://github.com/Qballjos/homeyview/pkgs/container/homeyview) als `ghcr.io/qballjos/homeyview:latest`, voor computers met een Intel- of AMD-processor (`amd64`).
+Je hebt een computer nodig die aan blijft, met Docker: een Raspberry Pi 4 of 5 met een 64-bits systeem, een mini-pc, een NAS, een Mac of een Windows-pc. Op het scherm zelf installeer je niets van het paneel: dat opent alleen de pagina van de server. [De site heeft een video](https://qballjos.github.io/homeyview/#zelf) van deze stappen.
 
-### Unraid
+1. Zet [`compose.yaml`](compose.yaml) in een nieuwe map. Je hoeft er niets in te veranderen.
 
-Draait op Unraid 7.4, met camerabeeld via een Intel Arc.
+   ```yaml
+   services:
+     homeyview:
+       image: ghcr.io/qballjos/homeyview:latest
+       container_name: homeyview
+       restart: unless-stopped
+       ports:
+         - "8090:8090"
+       volumes:
+         - gegevens:/gegevens
 
-1. Open de terminal van Unraid en haal het sjabloon op:
-
-   ```bash
-   wget -O /boot/config/plugins/dockerMan/templates-user/my-homeyview.xml https://raw.githubusercontent.com/Qballjos/homeyview/main/unraid/homeyview.xml
+   volumes:
+     gegevens:
    ```
 
-2. Kies **Docker**, **Add Container** en bij **Template** `homeyview`.
-3. Vul bij **Schermen** de IP-adressen van je schermen in en bij **Beheer** die van je eigen computer. Is poort 8090 bezet, kies dan een andere.
-4. Heb je een Intel- of AMD-videochip, voeg dan een **Device** `/dev/dri` toe en zet **Videohardware** op `vaapi`. Dat ontlast de processor bij camerabeeld. Heb je er meer dan één, dan zoekt HomeyView zelf de eerste die werkt; lukt het met geen enkele, dan doet de processor het.
-5. Kies **Apply** en open `http://<adres van de server>:8090`.
+2. Open een terminal in die map en start HomeyView:
 
-### Andere computers
+   ```bash
+   docker compose up -d
+   ```
 
-Een Linux-computer met Docker, bijvoorbeeld:
+3. Open op je scherm of computer `http://<IP-adres van deze computer>:8090`. Doe dat meteen: wie het eerst komt, kiest de pincode. Gebruik het IP-adres en niet `localhost`, anders klopt de QR-code voor je telefoon niet.
+4. Volg de stappen op het scherm: taal, pincode, Homey en foto's. Homey en foto's koppel je met je telefoon, via een QR-code. HomeyView zoekt het adres van je Homey zelf op in je netwerk.
 
-```bash
-docker run -d --name homeyview --restart unless-stopped \
-  -p 8090:8090 \
-  -v homeyview:/gegevens \
-  -e TZ=Europe/Amsterdam \
-  -e TOEGESTANE_IPS=192.168.1.50 \
-  -e BEHEER_IPS=192.168.1.10 \
-  ghcr.io/qballjos/homeyview:latest
-```
+Een volgend scherm open je met hetzelfde adres. Typ daar één keer de pincode; daarna onthoudt HomeyView het scherm.
+
+### Raspberry Pi: flashen en aanzetten
+
+Voor de Raspberry Pi 3B, 3B+, 4 en 5 is er een image waar alles al in zit. Je hebt een SD-kaart van 8 GB of meer nodig.
+
+1. Installeer [Raspberry Pi Imager](https://www.raspberrypi.com/software/) 2 of nieuwer.
+2. Download [`homeyview.rpi-imager-manifest`](https://github.com/Qballjos/homeyview/releases/latest/download/homeyview.rpi-imager-manifest) en open het. Imager haalt het image zelf op.
+3. Kies je Raspberry Pi, HomeyView en de SD-kaart. Vul bij de aanpassingen `homeyview` in als naam, en je wifi als je geen netwerkkabel gebruikt.
+4. Zet de kaart in de Pi en zet hem aan. Open na een paar minuten `http://homeyview.local` op je computer of telefoon en volg de stappen.
+
+`homeyview.local` wijst door naar het IP-adres van de Pi. Typ op een ouder scherm dat IP-adres, want Android kent `.local`-namen pas sinds versie 12. Sluit je een beeldscherm op de Pi aan, dan staat het adres daar ook.
+
+- Er is geen standaardwachtwoord. Wil je kunnen inloggen, kies dan in Imager een gebruiker en zet SSH aan.
+- De Pi kijkt elke nacht of er een nieuwe HomeyView is en installeert ook beveiligingsupdates. Uitzetten: `sudo systemctl disable --now homeyview-bijwerken.timer`.
+- Pincode vergeten: log in en volg [Pincode vergeten](#pincode-vergeten) in de map `/opt/homeyview`, met `sudo` voor de opdrachten.
+- Een 3B heeft 1 GB geheugen. Foto's en bediening gaan goed samen, maar camerabeeld omzetten is zwaar voor hem. Kijk je vaak naar camera's, kies dan een Pi 4 of 5.
+
+Het image zelf bouwen kan op Linux met een arm64-processor: `sudo pi/bouw.sh ghcr.io/qballjos/homeyview:latest <map>`. Op een Mac met Docker Desktop: `docker run --rm --privileged -v "$PWD/pi:/pi:ro" -v <map>:/uit debian:trixie-slim bash -c 'apt-get update && apt-get install -y curl ca-certificates xz-utils fdisk e2fsprogs python3 && /pi/bouw.sh ghcr.io/qballjos/homeyview:latest /uit'`. `pi/proef.sh` start het resultaat in een nagebootste Raspberry Pi 3B.
 
 ### Goed om te weten
 
-- Geef de schermen en je computer een vast IP-adres in je router. Alleen adressen op de lijst krijgen antwoord.
-- Zie je "Geen toegang", controleer dan het adres van het apparaat. Zet nooit een adres van Docker zelf op de lijst (zoals `172.17.0.1`): dan kan soms iedereen in huis erbij.
-- Docker Desktop op Mac en Windows verbergt van welk apparaat een verzoek komt. De IP-lijst werkt daar niet: gebruik een Linux-computer, of start zonder Docker.
-- Open het paneel met het IP-adres van de server, niet met `localhost`. Anders klopt de QR-code voor je telefoon niet.
-- Je keuzes, koppelingen en eigen foto's staan in `/gegevens` en blijven bij een update bewaard. Maak daar een back-up van en deel de map niet: er staan sleutels in. Gebruik je een eigen map, maak die dan eigendom van gebruiker `99` en groep `100`.
-- De andere instellingen hieronder kun je ook als variabele aan de container meegeven.
+- Geef de computer een vast IP-adres in je router. Verandert het, dan moet elk scherm het nieuwe adres openen en opnieuw de pincode typen.
+- Is poort 8090 bezet, zet dan bijvoorbeeld `"8091:8090"` in `compose.yaml` en open poort 8091.
+- De tijdzone komt van het eerste scherm. Wil je een andere, zet dan `TZ` in `compose.yaml`, zie [Instellingen](#instellingen).
+- Je keuzes, koppelingen en eigen foto's staan in `/gegevens` en blijven bij een update bewaard. Maak daar een back-up van en deel de map niet: er staan sleutels in. Gebruik je een eigen map in plaats van het volume, maak die dan eigendom van gebruiker `99` en groep `100`.
+- Heb je een Intel- of AMD-videochip onder Linux, dan ontlast die de processor bij camerabeeld. Voeg aan `homeyview` toe:
+
+  ```yaml
+      devices:
+        - /dev/dri:/dev/dri
+      environment:
+        VIDEO_HARDWARE: vaapi
+  ```
+
+### Bijwerken
+
+In de map met `compose.yaml`:
+
+```bash
+docker compose pull
+```
+
+```bash
+docker compose up -d
+```
+
+### Pincode vergeten
+
+Dit zet een nieuwe pincode, hier `1234`. Alle schermen moeten die daarna één keer typen. Zo zet je ook een kwijtgeraakt scherm buiten.
+
+```bash
+docker compose exec homeyview node pincode.js 1234
+```
+
+```bash
+docker compose restart
+```
+
+### Andere manieren
+
+Zonder Compose doet deze opdracht hetzelfde:
+
+```bash
+docker run -d --name homeyview --restart unless-stopped -p 8090:8090 -v homeyview:/gegevens ghcr.io/qballjos/homeyview:latest
+```
+
+Voor Unraid is er een sjabloon. Haal het op in de terminal, kies **Docker**, **Add Container** en bij **Template** `homeyview`, en daarna **Apply**:
+
+```bash
+wget -O /boot/config/plugins/dockerMan/templates-user/my-homeyview.xml https://raw.githubusercontent.com/Qballjos/homeyview/main/unraid/homeyview.xml
+```
+
+GitHub Actions bouwt en test de container bij elke wijziging aan de code, voor Intel en AMD (`amd64`) en voor Raspberry Pi en Apple (`arm64`), en zet hem [openbaar klaar](https://github.com/Qballjos/homeyview/pkgs/container/homeyview).
 
 ## Starten zonder Docker
 
-Nodig: Node 22 of nieuwer, en `ffmpeg` voor camera's die geen WebRTC geven en om personen op foto's los te maken.
+Dit kan ook op een Raspberry Pi. Nodig: Node 22 of nieuwer, en `ffmpeg` voor camera's die geen WebRTC geven en om personen op foto's los te maken.
 
-1. Kopieer `.env.voorbeeld` naar `.env` en vul `TOEGESTANE_IPS` in. Homey en Immich mogen leeg blijven: die koppel je ook op het scherm.
+1. Kopieer `.env.voorbeeld` naar `.env`. Je hoeft niets in te vullen: Homey en Immich koppel je op het scherm.
 2. Installeer en start:
 
    ```bash
@@ -76,8 +139,31 @@ Nodig: Node 22 of nieuwer, en `ffmpeg` voor camera's die geen WebRTC geven en om
    npm start
    ```
 
-3. Open `http://localhost:8090`, tik op het scherm en kies waar het staat: het hele huis, een verdieping of een kamer.
-4. Kies op `http://localhost:8090/instellingen` de klok, albums, camera's, flows en wat er per plek op staat.
+3. Open `http://<IP-adres van deze computer>:8090` en volg de stappen op het scherm.
+4. Laat hem op een Raspberry Pi of andere Linux-computer vanzelf starten. Zet dit in `/etc/systemd/system/homeyview.service`, met je eigen gebruiker en map:
+
+   ```ini
+   [Unit]
+   After=network-online.target
+   Wants=network-online.target
+
+   [Service]
+   User=pi
+   WorkingDirectory=/home/pi/homeyview
+   ExecStart=/usr/bin/env npm start
+   Restart=always
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+   ```bash
+   sudo systemctl enable --now homeyview
+   ```
+
+Pincode vergeten: `node --env-file=.env pincode.js 1234`, en daarna opnieuw starten.
+
+De demo op de site is het echte scherm met een verzonnen huis. Verander je iets in `public`, zet hem dan gelijk met `node demo.mjs`; een test bewaakt dat.
 
 Testen: `npm test` (opent het paneel ook in Chrome, als die er is), en de container met `docker build -t homeyview .` en daarna `bash test/container.sh homeyview`. Het menu uitproberen zonder iets in huis te schakelen: `node --env-file=.env naspelen.js` (verzonnen huis, eigen foto's en weer) en open `http://localhost:8095`.
 
@@ -142,16 +228,17 @@ Het stilstaande logo, dat je direct na het aanzetten ziet, zit in de partitie `r
 | `HOMEY_URL`, `IMMICH_URL` | Adressen in het thuisnetwerk. Gebruik IP-adressen, geen `.local`-namen. Koppelen kan ook op het scherm | geen |
 | `IMMICH_API_KEY` | Rechten: `album.read`, `asset.read`, `asset.view`. Laat dit en `IMMICH_URL` weg als je geen Immich hebt | geen |
 | `HOMEY_TOKEN` | Leesrecht op zones, apparaten, moods, flows en locatie (weer en zonsondergang); leesrecht op gebruikers als je huisgenoten wilt tonen; recht om apparaten te bedienen en om moods en flows te starten. Ontbreekt een recht voor moods of flows, dan werkt de rest gewoon | geen |
-| `TOEGESTANE_IPS` | Alleen deze adressen krijgen antwoord, met komma's ertussen | verplicht |
-| `BEHEER_IPS` | Deze adressen openen de instelpagina zonder pincode. In een container altijd invullen | `127.0.0.1,::1` |
-| `GEGEVENS` | Map voor wat je op de instelpagina kiest, voor koppelingen (`sleutels.json`), voor foto's die je zelf toevoegt (`fotos`) en voor de uitsneden van foto's | `gegevens`, in de container `/gegevens` |
+| `TOEGESTANE_IPS` | Strenger dan de pincode: alleen deze adressen krijgen antwoord, met komma's ertussen. Geef die apparaten dan een vast adres, en zet er nooit een adres van Docker zelf op (zoals `172.17.0.1`). Werkt niet met Docker Desktop, want dat verbergt het adres | leeg: een scherm komt binnen met de pincode |
+| `BEHEER_IPS` | Deze adressen openen de instelpagina zonder pincode | `127.0.0.1,::1` |
+| `GEGEVENS` | Map voor wat je op de instelpagina kiest, voor koppelingen (`sleutels.json`), voor berichten (`berichten.json`), voor foto's die je zelf toevoegt (`fotos`) en voor de uitsneden van foto's | `gegevens`, in de container `/gegevens` |
 | `AGENDAS` | iCal-links van agenda's, met komma's ertussen. Een geheime link werkt als een sleutel: hij blijft op de server | geen |
 | `VIDEO_HARDWARE` | Camerabeeld omzetten met `geen` (processor), `vaapi` (Intel/AMD), `nvidia` of `apple`. Lukt het niet, dan neemt de processor het over | `geen` |
-| `TZ` | Tijdzone van klok en nachtstand, bijvoorbeeld `Europe/Amsterdam` | die van de server |
+| `TZ` | Tijdzone van klok en nachtstand, bijvoorbeeld `Europe/Amsterdam` | die van de server; staat die op UTC, dan die van het eerste scherm |
 | `ALBUMS` | Namen van albums om mee te beginnen, met komma's ertussen. Kiezen kan ook op de instelpagina | `Fotopaneel` |
 | `FOTO_SECONDEN` | Tijd per foto, minstens 5 | `30` |
 | `NACHT_VAN`, `NACHT_TOT` | Nachtstand als `UU:MM`. Gelijke tijden zetten hem uit | `23:00`, `07:00` |
 | `POORT` | Poort van de server | `8090` |
+| `NAAM` | Naam die doorwijst naar het IP-adres, zoals `homeyview.local`. Alleen voor een server die rechtstreeks op het netwerk zit, zoals het image voor de Raspberry Pi | geen |
 
 Eén container bedient al je schermen, en elk scherm heeft zijn eigen instellingen. Klok, kleuren, albums, fototijd, nachtklok, helderheid, stand, geluid en wat er op Thuis staat kies je op het scherm zelf; dat apparaat onthoudt het. Een scherm dat nog niets koos, neemt over wat er op de instelpagina (`/instellingen`) staat. Welke apparaten, speakers en flows er zijn geldt voor het hele huis.
 
@@ -215,6 +302,16 @@ Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat
 - Rook, CO, hitte en water. Een flow per melder. Als: het alarm van die melder gaat aan. Dan: zet het volume hoog en laat een speaker klinken. Kan hij spreken, laat hem dan zeggen wat er is en waar. Vertrouw op het geluid van de melder zelf.
 - Deur of raam. Als: de sensor gaat open of staat al een tijd open. Dan: laat een speaker klinken.
 
+## Berichten van Homey
+
+Een flow in Homey kan een tekst op al je schermen zetten, bijvoorbeeld als de was klaar is. De stappen en de link staan bij Instellingen, Berichten:
+
+1. Maak in Homey een flow. Kies bij Als wanneer het bericht moet komen.
+2. Kies bij Dan de kaart "Maak een HTTP-verzoek" (Logica), met POST en de link uit de instellingen bij URL.
+3. Typ bij Body je bericht. Tags van Homey passen er ook in. Headers mag leeg blijven.
+
+Een bericht is hoogstens 120 tekens en staat op het rustscherm tot iemand op Gezien tikt, of tot het een dag oud is. Dan is het van alle schermen weg. 's Nachts blijft alleen de klok staan. Een scherm dat geen berichten hoort te tonen zet je uit bij Instellingen, Klok.
+
 ## Hoe het zich gedraagt
 
 - Nieuwe en verwijderde foto's in een album van Immich komen binnen ongeveer 20 minuten door.
@@ -236,6 +333,7 @@ Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat
 - Kleuren van het menu in de thema's HomeyView en Porselein: donker, licht of automatisch. Automatisch glijdt rond zonsopkomst en zonsondergang in een uur over. De tijden rekent de server uit met de locatie uit Homey; die locatie gaat niet naar het scherm.
 - In rust toont het scherm de eerstvolgende afspraak binnen een dag, deuren en ramen die 10 minuten openstaan en batterijen tot 10%. Uitzetten kan per scherm: op het scherm zelf bij Instellingen, Klok. Afspraken van een hele dag staan alleen in de agenda. 's Nachts blijft alleen de klok staan.
 - Welke speakers bij Muziek staan kies je in de instellingen bij Speakers. Dat geldt voor elk scherm; per plek kun je er daarna nog meer weghalen.
+- Bij Sensoren staan alle deuren en ramen met een contactsensor: wat open staat bovenaan, met sinds wanneer. Beweging per kamer komt erbij als je dat op het scherm zelf aanzet, bij Instellingen, Startscherm. Het staat standaard uit, want bezoek ziet dan ook in welke kamer iemand loopt.
 - Huisgenoten uit Homey (thuis, weg of slaapt) staan alleen op schermen waar je ze aanzet, bij Instellingen, Klok. Wie er te zien is kies je in de instellingen, bij Camera's en deuren. Homey geeft geen plek op de kaart. Hun foto komt van Athom, via de server.
 - Energie verschijnt vanzelf zodra Homey een bereikbare meter van het hele huis (P1) of zonnepanelen heeft. Je ziet wat er nu van of naar het net gaat, en per dag, week of maand hoeveel. Tik op een staaf voor de cijfers. Het paneel leest elke minuut de tellers en bewaart ze in `energie.json` in `GEGEVENS`, tot 30 dagen terug. De grafiek begint dus op de dag dat de meter erbij komt, en uren waarin de server uit stond hebben geen staaf.
 - Tijd, datum en weer zijn elk een knop: wekker, agenda en weersvoorspelling (van Homey). Een tik op de datum of het weer werkt ook in rust; bij de klok in de hoek ook een tik op de tijd. De agenda leest alleen, en ververst elke 10 minuten.
@@ -252,10 +350,14 @@ Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat
 
 ## Beveiliging
 
-- Alleen voor het thuisnetwerk. Zet de server niet open naar internet en niet achter een tunnel of proxy: de IP-lijst ziet dan alleen het adres van de proxy.
+- Alleen voor het thuisnetwerk. Zet de server niet open naar internet en niet achter een tunnel of proxy: HomeyView ziet dan niet meer wie er van buiten komt.
+- Een nieuw scherm komt alleen binnen met de pincode, en alleen vanuit het eigen netwerk. Het krijgt dan een eigen sleutel; de server bewaart daar alleen een afdruk van. Wie op je wifi zit en de pincode kent, kan een scherm toevoegen. Bij een nieuwe installatie kiest het eerste apparaat dat de pagina opent de pincode.
+- Met `TOEGESTANE_IPS` ingevuld geldt alleen die lijst.
 - De sleutels blijven op de server. Zet `.env` en de map `gegevens` nooit in git.
-- Een telefoon die niet op de lijst staat, komt er alleen in met een lopende koppelcode, alleen vanuit het eigen netwerk en alleen bij de koppelpagina, waar ook je eigen foto's staan. Een code werkt één keer en 5 minuten; de telefoon heeft daarna 15 minuten. Na 5 foute pincodes werkt de pincode een kwartier niet, ook niet voor de instellingen.
-- De deurbellink werkt alleen met de juiste sleutel en alleen vanaf het adres van Homey. Staat Homey als naam in de instellingen, dan mag elk adres in het eigen netwerk met die sleutel. De link kan alleen een aangevinkte camera tonen, niets schakelen.
+- Een telefoon die niet is toegelaten, komt er alleen in met een lopende koppelcode, alleen vanuit het eigen netwerk en alleen bij de koppelpagina, waar ook je eigen foto's staan. Een code werkt één keer en 5 minuten; de telefoon heeft daarna 15 minuten. Na 5 foute pincodes werkt de pincode een kwartier niet, ook niet voor de instellingen.
+- De deurbellink werkt alleen met de juiste sleutel en alleen vanuit het eigen netwerk. Vul je `TOEGESTANE_IPS` in en staat Homey er met een IP-adres, dan werkt hij alleen vanaf dat adres. De link kan alleen een aangevinkte camera tonen, niets schakelen.
+- De link voor berichten heeft een eigen sleutel en werkt op dezelfde manier. Hij kan alleen een korte tekst tonen, niets schakelen. Openen in een browser in het eigen netwerk toont de link om te kopiëren.
+- Waar beweging is gaat alleen naar een scherm dat dat toont.
 - Koppelen gaat over `http`, zonder versleuteling. Wie je netwerk kan afluisteren, kan een sleutel dan lezen.
 - De server geeft alleen foto's uit de ingestelde albums en je eigen toegevoegde foto's door, en wijzigt niets in Immich.
 - Het paneel bedient alleen wat op de gekozen plek staat, met een geldige waarde. Sloten, garagedeuren en alarmen bestaan niet voor het paneel. Wie een toegestaan scherm kan aanraken, kan wel elke plek kiezen.

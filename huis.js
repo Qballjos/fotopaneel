@@ -4,6 +4,8 @@
 const RAAM = new Set(['blinds', 'curtain', 'shutterblinds', 'windowcoverings'])
 /** Meldingen die over alles heen komen. */
 const ALARMEN = ['alarm_smoke', 'alarm_co', 'alarm_heat', 'alarm_water']
+/** Homey kent beweging en aanwezigheid; welke een sensor geeft verschilt per merk. */
+const BEWEGING = ['alarm_motion', 'alarm_presence', 'alarm_occupancy']
 const NOOIT = new Set(['lock', 'garagedoor', 'homealarm'])
 
 /**
@@ -17,6 +19,8 @@ export const SOORTEN = {
   rook: { huis: true, vast: true, vanzelf: () => true, is: (k, c) => c.alarm_smoke || (k === 'sensor' && ALARMEN.some(a => c[a])), lees: ALARMEN, bedien: [] },
   camera: { huis: true, vanzelf: () => false, is: (k, c, a) => camera(a), lees: [], bedien: [] },
   contact: { huis: true, vanzelf: () => true, is: (k, c) => k === 'sensor' && c.alarm_contact, lees: ['alarm_contact'], bedien: [] },
+  // Alleen sensoren: een camera of lamp die ook beweging ziet, blijft een camera of lamp.
+  beweging: { huis: true, vanzelf: () => true, is: (k, c) => k === 'sensor' && BEWEGING.some(b => c[b]), lees: BEWEGING, bedien: [] },
   lamp: { vanzelf: () => true, is: (k, c) => k === 'light' && c.onoff, lees: ['onoff', 'dim', 'light_hue', 'light_saturation', 'light_temperature', 'light_mode'], bedien: ['onoff', 'dim'] },
   // Een zonnescherm uitdraaien zonder naar buiten te kijken is niet altijd slim: pas na een vinkje.
   // Sommige melden zich als stopcontact, dus alleen wat zeker voor een raam hangt verschijnt vanzelf.
@@ -113,7 +117,7 @@ export function maakHuis({ zones, devices, moods = {}, flows = {}, advanced = {}
     if (soort === 'lamp' && (tint || wit)) opties.kleur = { type: 'kleur', tint, wit, stand: zetbaar('light_mode') }
     const meter = soort === 'stroom' ? tellers(klasse, caps, a) : {}
     for (const [k, c] of Object.entries(meter.caps ?? {})) waarden[k] = caps[c].value ?? null
-    dingen.set(a.id, { ...meter, id: a.id, soort, naam: a.name.trim(), zone: a.zone, vanzelf: vanzelf(klasse), beschikbaar: a.available !== false, scherm: klasse === 'sunshade' || a.class === 'sunshade', icoon: a.iconObj?.url ?? undefined, opties, waarden, video: soort === 'camera' ? camera(a) : null, plaatje: soort === 'camera' ? a.images?.find(i => i.imageObj?.url)?.imageObj.url : null, op: soort === 'speaker' ? telling(caps, waarden) : soort === 'contact' ? Date.parse(caps.alarm_contact.lastUpdated) || Date.now() : undefined, hoes: soort === 'speaker' ? a.images?.find(i => i.type === 'media')?.imageObj?.url : null })
+    dingen.set(a.id, { ...meter, id: a.id, soort, naam: a.name.trim(), zone: a.zone, vanzelf: vanzelf(klasse), beschikbaar: a.available !== false, scherm: klasse === 'sunshade' || a.class === 'sunshade', icoon: a.iconObj?.url ?? undefined, opties, waarden, video: soort === 'camera' ? camera(a) : null, plaatje: soort === 'camera' ? a.images?.find(i => i.imageObj?.url)?.imageObj.url : null, op: soort === 'speaker' ? telling(caps, waarden) : soort === 'contact' ? Date.parse(caps.alarm_contact.lastUpdated) || Date.now() : soort === 'beweging' ? Math.max(...lees.map(c => Date.parse(caps[c]?.lastUpdated) || 0)) : undefined, hoes: soort === 'speaker' ? a.images?.find(i => i.type === 'media')?.imageObj?.url : null })
   }
   for (const m of Object.values(moods)) dingen.set(m.id, { id: m.id, soort: 'mood', naam: moodnaam(m.name), zone: m.zone, vanzelf: true, beschikbaar: true })
   for (const [lijst, geavanceerd] of [[flows, false], [advanced, true]]) {
@@ -165,6 +169,14 @@ export function opPlek(huis, plek, keuzes = {}) {
     return s.huis ? gekozen(d.vanzelf, keuzes.huis, d.id) : bestaat && gekozen(vanzelf.has(d.id) || (!d.vanzelf && gevinkt.has(d.id)), keuze, d.id)
   }).map(d => d.soort === 'flow' ? { ...d, zone: gevinkt.get(d.id) } : d) // Homey geeft een flow geen kamer mee
 }
+
+/** Met het nummer van Homey erachter: een ander icoon in Homey is dan ook hier meteen anders. */
+export const icoonAdres = d => d.icoon && `/icoon/${d.id}?${d.icoon.split('/').at(-1)}`
+/** Wat een scherm van een ding te weten krijgt. `zones`: naam per plek. */
+export const kaart = (d, plek, zones) => ({
+  id: d.id, soort: d.soort, naam: d.naam, zone: d.zone ?? undefined, waar: d.zone && d.zone !== plek ? zones.get(d.zone) ?? '' : '',
+  beschikbaar: d.beschikbaar, opties: d.opties, waarden: d.waarden, live: d.video ? d.video.type === 'webrtc' : undefined, op: d.op, hoes: d.hoes ? true : undefined, plaatje: d.plaatje ? true : undefined, scherm: d.scherm || undefined, icoon: icoonAdres(d),
+})
 
 /** Is deze opdracht toegestaan op deze plek? Geeft het ding terug, en anders null. */
 export function toegestaan(dingen, { id, stand, waarde } = {}) {

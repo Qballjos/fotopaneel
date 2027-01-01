@@ -136,6 +136,27 @@ export function berichten(deuren, leeg, nu) {
   }
 }
 
+/** Wat open staat of beweegt, en daaronder de rest. Beweging telt per kamer: twee sensoren in één kamer zijn één regel. `tijd` is de klok van nu, "18:42". */
+export function sensordelen(dingen, plaatsen, nu, tijd) {
+  const min = op => Math.floor(nu / 60_000) - Math.floor(op / 60_000), dagen = op => Math.floor((nu - op) / 86_400_000)
+  const sinds = op => dagen(op) < 1 ? t('Open sinds {tijd}', { tijd: klokTekst(schuifTijd(tijd, -Math.max(0, min(op)))) }) : t('Al {n} dag open|Al {n} dagen open', { n: dagen(op) })
+  const geleden = op => !op ? t('Geen beweging') : min(op) < 1 ? t('Zojuist') : min(op) < 60 ? t('{n} min geleden', { n: min(op) }) : dagen(op) < 1 ? t('{n} uur geleden', { n: Math.floor(min(op) / 60) }) : t('{n} dag geleden|{n} dagen geleden', { n: dagen(op) })
+  const deuren = dingen.filter(d => d.soort === 'contact'), open = d => d.beschikbaar && d.waarden.alarm_contact === true
+  const kamers = new Map()
+  for (const d of dingen) if (d.soort === 'beweging') { const k = d.zone ?? d.id; kamers.set(k, [...kamers.get(k) ?? [], d]) }
+  const beweging = [...kamers].map(([id, alle]) => {
+    const l = alle.filter(d => d.beschikbaar)
+    return { naam: plaatsen.find(p => p.id === id)?.naam ?? alle[0].naam, weg: !l.length, nu: l.some(d => Object.values(d.waarden).includes(true)), op: Math.max(0, ...l.map(d => d.op ?? 0)) }
+  })
+  const opNaam = (a, b) => a.naam.localeCompare(b.naam), weg = t('Weg##apparaat')
+  return [
+    { soort: 'contact', nu: deuren.filter(open).sort((a, b) => b.op - a.op).map(d => ({ naam: d.naam, icoon: d.icoon, zegt: sinds(d.op) })),
+      rust: deuren.filter(d => !open(d)).sort(opNaam).map(d => ({ naam: d.naam, zegt: !d.beschikbaar ? weg : d.waarden.alarm_contact === false ? t('Dicht') : t('Onbekend') })) },
+    { soort: 'beweging', nu: beweging.filter(k => k.nu).sort(opNaam).map(k => ({ naam: k.naam, zegt: t('Nu beweging') })),
+      rust: beweging.filter(k => !k.nu).sort((a, b) => b.op - a.op || opNaam(a, b)).map(k => ({ naam: k.naam, zegt: k.weg ? weg : geleden(k.op) })) },
+  ].filter(d => d.nu.length + d.rust.length)
+}
+
 /** Hoeveel huisgenoten er passen, en hoeveel er dan in "+2" zitten. */
 export const pasMensen = (lijst, plaats) => lijst.length > plaats ? [lijst.slice(0, plaats - 1), lijst.length - plaats + 1] : [lijst, 0]
 
@@ -212,6 +233,8 @@ export const snoozeGaat = (snooze, nu) => nu >= snooze.om && nu - snooze.om < 3_
 export const rustUit = () => (localStorage.getItem('rustUit') ?? '').split(',').filter(Boolean)
 /** Huisgenoten staan standaard uit, en gelden ook voor het menu: bezoek ziet anders wie er weg is. */
 export const metMensen = () => localStorage.getItem('mensen') === 'aan'
+/** Waar iemand loopt staat ook standaard uit, om dezelfde reden. */
+export const metBeweging = () => localStorage.getItem('beweging') === 'aan'
 export const inRust = naam => !rustUit().includes(naam)
 
 /** Stil: de deurbel en meldingen maken geen geluid. `elke`: elke dag van `van` tot `tot`. `hand`: met de knop gekozen, en dat gaat voor tot het moment `hand.tot`. */

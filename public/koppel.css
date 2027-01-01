@@ -83,6 +83,37 @@ fieldset button.stil { justify-self: start; color: rgb(var(--inkt)); min-height:
   .scherm section:first-child { grid-template-rows: none }
 }
 
+/* Het stappenplan: links waar je bent, in het midden de vraag, rechts de cijfers of de code. */
+.begin main { grid-template-columns: calc(var(--m) * 15) minmax(0, 1fr) auto; padding: calc(var(--m) * 3); align-items: stretch }
+.begin nav { padding: calc(var(--m) * 1.4) calc(var(--m) * .8); border-radius: calc(var(--m) * 2); background: var(--vlak); box-shadow: var(--rim) }
+.begin nav img { width: calc(var(--m) * 4); margin: 0 0 calc(var(--m) * 1.6) calc(var(--m) * .6) }
+.begin.los nav { background: none; box-shadow: none }
+.begin ol { list-style: none; padding: 0; gap: calc(var(--m) * .4); display: grid }
+.begin nav li { min-height: calc(var(--m) * 3.6); justify-content: start; padding: 0 calc(var(--m) * .7); border-radius: 999px; background: none; color: var(--rustig) }
+.begin li[aria-current] { background: var(--veld); color: inherit; font-weight: 650 }
+.begin li i { width: calc(var(--m) * 2.2); height: calc(var(--m) * 2.2); flex: none; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: calc(var(--m) * 1.1); font-weight: 650; background: var(--veld) }
+.begin li[aria-current] i { color: #fff; background: linear-gradient(30deg, #b801d4, #e0003e 70%) }
+.begin li.af i { color: #fff; background: #1f7a50 }
+.begin section, .begin section:first-child { align-self: center; align-content: center; grid-template-rows: none; gap: calc(var(--m) * 1.6) }
+.begin h1 { margin: 0 0 calc(var(--m) * .8); font-size: calc(var(--m) * 3); text-wrap: balance }
+.begin #tekst { max-width: 30em }
+.begin #extra { margin-top: calc(var(--m) * 1.4); color: inherit; font-weight: 600 }
+.begin #extra:empty { display: none }
+.begin .mis { color: var(--mis); font-weight: 600 }
+.begin #keuzes { display: flex; flex-wrap: wrap; gap: calc(var(--m) * .8) }
+.begin #keuzes button { min-height: max(56px, calc(var(--m) * 4)) }
+.begin #naast { justify-items: center; text-align: center }
+.begin #qr { width: calc(var(--m) * 25) }
+.begin #cijfers { grid-template-columns: repeat(3, max(64px, calc(var(--m) * 6.4))) }
+@media (orientation: portrait) {
+  .begin main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; align-content: start; gap: calc(var(--m) * 4) }
+  .begin nav { display: flex; align-items: center; gap: calc(var(--m) * 1) }
+  .begin nav img { margin: 0 }
+  .begin ol { flex: 1; display: flex; justify-content: space-between; gap: 0 }
+  .begin nav li:not([aria-current]) span { display: none }
+  .begin section { align-self: start }
+}
+
 /* Het thema Amethist: dezelfde kleuren als in het menu. */
 @font-face { font-family: Montserrat; src: url(/montserrat.ttf) format("truetype"); font-weight: 100 900 }
 body.amethist { --vlak: radial-gradient(70% 62% at 0 0, #262a38, transparent 90%), linear-gradient(155deg, #1a1b25, #12131a 60%); --veld: #0a0b10; --lijn: rgb(150 150 190 / .3); --rustig: #a9a8ba; --rim: inset 0 0 0 1px rgb(180 184 220 / .13); background: radial-gradient(60% 40% at 0 20%, #2a1b69, transparent) fixed, #07070b; font-family: Montserrat, Inter, sans-serif }

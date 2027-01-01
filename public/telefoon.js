@@ -87,7 +87,21 @@ function toon(l) {
     f.querySelector('h2 small').textContent = { hier: t('Gekoppeld'), env: t('Gekoppeld via .env') }[l[soort]] ?? t('Nog niet gekoppeld')
     f.querySelector('.weg').hidden = l[soort] !== 'hier'
   }
+  // Zonder Homey is er nog niets te bedienen: die staat dan vooraan, met de uitleg open.
+  if (!l.homey && $('alles').hidden) { const h = document.querySelector('[data-soort=homey]'); $('alles').prepend(h); h.querySelector('details').open = true }
+  const was = $('alles').hidden
   $('alles').hidden = false
+  if (was && !l.homey) zoekHomey()
+}
+
+/** Vult het adres van Homey zelf in; wie al typt houdt zijn eigen tekst. */
+async function zoekHomey() {
+  const vak = document.querySelector('[data-soort=homey] [name=adres]')
+  $('zoek').textContent = t('Homey zoeken in je netwerk…')
+  const { gevonden } = await stuur('zoek').catch(() => ({ gevonden: [] }))
+  $('homeys').replaceChildren(...gevonden.map(a => new Option(a, a)))
+  if (gevonden.length === 1 && !vak.value) vak.value = gevonden[0]
+  $('zoek').textContent = gevonden.length > 1 ? t('Meer dan één Homey gevonden: {adressen}. Vul in welke je wilt koppelen.', { adressen: gevonden.join(', ') }) : gevonden.length ? t('Homey gevonden op {adres}. Nu alleen de sleutel nog.', { adres: gevonden[0] }) : t('Homey niet gevonden. Vul het adres zelf in.')
 }
 
 async function doe(knop, uitslag, tekst, werk) {

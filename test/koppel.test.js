@@ -1,11 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
+import { get } from 'node:http'
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { maakHomey } from '../homey.js'
-import { telefoonAdres, thuisadres } from '../koppel.js'
+import { telefoonAdres, thuisadres, zoekHomey } from '../koppel.js'
 import { nepApi } from './nephomey.js'
 import { maakInlogdienst, paneel } from '../inlogdienst/server.js'
 import { nepLeveranciers } from './nepleveranciers.js'
@@ -51,6 +53,7 @@ async function start(t, { env = {}, beheer = '127.0.0.1', product = {}, map = mk
     const basis = `http://${host}:${server.address().port}`
     return fetch(basis + pad, { redirect: 'manual', headers: { ...headers, ...(inhoud && { 'content-type': 'application/json', origin: basis }) }, ...(inhoud && { method: 'POST', body: JSON.stringify(inhoud) }) })
   }
+  s.basis6 = `http://[::1]:${server.address().port}`
   s.scherm = via('127.0.0.1'); s.telefoon = via('[::1]')
   // De code staat alleen in de tekening; voor de test vangen we hem af bij het maken.
   s.code = async (pin = '1234') => {
@@ -115,7 +118,7 @@ test('de pincode opent de instellingen op het scherm zelf, en verder niets', asy
   const s = await start(t, { beheer: '192.168.1.29' }), pinnen = async (pin, h) => s.vraag('/api/slot', { pin }, h)
   assert.equal((await pinnen('1234')).status, 403, 'nog geen pincode')
   await s.code('1234')
-  const dicht = await s.vraag('/instellingen'); assert.deepEqual([dicht.status, dicht.headers.get('location')], [303, '/koppelen?slot'])
+  const dicht = await s.vraag('/instellingen'); assert.deepEqual([dicht.status, dicht.headers.get('location')], [303, '/koppelen?slot=huis'])
   for (const pin of ['9999', 1234, '12']) assert.notEqual((await pinnen(pin)).status, 200)
   const open = async () => { const r = await pinnen('1234'); assert.equal(r.status, 200); assert.match(r.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/); return { cookie: r.headers.get('set-cookie').split(';')[0] } }
   const mag = async h => (await s.vraag('/api/instellingen', undefined, h)).status
@@ -235,6 +238,45 @@ test('adressen: alleen het eigen netwerk, en nooit localhost in de QR-code', () 
   assert.equal(telefoonAdres('localhost:8090', net), '192.168.1.9:8090')
   assert.equal(telefoonAdres('192.168.1.30:8090', net), '192.168.1.30:8090')
   assert.equal(telefoonAdres('localhost:8090', {}), null)
+})
+
+test('bericht: alleen Homey met de juiste sleutel, schoon op het scherm, en Gezien haalt het overal weg', async t => {
+  const s = await start(t, { env: VOL })
+  assert.equal((await s.telefoon('/bericht/x', {})).status, 403)
+  assert.equal((await s.telefoon('/api/bericht', {})).status, 403)
+  assert.equal((await s.telefoon('/api/gezien', { id: 'x' })).status, 403)
+  const { link, qr } = (await s.scherm('/api/bericht', {})).json, pad = new URL(link).pathname
+  assert.match(qr, /^<svg/)
+  assert.equal((await s.scherm('/api/bericht', {})).json.link, link, 'de link blijft dezelfde')
+  const stuur = (waar, body) => fetch(new URL(waar, link).href.replace(/\/\/[^:/]+/, '//127.0.0.1'), { method: 'POST', body })
+  const beeld = async (vraag = '') => {
+    const r = await fetch(new URL('/api/huis' + vraag, link).href.replace(/\/\/[^:/]+/, '//127.0.0.1')), l = r.body.getReader(), x = JSON.parse(Buffer.from((await l.read()).value).toString().slice(6))
+    await l.cancel()
+    return x
+  }
+  const teksten = async () => (await beeld()).berichten.map(b => b.tekst)
+  assert.equal((await stuur(pad + 'x', 'nee')).status, 403)
+  assert.equal((await stuur(pad, ' \n\u200b ')).status, 400, 'een leeg bericht')
+  assert.equal((await stuur(pad, 'x'.repeat(20_000))).status, 400)
+  assert.deepEqual(await teksten(), [])
+  assert.equal((await stuur(pad, 'De was\r\n is  klaar <b>👨‍👩‍👧</b>')).status, 200)
+  await stuur(pad, 'a'.repeat(300))
+  await stuur(pad, 'De was is klaar <b>👨‍👩‍👧</b>')
+  const nu = await teksten()
+  assert.deepEqual([nu.length, nu[0], nu[1].length], [2, 'De was is klaar <b>👨‍👩‍👧</b>', 120], 'nieuwste eerst, en dezelfde tekst niet dubbel')
+  const uitleg = await s.telefoon(pad)
+  assert.equal(uitleg.status, 200, 'de telefoon die de QR-code scant ziet de link')
+  assert.doesNotMatch(s.logs.join('\n'), new RegExp(link.split('/')[4]))
+  assert.equal(JSON.parse(readFileSync(`${s.map}/berichten.json`)).length, 2, 'bewaard voor na een herstart')
+  await s.scherm('/api/gezien', { id: (await beeld()).berichten[0].id })
+  assert.equal((await teksten()).length, 1)
+  await s.scherm('/api/bericht', { proef: 'Proef' })
+  assert.equal((await teksten())[0], 'Proef')
+  s.tijd += 24 * 3600_000
+  assert.deepEqual(await teksten(), [], 'na een dag vanzelf weg')
+  // Waar iemand loopt gaat alleen naar een scherm dat erom vraagt.
+  const soorten = async v => new Set((await beeld(v)).dingen.map(d => d.soort)).has('beweging')
+  assert.deepEqual([await soorten(''), await soorten('?beweging=')], [false, true])
 })
 
 test('deurbel: alleen Homey met de juiste sleutel, en alleen voor een aangevinkte camera', async t => {
@@ -361,4 +403,80 @@ test('zonder aanmelding bij Google of Microsoft zijn die knoppen er niet', async
   const s = await start(t), l = (await s.scherm('/api/koppel/lijst', {})).json
   assert.deepEqual([l.google, l.microsoft], [false, false])
   for (const soort of ['google', 'microsoft', '__proto__']) assert.equal((await s.scherm('/api/koppel/login', { soort })).status, 400)
+})
+
+test('zonder IP-lijst: het eerste scherm kiest de pincode, een volgend scherm typt hem', async t => {
+  const s = await start(t, { env: { TOEGESTANE_IPS: '', ...VOL }, beheer: '' })
+  const begin = (pin, h) => s.vraag('/api/begin', { pin }, h), koek = r => r.headers.get('set-cookie')?.split(';')[0]
+  // Homey staat al in .env en er is geen pincode: een onbekende mag er dan geen kiezen.
+  assert.equal((await begin('1234')).status, 403)
+
+  const n = await start(t, { env: { TOEGESTANE_IPS: '' }, beheer: '' }), vraag = (pin, h) => n.vraag('/api/begin', { pin }, h)
+  const naar = await n.vraag('/')
+  assert.deepEqual([naar.status, naar.headers.get('location')], [303, '/begin'])
+  assert.deepEqual((await Promise.all(['/begin', '/begin.js', '/koppel.css', '/homeyview.apk', '/api/status', '/api/koppelen', '/api/instellingen', '/app.js', '/instellingen.js', '/api/fotos'].map(p => n.vraag(p)))).map(r => r.status), [200, 200, 200, 200, 403, 403, 403, 403, 403, 403])
+  assert.equal((await n.vraag('/api/koppelen', { pin: '1234' })).status, 403)
+  assert.equal((await vraag('12')).status, 400)
+  const eerste = await vraag('1234'), a = koek(eerste)
+  assert.equal(eerste.status, 200)
+  assert.match(eerste.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/)
+  assert.ok(!readFileSync(join(n.map, 'sleutels.json'), 'utf8').includes(a.split('=')[1]), 'alleen de hash staat op schijf')
+  assert.equal((await n.vraag('/api/status', null, { cookie: a })).status, 200)
+  assert.equal((await n.vraag('/api/status', null, { cookie: 'scherm=verzonnen' })).status, 403)
+  // Een tweede scherm kan de pincode niet vervangen, alleen kennen.
+  assert.equal((await vraag('9999')).status, 403)
+  const b = koek(await vraag('1234'))
+  assert.notEqual(a, b)
+  assert.equal((await n.vraag('/api/status', null, { cookie: b })).status, 200)
+  // Een toegelaten scherm heeft voor de instellingen nog steeds de pincode nodig.
+  const slot = await n.vraag('/instellingen', null, { cookie: a })
+  assert.deepEqual([slot.status, slot.headers.get('location')], [303, '/koppelen?slot=huis'])
+  for (let i = 0; i < 5; i++) await vraag('0000')
+  assert.equal((await vraag('1234')).status, 429)
+  // Een nieuwe pincode zet elk scherm buiten, ook na opnieuw starten.
+  execFileSync(process.execPath, ['pincode.js', '5678'], { cwd: new URL('..', import.meta.url), env: { ...process.env, GEGEVENS: n.map } })
+  const na = await start(t, { env: { TOEGESTANE_IPS: '' }, beheer: '', map: n.map })
+  assert.equal((await na.vraag('/api/status', null, { cookie: a })).status, 403)
+  assert.equal((await na.vraag('/api/begin', { pin: '5678' })).status, 200)
+})
+
+test('met een IP-lijst blijft alles zo streng als het was', async t => {
+  const s = await start(t, { env: { TOEGESTANE_IPS: '192.168.1.29' }, beheer: '' })
+  for (const pad of ['/', '/begin', '/begin.js', '/api/begin']) assert.equal((await s.vraag(pad)).status, 403, pad)
+  assert.equal((await s.vraag('/api/begin', { pin: '1234' })).status, 403)
+})
+
+test('Homey zoeken: alleen in het eigen blok, en alleen wat zich als Homey meldt', async t => {
+  const gevraagd = []
+  const haal = async url => {
+    gevraagd.push(url)
+    const { hostname } = new URL(url)
+    if (hostname === '192.168.7.20') return new Response('pong', { headers: { 'x-homey-id': 'abc' } })
+    if (hostname === '192.168.7.30') return new Response('router')
+    throw new Error('niemand')
+  }
+  assert.deepEqual(await zoekHomey('192.168.7.5:8090', haal), ['192.168.7.20'])
+  assert.equal(gevraagd.length, 254)
+  for (const host of ['8.8.8.8:80', '127.0.0.1:8090', 'localhost', null]) assert.deepEqual(await zoekHomey(host, haal), [], String(host))
+  assert.equal(gevraagd.length, 254)
+  const s = await start(t)
+  assert.equal((await s.scherm('/api/koppel/zoek', { sessie: 'x' })).status, 200, 'een beheeradres mag zoeken')
+  assert.equal((await s.telefoon('/api/koppel/zoek', { sessie: 'x' })).status, 403)
+})
+
+test('een bericht: zonder IP-lijst mag elk adres in huis met de sleutel, met een IP-lijst alleen Homey', async t => {
+  for (const [ips, goed] of [['', 200], ['127.0.0.1', 403]]) {
+    const s = await start(t, { env: { TOEGESTANE_IPS: ips, HOMEY_URL: 'http://192.168.1.20', HOMEY_TOKEN: 'geheim-homey' } })
+    const { json: { link } } = await s.scherm('/api/bericht', {}), pad = new URL(link).pathname
+    const stuur = p => fetch(s.basis6 + p, { method: 'POST', body: 'De was is klaar' }).then(r => r.status)
+    assert.deepEqual([await stuur(pad), await stuur(pad.replace(/.$/, c => c === 'x' ? 'y' : 'x'))], [goed, 403], `lijst "${ips}"`)
+  }
+})
+
+test('op de Raspberry Pi wijst de naam door naar het IP-adres; een andere naam blijft geweigerd', async t => {
+  const s = await start(t, { env: { TOEGESTANE_IPS: '', NAAM: 'homeyview.local' }, beheer: '' }), { port } = new URL(s.basis6)
+  const vraag = host => new Promise((klaar, mis) => get({ host: '127.0.0.1', port, path: '/', headers: { host } }, r => { r.resume(); klaar([r.statusCode, r.headers.location]) }).on('error', mis))
+  assert.deepEqual(await vraag(`HomeyView.local:${port}`), [302, `http://127.0.0.1:${port}/`])
+  assert.deepEqual(await vraag('homeyview.local'), [302, 'http://127.0.0.1/'])
+  for (const host of ['homeyview.local.example.com', 'example.com']) assert.equal((await vraag(host))[0], 403, host)
 })
