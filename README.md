@@ -67,7 +67,7 @@ Voor de Raspberry Pi 3B, 3B+, 4 en 5 is er een image waar alles al in zit. Je he
 - Pincode vergeten: log in en volg [Pincode vergeten](#pincode-vergeten) in de map `/opt/homeyview`, met `sudo` voor de opdrachten.
 - Een 3B heeft 1 GB geheugen. Foto's en bediening gaan goed samen, maar camerabeeld omzetten is zwaar voor hem. Kijk je vaak naar camera's, kies dan een Pi 4 of 5.
 
-Het image zelf bouwen kan op Linux met een arm64-processor: `sudo pi/bouw.sh ghcr.io/qballjos/homeyview:latest <map>`. Op een Mac met Docker Desktop: `docker run --rm --privileged -v "$PWD/pi:/pi:ro" -v <map>:/uit debian:trixie-slim bash -c 'apt-get update && apt-get install -y curl ca-certificates xz-utils fdisk e2fsprogs python3 && /pi/bouw.sh ghcr.io/qballjos/homeyview:latest /uit'`. `pi/proef.sh` start het resultaat in een nagebootste Raspberry Pi 3B.
+Het image zelf bouwen begint met de container als bestand, in een lege map: `docker pull --platform linux/arm64 ghcr.io/qballjos/homeyview:latest` en `docker save ghcr.io/qballjos/homeyview:latest -o <map>/homeyview.tar`. Daarna op Linux met een arm64-processor: `sudo pi/bouw.sh <map>/homeyview.tar <map>`. Op een Mac met Docker Desktop: `docker run --rm --privileged -v "$PWD/pi:/pi:ro" -v <map>:/uit debian:trixie-slim bash -c 'apt-get update && apt-get install -y curl ca-certificates xz-utils fdisk e2fsprogs python3 && /pi/bouw.sh /uit/homeyview.tar /uit'`. `pi/proef.sh` start het resultaat in een nagebootste Raspberry Pi 3B.
 
 ### Goed om te weten
 

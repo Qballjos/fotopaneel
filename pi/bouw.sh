@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Maakt een image voor de Raspberry Pi (3B en nieuwer) uit Raspberry Pi OS Lite, met HomeyView er al in.
-# Als root, op Linux met een arm64-processor: pi/bouw.sh <container of .tar> <map voor het resultaat>
+# Als root, op Linux met een arm64-processor: pi/bouw.sh <container als .tar> <map voor het resultaat>
 # Op een Mac: zie README, "Het image zelf bouwen".
 set -euo pipefail
 BEELD=$1 UIT=$(realpath "$2") HIER=$(cd "$(dirname "$0")" && pwd)
@@ -41,16 +41,11 @@ binnen apt-get update -qq
 binnen apt-get install -y -qq --no-install-recommends docker.io docker-cli docker-compose unattended-upgrades
 
 # HomeyView er alvast in, met de Docker van de Pi zelf
-chroot "$wortel" dockerd > "$werk/dockerd.log" 2>&1 &
+# Met een eigen, leeg netwerk: anders haalt hij de netwerkbrug weg van een Docker die hier al draait.
+unshare -n chroot "$wortel" dockerd > "$werk/dockerd.log" 2>&1 &
 for _ in $(seq 60); do chroot "$wortel" docker info >/dev/null 2>&1 && break; sleep 1; done
-if [ -f "$BEELD" ]; then
-  nieuw=$(chroot "$wortel" docker load < "$BEELD" | sed -n 's/^Loaded image: //p')
-  chroot "$wortel" docker tag "$nieuw" "$LATEST"
-  [ "$nieuw" = "$LATEST" ] || chroot "$wortel" docker rmi "$nieuw" >/dev/null
-else
-  [ "$BEELD" = "$LATEST" ] || { echo "Geef $LATEST of een .tar" >&2; exit 1; }
-  chroot "$wortel" docker pull -q "$LATEST"
-fi
+nieuw=$(chroot "$wortel" docker load < "$BEELD" | sed -n 's/^Loaded image: //p')
+[ "$nieuw" = "$LATEST" ] || { chroot "$wortel" docker tag "$nieuw" "$LATEST"; chroot "$wortel" docker rmi "$nieuw" >/dev/null; }
 chroot "$wortel" docker images
 kill "$(cat "$wortel/run/docker.pid")"; wait || true
 

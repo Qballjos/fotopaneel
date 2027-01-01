@@ -15,7 +15,12 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xz-utils fdisk e2fsprogs
-      - run: mkdir uit && sudo pi/bouw.sh ghcr.io/qballjos/homeyview:latest uit && sudo chown -R "$USER" uit
+      - run: |
+          mkdir uit
+          docker pull -q ghcr.io/qballjos/homeyview:latest
+          docker save ghcr.io/qballjos/homeyview:latest -o homeyview.tar
+          sudo pi/bouw.sh homeyview.tar uit
+          sudo chown -R "$USER" uit
       - run: >-
           docker run --rm -v "$PWD/pi:/pi:ro" -v "$PWD/uit:/uit:ro" debian:trixie-slim sh -c
           'apt-get update -qq && apt-get install -y -qq --no-install-recommends qemu-system-arm mtools xz-utils fdisk && /pi/proef.sh /uit/homeyview-raspberrypi.img.xz'
