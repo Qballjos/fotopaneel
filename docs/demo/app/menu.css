@@ -35,6 +35,11 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 #plek img { width: 1.6rem; flex: none; opacity: .7 }
 #zin { font-size: 1.25rem; line-height: 1.5; color: rgb(var(--inkt) / .8) }
 #zin span { display: block }
+#zin { text-align: left }
+#zin .weggaan { margin-top: .5rem; font-weight: 600; color: rgb(var(--inkt)) }
+#zin .weggaan::after { content: " ›" }
+.sensoren .portal { width: 100%; margin-bottom: 1.1rem; text-align: center }
+.sensoren + .rij { margin-top: 1.2rem }
 
 #vel { position: absolute; left: 24.5rem; right: 2.75rem; top: 2.75rem; bottom: 9.1rem; display: flex; flex-direction: column; will-change: transform }
 #vel > .portal { align-self: flex-start; margin-top: 1.5rem }

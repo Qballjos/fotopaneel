@@ -1,4 +1,4 @@
-import { alsDeel, anderStil, berichten, houVol, inRust, isBleek, isStil, kleurVan, lampDeel, langOpen, maandrooster, metBeweging, metMensen, opWiel, pasMensen, restTijd, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, wanneer, wekkerGaat, zetStilKeuze } from './regels.js'
+import { alsDeel, anderStil, apparaatZin, berichten, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, lampDeel, langOpen, maandrooster, metBeweging, metMensen, opWiel, pasMensen, restTijd, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, wekkerGaat, zetStilKeuze } from './regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from './piep.js'
 import { draai, opRand, schuif, schuiftZelf } from './schuif.js'
 import { klokTekst, notatie, nu as regio, t, warmte } from './taal.js'
@@ -920,6 +920,35 @@ function sensorscherm() {
   return [vak]
 }
 
+/** Het hele huis op één blad voor wie weggaat: wat open staat, en wat met één tik uit kan. Stopcontacten niet: daar kan een vriezer aan hangen. */
+function vertrekscherm() {
+  const blad = el('div', { class: 'sensoren' })
+  let was = ''
+  const rij = (naam, zegt) => el('p', {}, el('b', {}, naam), el('span', {}, zegt)), kaart = l => l.length ? [el('div', { class: 'kaart rust' }, ...l)] : []
+  const nuAan = d => stand(d, d.soort === 'lamp' ? 'onoff' : 'speaker_playing')
+  const allesUit = () => { for (const d of vertrekdelen(beeld.dingen).aan) { const s = d.soort === 'lamp' ? 'onoff' : 'speaker_playing'; if (nuAan(d) && d.opties[s]) zet(d, s, false) } }
+  const vul = () => {
+    const d = vertrekdelen(beeld.dingen), aan = d.aan.filter(nuAan), loopt = inRust('apparaten') ? beeld.apparaten ?? [] : []
+    const vorm = JSON.stringify([d.open, d.onbekend, aan.map(x => x.id), d.warm, loopt, d.deuren])
+    if (vorm === was) return
+    was = vorm
+    const over = [...d.onbekend.map(x => rij(x.naam, t('Niet na te gaan'))), ...d.warm.map(x => rij(x.naam, graden(x.waarden.target_temperature))), ...loopt.map(a => el('p', {}, el('b', {}, apparaatZin(a))))]
+    const dicht = !d.deuren ? t('Geen sensoren in Homey') : d.onbekend.length ? t('Verder is alles dicht') : t('Alles is dicht')
+    blad.replaceChildren(
+      el('section', {}, el('h2', {}, t('Deuren en ramen'), el('small', {}, d.open.length ? t('{n} open', { n: d.open.length }) : dicht)),
+        ...(d.open.length ? [el('div', { class: 'groot' }, ...d.open.map(x => el('div', { class: 'pil nu' }, kuil(eigenIcoon(x, 'deur'), { kleur: TABS.sensor[2] }), el('span', {}, el('span', {}, x.naam), el('small', {}, x.waar || t('Open##stand'))))))] : []), ...kaart(over)),
+      el('section', {}, el('h2', {}, t('Lampen en muziek'), el('small', {}, aan.length ? t('{n} aan', { n: aan.length }) : t('Alles is uit'))),
+        ...(aan.length ? [el('button', { class: 'portal', onclick: allesUit }, t('Alles uit'))] : []), ...kaart(aan.map(x => rij(x.naam, x.waar)))))
+  }
+  kaarten.push({ id: 'vertrek', bij: vul })
+  // Een flow als "Ik ga weg" kan meer dan dit blad; hier staan alleen flows die iemand zelf heeft aangevinkt.
+  const knoppen = [...vanSoort('flow').map(flowpil), ...vanSoort('mood').map(moodpil)].slice(0, 4)
+  return [blad, ...(knoppen.length ? [vak('rij', knoppen)] : [])]
+}
+/** Voor het vertrekblad kijkt het scherm even naar het hele huis; daarna weer naar zijn eigen plek. */
+let plekVoor = null
+const heelHuis = () => beeld?.plaatsen.find(p => !p.ouder)?.id
+
 /** Links de brede kaarten met de knoppen eronder, rechts de thermostaat met de capsules voor licht en geluid. */
 function thuisPorselein(lijst, knoppen) {
   const klimaat = lijst.filter(k => k.el.classList.contains('putkaart')), breed = lijst.filter(k => k.el.matches('.speler, .camera'))
@@ -987,6 +1016,7 @@ const SCHERM = {
   wekker: wekkerscherm,
   stroom: energiescherm,
   sensor: sensorscherm,
+  vertrek: () => beeld.plek?.id === heelHuis() ? vertrekscherm() : [leeg(t('Laden…'))],
   timer() {
     const rest = el('strong'), stop = el('button', { class: 'portal', onclick: () => { zetTimer(0); werkBij() } }, t('Stop'))
     const erbij = m => el('button', { class: 'tijd', onclick: () => { zetTimer(Math.max(eind, Date.now()) + m * 60_000); geluid(); werkBij() } }, t('+{n} min', { n: m }))
@@ -1017,12 +1047,16 @@ const SCHERM = {
 const kleurbare = () => { const d = kleurlamp && ding(kleurlamp); return d?.opties.kleur && d.beschikbaar ? d : null }
 
 /** Tijd, datum en weer links zijn elk een knop naar hun eigen scherm. */
-const LOS = { wekker: 'wekker', agenda: 'agenda', weer: 'weerknop' }
+const LOS = { wekker: 'wekker', agenda: 'agenda', weer: 'weerknop', vertrek: 'zin' }
 function naarLos(t) {
   if (t === 'agenda') { maand = dag = ''; agenda = null; haalAgenda() }
   ga(t)
 }
-function ga(naar) { tab = naar; blad = false; kleurlamp = null; opbouw = ''; werkBij() }
+function ga(naar) {
+  if (naar === 'vertrek' && plek !== heelHuis()) { plekVoor = plek; kies(heelHuis()) }
+  else if (naar !== 'vertrek' && plekVoor) { const terug = plekVoor; plekVoor = null; kies(terug) }
+  tab = naar; blad = false; kleurlamp = null; opbouw = ''; werkBij()
+}
 
 /** Bouwt alleen opnieuw op als er iets bijkomt of verdwijnt; anders krijgen de bestaande kaarten hun nieuwe stand.
  * Ook als het menu dicht is: het staat onzichtbaar klaar, want pas na een tik maken en tekenen duurt op een lijstje een seconde. */
@@ -1033,9 +1067,9 @@ function werkBij() {
   if (soorten.has('contact') || soorten.has('beweging')) soorten.add('sensor')
   const tabs = Object.keys(TABS).filter(t => t === 'thuis' || t === 'timer' || soorten.has(t))
   if (tab !== 'plekken' && !LOS[tab] && !tabs.includes(tab)) tab = 'thuis'
-  const kan = beeld?.bereikt && verbonden, toon = LOS[tab] || tab === 'timer' ? tab : !kan ? 'weg' : !beeld.plek && tab !== 'camera' ? 'plekken' : tab
+  const kan = beeld?.bereikt && verbonden, toon = (LOS[tab] && tab !== 'vertrek') || tab === 'timer' ? tab : !kan ? 'weg' : !beeld.plek && tab !== 'camera' ? 'plekken' : tab
   const speelt = toon === 'thuis' && beeld.dingen.filter(d => d.soort === 'speaker' && d.waarden.speaker_playing).map(d => d.id)
-  const vorm = JSON.stringify([stijl(), toon, kamer, kleurlamp, localStorage.getItem('kleurkeuze'), beeld?.thuis, beeld?.thuisUit, beeld?.thuisCamera, toon === 'agenda' && [maand, dag, agenda, agendaStuk], toon === 'weer' && [weer, hier.dag, new Date().getHours()], plek, speelt, tabs, localStorage.getItem('plek'), toon === 'plekken' && [beeld.plaatsen, beeld.kanMensen], beeld?.dingen.map(d => [d.id, d.naam, d.waar, d.beschikbaar, d.opties])])
+  const vorm = JSON.stringify([stijl(), toon, toon === 'vertrek' && beeld.plek.id, kamer, kleurlamp, localStorage.getItem('kleurkeuze'), beeld?.thuis, beeld?.thuisUit, beeld?.thuisCamera, toon === 'agenda' && [maand, dag, agenda, agendaStuk], toon === 'weer' && [weer, hier.dag, new Date().getHours()], plek, speelt, tabs, localStorage.getItem('plek'), toon === 'plekken' && [beeld.plaatsen, beeld.kanMensen], beeld?.dingen.map(d => [d.id, d.naam, d.waar, d.beschikbaar, d.opties])])
   if (vorm !== opbouw) {
     opbouw = vorm; ruimOp()
     $('vel').replaceChildren(...toon === 'weg' ? [kop(t('Geen verbinding')), leeg(t('Homey is nu niet bereikbaar. Het paneel probeert het vanzelf opnieuw; de foto\'s lopen gewoon door.'))] : SCHERM[toon]())
@@ -1049,8 +1083,8 @@ function werkBij() {
   tekst($('dok').querySelector('[data-tab=timer] span'), eind ? restTijd(eind - Date.now()) : t('Timer'))
   tekst($('pleknaam'), beeld?.plek?.naam ?? t('Kies een plek'))
   $('plek').hidden = !kan
-  const regels = kan && beeld.plek ? zin() : [], was = JSON.stringify(regels)
-  if ($('zin').dataset.was !== was) { $('zin').dataset.was = was; $('zin').replaceChildren(...regels.map(([zegt, let_]) => el('span', { class: let_ ? 'let' : '' }, zegt))) }
+  const regels = kan && beeld.plek ? [...zin(), [t('Ga je weg?'), 'weggaan']] : [], was = JSON.stringify(regels)
+  if ($('zin').dataset.was !== was) { $('zin').dataset.was = was; $('zin').replaceChildren(...regels.map(([zegt, let_]) => el('span', { class: let_ === 'weggaan' ? let_ : let_ ? 'let' : '' }, zegt))); $('zin').hidden = !regels.length }
 }
 
 function zin() {
@@ -1088,7 +1122,7 @@ function opent(naar = 'thuis') {
   herstart()
 }
 function sluit() {
-  open = false; film = null; belFilm = false; clearTimeout(belEinde); blad = false; speaker = null; kamer = null; kleurlamp = null; ruimOp(); over()
+  open = false; film = null; belFilm = false; clearTimeout(belEinde); blad = false; speaker = null; kamer = null; kleurlamp = null; plekVoor = null; ruimOp(); over()
   tab = 'thuis'; opbouw = ''; setTimeout(() => { if (!open) werkBij() }, 500) // na het uitfaden
   clearTimeout(wekker)
   $('menu').inert = true
@@ -1133,7 +1167,7 @@ function wisselStil() {
 }
 
 /** Berichten van een flow in Homey, als dit scherm ze toont. */
-const teLezen = () => verbonden && inRust('berichten') ? beeld?.berichten ?? [] : []
+const teLezen = () => verbonden ? (beeld?.berichten ?? []).filter(b => inRust(b.klaar ? 'apparaten' : 'berichten')).map(b => b.klaar ? { ...b, tekst: t('{naam} is klaar', { naam: b.tekst }) } : b) : []
 function berichtGezien(b) {
   beeld.berichten = beeld.berichten.filter(x => x.id !== b.id); tips()
   post('/api/gezien', { id: b.id }).catch(() => meld(t('{naam} lukte niet', { naam: t('Gezien') }))) // het volgende beeld van de server zet hem dan terug
@@ -1141,7 +1175,7 @@ function berichtGezien(b) {
 /** Eén tegelijk, het nieuwste eerst: zo blijft de klok te lezen. */
 function berichtkaart(b, meer) {
   const klik = e => { e.stopPropagation(); berichtGezien(b) } // anders gaat ook het menu open
-  return el('article', { class: 'bericht' }, el('i', {}, icoon('bericht')), el('div', {}, el('b', {}, b.tekst), el('small', {}, el('span', {}, b.om), ...(meer ? [el('span', {}, t('nog {n} bericht|nog {n} berichten', { n: meer }))] : []))),
+  return el('article', { class: 'bericht' }, el('i', {}, icoon(b.klaar ? 'apparaat' : 'bericht')), el('div', {}, el('b', {}, b.tekst), el('small', {}, el('span', {}, b.om), ...(meer ? [el('span', {}, t('nog {n} bericht|nog {n} berichten', { n: meer }))] : []))),
     el('button', { onclick: klik, onkeydown: e => e.stopPropagation() }, t('Gezien')))
 }
 
@@ -1161,6 +1195,8 @@ function tips() {
   if (verbonden && (beeld.bereikt || !beeld.gekoppeld)) contact = Date.now()
   const b = verbonden && beeld?.bereikt ? berichten(vanSoort('contact'), beeld.leeg, Date.now() - verschil) : { deuren: [], batterijen: [] }
   const lijst = Object.entries(b).flatMap(([soort, regels]) => inRust(soort) ? regels.map(r => [soort, r]) : [])
+  const loopt = verbonden && beeld?.bereikt && inRust('apparaten') ? beeld.apparaten ?? [] : []
+  lijst.push(...(loopt.length > 2 ? [t('{n} apparaten bezig', { n: loopt.length })] : loopt.map(apparaatZin)).map(r => ['apparaat', r]))
   if (Date.now() - contact > STIL) lijst.push(['los', verbonden ? t('Geen verbinding met Homey') : t('Geen verbinding met de server')])
   if (eind) lijst.push(['los tijd', t('Timer {tijd}', { tijd: restTijd(eind - Date.now()) })])
   if (metLuidspreker() && stilKeuze().hand && stilNu()) lijst.push(['los dempt', t('Stil tot {tijd}', { tijd: klokTekst(stilKeuze().tot) })])
@@ -1171,7 +1207,7 @@ function tips() {
   if ($('tips').dataset.vorm === vorm) return
   $('tips').dataset.vorm = vorm
   $('tips').classList.toggle('metbericht', Boolean(brief))
-  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', los: 'los', 'los bel': 'bel', 'los dempt': 'belstil', 'los tijd': 'timer' }[soort]), r)), ...(brief ? [berichtkaart({ ...brief, om: om || '' }, rest.length)] : []))
+  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', apparaat: 'apparaat', los: 'los', 'los bel': 'bel', 'los dempt': 'belstil', 'los tijd': 'timer' }[soort]), r)), ...(brief ? [berichtkaart({ ...brief, om: om || '' }, rest.length)] : []))
 }
 
 let belNr = 0, belEinde = null
@@ -1388,6 +1424,10 @@ function vegen(volgendeFoto) {
 
 // ---------- verbinding ----------
 
+/** Is er al een tijd niemand bij dit scherm? Zonder verbinding weten we dat niet, en blijft het aan. */
+let aangeraakt = Date.now()
+export const niemandHier = () => Boolean(verbonden && beeld?.bereikt && !open && !overNu) && isVerlaten(dimKeuze().na, beeld.iemand && { ...beeld.iemand, op: beeld.iemand.op + verschil }, aangeraakt, Date.now())
+
 let bron = null, verbonden = false, hart = null, verschil = 0
 
 function kies(nieuw) { plek = nieuw; volg() }
@@ -1396,7 +1436,7 @@ const pasThuis = () => { const { thuisUit, thuisCamera } = vanScherm(); return {
 function volg() {
   bron?.close(); clearTimeout(hart)
   const leeft = () => { clearTimeout(hart); hart = setTimeout(() => { verbonden = false; werkBij(); volg() }, STIL) }
-  const deze = bron = new EventSource(`/api/huis?${new URLSearchParams({ ...(plek && { plek }), ...(metMensen() && { mensen: '' }), ...(metBeweging() && { beweging: '' }) })}`)
+  const deze = bron = new EventSource(`/api/huis?${new URLSearchParams({ ...(plek && { plek }), ...(metMensen() && { mensen: '' }), ...(metBeweging() && { beweging: '' }), ...(dimKeuze().na && dimKeuze().sensoren.length && { bij: dimKeuze().sensoren.join() }) })}`)
   leeft()
   deze.addEventListener('hart', leeft)
   deze.onmessage = e => { beeld = { ...JSON.parse(e.data), ...pasThuis() }; verschil = Date.now() - beeld.nu; verbonden = true; leeft(); belt(); werkBij(); over(); tips() }
@@ -1436,6 +1476,7 @@ export function startMenu(maakAchtergrond, volgendeFoto, wissel) {
   })
   for (const s of ['pointerdown', 'pointermove', 'keydown', 'change']) document.addEventListener(s, herstart, { passive: true })
   document.addEventListener('pointerdown', () => { if (eind || wek.aan) geluid() }, { passive: true }) // na herladen mag geluid pas weer na een tik
+  for (const s of ['pointerdown', 'keydown']) document.addEventListener(s, () => { aangeraakt = Date.now() }, { passive: true })
   document.addEventListener('contextmenu', e => e.preventDefault()) // lang indrukken op Android
   // Is dit geen beheeradres, dan vraagt de server eerst de pincode. Zonder verbinding blijft het menu staan.
   $('stil').addEventListener('click', wisselStil)

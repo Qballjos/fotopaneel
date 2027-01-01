@@ -2,6 +2,7 @@
 // Het scherm en de regels voor het huis zijn de echte; die zet demo.mjs in app/.
 import { maakHomey } from './app/homey.js'
 import { kaart, opPlek, toegestaan } from './app/huis.js'
+import { volgApparaten } from './app/apparaten.js'
 import { nepApi } from './app/nephomey.js'
 import woorden from './woorden.js'
 
@@ -32,6 +33,7 @@ const huis = {
     ding('dakraam', 'blinds', 'slaap', 'Dakraam', [cap('windowcoverings_set', .4, deel)]), ding('gordijn', 'curtain', 'woon', 'Gordijn', [cap('windowcoverings_set', 1, deel)]),
     ding('terras', 'sunshade', 'onder', 'Terrasscherm', [cap('windowcoverings_state', 'idle', keuze(['up', 'Omhoog'], ['idle', 'Stil'], ['down', 'Omlaag']))]),
     ding('vriezer', 'socket', 'keuken', 'Vriezer', [cap('onoff', true)]), ding('koffie', 'socket', 'keuken', 'Koffie', [cap('onoff', false)]),
+    ding('vaatwasser', 'dishwasher', 'keuken', 'Vaatwasser', [cap('progress', 78, lees()), cap('remaining_time', 25, { ...lees(), units: 'min' })]),
     sensor('achterdeur', 'onder', 'Achterdeur', 'alarm_contact', true, 12 * MIN), sensor('voor', 'onder', 'Voordeur', 'alarm_contact', false, 2 * UUR), sensor('keukenraam', 'keuken', 'Keukenraam', 'alarm_contact', false, 5 * UUR), sensor('slaapraam', 'slaap', 'Slaapkamerraam', 'alarm_contact', false, 8 * UUR),
     sensor('loop-woon', 'woon', 'Woonkamer', 'alarm_motion', true, 0), sensor('loop-keuken', 'keuken', 'Keuken', 'alarm_motion', false, 4 * MIN), sensor('loop-boven', 'boven', 'Boven', 'alarm_motion', false, 95 * MIN),
     ding('camera', 'camera', 'onder', 'Voordeur', [], { videos: [{ type: 'camera', id: 'main', title: 'Live', videoObj: { id: 'camera', type: 'rtsp' } }], images: [{ type: 'camera', imageObj: { url: '/api/image/camera' } }] }),
@@ -53,7 +55,7 @@ api.devices.setCapabilityValue = async o => {
   if (!stap) return zetStand(o)
   api.meld(o.deviceId, 'speaker_track', NUMMERS[(NUMMERS.indexOf(huis.devices[o.deviceId].capabilitiesObj.speaker_track.value) + stap) % 3])
 }
-const klaar = homey.werkBij()
+const klaar = homey.werkBij(), loop = volgApparaten(() => {}, () => {})
 
 // ---------- weer, agenda en energie, steeds rond vandaag ----------
 const begin = (n = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d }, dag = d => d.toLocaleDateString('sv')
@@ -119,7 +121,7 @@ window.EventSource = class extends EventTarget {
     const stuur = () => {
       const zones = new Map(homey.huis.plaatsen.map(p => [p.id, p.naam]))
       this.onmessage?.({ data: JSON.stringify({
-        nu: nu(), gekoppeld: true, bereikt: true, fouten: [], leeg: [], bel: null, berichten, kanMensen: false, thuis: [], thuisUit: [], plek: homey.huis.plaatsen.find(p => p.id === plek) ?? null, plaatsen: homey.huis.plaatsen,
+        nu: nu(), gekoppeld: true, bereikt: true, fouten: [], leeg: [], bel: null, berichten, apparaten: loop.bezig(homey.huis.apparaten), kanMensen: false, thuis: [], thuisUit: [], plek: homey.huis.plaatsen.find(p => p.id === plek) ?? null, plaatsen: homey.huis.plaatsen,
         dingen: opPlek(homey.huis, plek, keuzes).map(d => d.soort === 'stroom' ? { id: d.id, soort: d.soort, naam: d.naam, waar: '', beschikbaar: true, waarden: {}, opties: {} } : kaart(d, plek, zones)),
       }) })
     }

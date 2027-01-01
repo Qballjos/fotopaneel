@@ -1,3 +1,5 @@
+import { voortgangVan } from './apparaten.js'
+
 // Wat er in huis te zien en te bedienen valt. Hier staan nooit namen, merken of kamers uit een bepaald huis:
 // alles wordt gevonden op soort apparaat en plaats in Homey, zoals in huispaneel.
 
@@ -92,13 +94,19 @@ export function maakHuis({ zones, devices, moods = {}, flows = {}, advanced = {}
     .forEach(z => { plaatsen.push({ id: z.id, naam: z.name.trim(), ouder, diep }); if (diep < 8) zet(z.id, diep + 1) })
   zet(null, 0)
 
-  const dingen = new Map(), leeg = []
+  const dingen = new Map(), leeg = [], apparaten = []
   for (const a of Object.values(devices)) {
     const klasse = a.virtualClass || a.class, caps = a.capabilitiesObj ?? {}
     if (NOOIT.has(klasse) || NOOIT.has(a.class)) continue
     // Een percentage zegt meer dan het alarm; niet elk apparaat geeft het.
     const batterij = caps.measure_battery?.value
     if (Number.isFinite(batterij) ? batterij <= 10 : caps.alarm_battery?.value === true) leeg.push(a.name.trim())
+    // Staat los van de soort: een wasmachine met een lekmelder moet zijn alarm houden.
+    const voortgang = voortgangVan(caps)
+    if (voortgang) apparaten.push({
+      id: a.id, naam: a.name.trim(), zone: a.zone, icoon: a.iconObj?.url ?? undefined, beschikbaar: a.available !== false, caps: voortgang, eenheid: caps[voortgang.rest]?.units,
+      waarden: Object.fromEntries(Object.entries(voortgang).map(([k, c]) => [k, caps[c].value ?? null])), op: Math.max(0, ...['deel', 'rest'].map(k => Date.parse(caps[voortgang[k]]?.lastUpdated) || 0)),
+    })
     // Een lamp met een hittealarm blijft een lamp; wat verder nergens bij hoort en alarm kan geven is een melder.
     const soort = Object.keys(SOORTEN).find(s => SOORTEN[s].is?.(klasse, caps, a)) ?? (ALARMEN.some(c => caps[c]) ? 'rook' : null)
     if (!soort) continue
@@ -129,7 +137,14 @@ export function maakHuis({ zones, devices, moods = {}, flows = {}, advanced = {}
   }
   const mensen = Object.values(users).filter(u => u.enabled !== false && u.name)
     .map(u => ({ id: u.id, naam: u.name.trim().split(/\s+/)[0], thuis: u.present, slaapt: u.asleep, foto: u.avatar })).sort((a, b) => a.naam.localeCompare(b.naam))
-  return { plaatsen, dingen, leeg, mensen }
+  return { plaatsen, dingen, leeg, mensen, apparaten }
+}
+
+/** Is er iemand bij deze bewegingssensoren? Ontbreekt er één of zwijgt hij, dan weten we het niet: null. */
+export function iemandBij(huis, ids) {
+  const l = ids.map(id => huis.dingen.get(id)), ziet = d => Object.values(d.waarden)
+  if (!l.length || !l.every(d => d?.soort === 'beweging' && d.beschikbaar && ziet(d).some(w => typeof w === 'boolean'))) return null
+  return { nu: l.some(d => ziet(d).includes(true)), op: Math.max(...l.map(d => d.op ?? 0)) }
 }
 
 function eronder(huis, plek) {

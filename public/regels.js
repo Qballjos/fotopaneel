@@ -136,6 +136,30 @@ export function berichten(deuren, leeg, nu) {
   }
 }
 
+/** Een regel over een apparaat dat loopt: "Vaatwasser: nog 25 min". */
+export function apparaatZin({ naam, deel, rest, pauze }) {
+  if (pauze) return t('{naam} staat op pauze', { naam })
+  if (rest) return t('{naam}: nog {duur}', { naam, duur: rest < 60 ? t('{n} min', { n: rest }) : t('{n} uur', { n: `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` }) })
+  return deel === null ? t('{naam} is bezig', { naam }) : t('{naam}: {n}%', { naam, n: Math.round(deel) })
+}
+
+/** Voor wie weggaat: wat open staat, wat nog aan is en waar de verwarming op staat. Een sensor die zwijgt telt niet als dicht. */
+export function vertrekdelen(dingen) {
+  const van = soort => dingen.filter(d => d.soort === soort).sort((a, b) => a.waar.localeCompare(b.waar) || a.naam.localeCompare(b.naam)), er = d => d.beschikbaar
+  const deuren = van('contact'), weet = d => er(d) && typeof d.waarden.alarm_contact === 'boolean'
+  const warm = ({ waarden: w }) => Number.isFinite(w.target_temperature) && w.thermostat_mode !== 'off' && w.nest_thermostat_mode !== 'off' && w.nest_thermostat_eco !== true
+  return {
+    deuren: deuren.length, open: deuren.filter(d => weet(d) && d.waarden.alarm_contact), onbekend: deuren.filter(d => !weet(d)),
+    aan: [...van('lamp').filter(d => er(d) && d.waarden.onoff), ...van('speaker').filter(d => er(d) && d.waarden.speaker_playing)], warm: van('klimaat').filter(d => er(d) && warm(d)),
+  }
+}
+
+/** Dimt dit scherm als er niemand is? `na` is het aantal minuten, 0 is uit. */
+export const dimKeuze = () => ({ na: 0, sensoren: [], ...JSON.parse(localStorage.getItem('verlaten')) })
+export const zetDimKeuze = nieuw => localStorage.setItem('verlaten', JSON.stringify({ ...dimKeuze(), ...nieuw }))
+/** Is er al `na` minuten niemand? `iemand` komt van de server; weet die het niet, dan blijft het scherm aan. */
+export const isVerlaten = (na, iemand, aangeraakt, nu) => Boolean(na > 0 && iemand && !iemand.nu && nu - Math.max(iemand.op, aangeraakt) >= na * 60_000)
+
 /** Wat open staat of beweegt, en daaronder de rest. Beweging telt per kamer: twee sensoren in één kamer zijn één regel. `tijd` is de klok van nu, "18:42". */
 export function sensordelen(dingen, plaatsen, nu, tijd) {
   const min = op => Math.floor(nu / 60_000) - Math.floor(op / 60_000), dagen = op => Math.floor((nu - op) / 86_400_000)

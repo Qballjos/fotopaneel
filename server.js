@@ -11,7 +11,8 @@ import { ipToegestaan, weerbeeld } from './public/regels.js'
 import { GETEKEND } from './public/klokken.js'
 import { TALEN, kiesTaal, vertaal } from './public/taal.js'
 import { zontijden } from './zon.js'
-import { SOORTEN, icoonAdres, kaart, opPlek, stroomNu, toegestaan, vanzelfOp } from './huis.js'
+import { volgApparaten } from './apparaten.js'
+import { SOORTEN, icoonAdres, iemandBij, kaart, opPlek, stroomNu, toegestaan, vanzelfOp } from './huis.js'
 import { maakBerichten } from './berichten.js'
 import { maakEnergie } from './energie.js'
 import { maakHomey } from './homey.js'
@@ -404,19 +405,23 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
   // De tellers worden elke minuut gelezen, ook als niemand kijkt: Homey geeft geen verbruik per uur door.
   const energie = maakEnergie(inst.gegevens, nu), meet = () => { if (homey?.bereikt) energie.meet(stroomNu(homey.huis).meters) }
   const berichten = maakBerichten(inst.gegevens, nu)
-  // Elke minuut ook de schermen: een bericht van een dag oud verdwijnt dan.
-  const meting = setInterval(() => { meet(); vertel() }, 60_000).unref()
+  const getoond = () => homey.huis.apparaten.filter(a => !keuzes.huis.weg.includes(a.id))
+  const loop = volgApparaten(a => berichten.zet(a.naam, true), a => berichten.lijst.filter(b => b.klaar && b.tekst === a.naam).forEach(b => berichten.gezien(b.id)), nu)
+  // Elke minuut ook de schermen: een bericht van een dag oud verdwijnt dan, en "nog 25 min" loopt af.
+  const meting = setInterval(() => { meet(); if (homey?.bereikt) loop.kijk(getoond()); vertel() }, inst.minuut ?? 60_000).unref()
   const plekNamen = () => new Map(homey.huis.plaatsen.map(p => [p.id, p.naam]))
 
   const teZien = () => homey.huis.mensen.filter(m => !keuzes.huis.weg.includes(m.id))
   /** Stuurt steeds het hele beeld van een plek: klein genoeg, en na een onderbreking klopt alles vanzelf weer. */
-  function volg(plek, metMensen, metBeweging, res) {
+  function volg(plek, metMensen, metBeweging, bij, res) {
     let wacht = null, vorige = ''
     const stuur = () => {
       wacht = null
       const zones = plekNamen()
       const tekst = JSON.stringify({
-        gekoppeld: Boolean(inst.homeyUrl), bereikt: homey.bereikt, fouten: homey.fouten, leeg: homey.huis.leeg, bel, berichten: berichten.lijst,
+        gekoppeld: Boolean(inst.homeyUrl), bereikt: homey.bereikt, fouten: homey.fouten, leeg: homey.huis.leeg, bel, berichten: berichten.lijst, apparaten: loop.bezig(getoond()),
+        // Alleen of er iemand is, niet welke sensor het ziet.
+        iemand: bij.length ? iemandBij(homey.huis, bij) : undefined,
         // Wie er thuis is gaat alleen naar een scherm dat het toont.
         kanMensen: teZien().length > 0, mensen: metMensen ? teZien().map(({ foto, ...m }) => ({ ...m, foto: Boolean(foto) })) : undefined, thuis: (Object.hasOwn(keuzes.plaatsen, plek ?? '') && keuzes.plaatsen[plek].thuis) || [], thuisUit: keuzes.thuisUit, thuisCamera: keuzes.thuisCamera, plek: homey.huis.plaatsen.find(p => p.id === plek) ?? null,
         plaatsen: homey.huis.plaatsen, // Een meter die even weg is houdt zijn scherm zolang er een grafiek is.
@@ -653,7 +658,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       return json({ ...energie.overzicht(), ...stand, ...(!homey.bereikt && { w: null, zonW: null }), uur: new Date(nu()).getHours(), tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone })
     }
     if (pad === '/api/koppelen') return json(koppelStand(beheer))
-    if (pad === '/api/huis') { const q = new URL(req.url, 'http://x').searchParams; return homey ? volg(q.get('plek'), q.has('mensen'), q.has('beweging'), res) : stop(503, 'Homey is niet ingesteld') }
+    if (pad === '/api/huis') { const q = new URL(req.url, 'http://x').searchParams; return homey ? volg(q.get('plek'), q.has('mensen'), q.has('beweging'), q.get('bij')?.split(',').slice(0, 50) ?? [], res) : stop(503, 'Homey is niet ingesteld') }
     if (pad === '/api/instellingen') {
       if (inst.homeyUrl) await homey?.werkBij() // een net gemaakte flow moet meteen in de lijst staan
       const albums = inst.immichUrl ? await immich('/albums').then(r => r.json()).then(l => l.map(a => ({ naam: a.albumName, aantal: a.assetCount })).sort((a, b) => a.naam.localeCompare(b.naam)), () => null) : []
@@ -663,6 +668,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
         keuzes, immich: Boolean(inst.immichUrl), eigenFotos: eigen.lijst.size, albums, mensen: (homey?.huis.mensen ?? []).map(({ id, naam }) => ({ id, naam })), bereikt: Boolean(homey?.bereikt), fouten: homey?.fouten ?? [], plaatsen: homey?.huis.plaatsen ?? [],
         vanzelf: Object.fromEntries((homey?.huis.plaatsen ?? []).map(p => [p.id, [...vanzelfOp(homey.huis, p.id)]])),
         dingen: [...(homey?.huis.dingen.values() ?? [])].map(d => ({ id: d.id, soort: d.soort, naam: d.naam, waar: zones.get(d.zone) ?? '', huis: Boolean(SOORTEN[d.soort].huis), vast: Boolean(SOORTEN[d.soort].vast), vanzelf: d.vanzelf, beschikbaar: d.beschikbaar, icoon: icoonAdres(d) })),
+        apparaten: (homey?.huis.apparaten ?? []).map(a => ({ id: a.id, soort: 'apparaat', naam: a.naam, waar: zones.get(a.zone) ?? '', huis: true, vanzelf: true, icoon: icoonAdres(a) })),
       })
     }
     const [, speaker] = pad.match(/^\/hoes\/([\w-]+)$/) ?? []
@@ -672,7 +678,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     const [, wie] = pad.match(/^\/wie\/([\w-]+)$/) ?? []
     if (wie) return stuurGezicht(homey && teZien().find(m => m.id === wie)?.foto)
     const [, getekend] = pad.match(/^\/icoon\/([\w-]+)$/) ?? []
-    if (getekend) return stuurIcoon(homey?.huis.dingen.get(getekend)?.icoon)
+    if (getekend) return stuurIcoon((homey?.huis.dingen.get(getekend) ?? homey?.huis.apparaten.find(a => a.id === getekend))?.icoon)
     const [, bekeken] = pad.match(/^\/camera\/([\w-]+)\/plaatje$/) ?? []
     if (bekeken) return stuurPlaatje(homey?.bereikt && opPlek(homey.huis, null, keuzes).find(d => d.id === bekeken)?.plaatje, 'no-store')
     const [, camera] = pad.match(/^\/camera\/([\w-]+)$/) ?? []

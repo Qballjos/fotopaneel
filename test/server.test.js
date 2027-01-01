@@ -45,6 +45,7 @@ async function start(t, { paginas = [[foto('a')]], albums = [{ id: 'album-1', al
   const inst = leesInstellingen({ ...ENV, GEGEVENS: map, ...env })
   if (env.FFMPEG) inst.ffmpeg = env.FFMPEG
   if (env.STILTE) inst.stilte = env.STILTE
+  if (env.MINUUT) inst.minuut = env.MINUUT
   const server = maakServer(inst, haal, () => s.tijd, homey).listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => { homey?.stop(); server.close(); server.closeAllConnections() })
@@ -482,4 +483,26 @@ test('gaat het scherm weg voordat de foto er is, dan stopt het ophalen ook', asy
   })
   await assert.rejects(s.get('/foto/a', { signal: weg.signal }))
   assert.equal(await Promise.race([gestopt, new Promise(k => setTimeout(k, 1000, false))]), true)
+})
+
+test('een apparaat dat loopt staat op het scherm, en is het klaar dan komt er één bericht', async t => {
+  const api = nepApi(), s = await start(t, { api, env: { MINUUT: 20 } })
+  const beeld = async q => { const c = new AbortController(), r = await s.get(`/api/huis?${q}`, { signal: c.signal }), { value } = await r.body.getReader().read(); c.abort(); return JSON.parse(new TextDecoder().decode(value).slice(6)) }
+  const wacht = ms => new Promise(r => setTimeout(r, ms)), berichten = async () => (await beeld('plek=salon')).berichten.map(b => [b.tekst, b.klaar])
+  const eerst = await beeld('plek=salon')
+  assert.deepEqual([eerst.apparaten, eerst.iemand], [[], undefined])
+  api.meld('wasmachine', 'operational_state', 'running'); api.meld('wasmachine', 'progress', 98)
+  assert.deepEqual((await beeld('plek=salon')).apparaten, [{ id: 'wasmachine', naam: 'Wasmachine', deel: 98, rest: null }])
+  await wacht(60)
+  api.meld('wasmachine', 'operational_state', 'stopped'); api.meld('wasmachine', 'progress', null)
+  await wacht(150)
+  assert.deepEqual(await berichten(), [['Wasmachine', true]])
+  api.meld('wasmachine', 'operational_state', 'running')
+  await wacht(60)
+  assert.deepEqual(await berichten(), [], 'een nieuwe was haalt het bericht weg')
+  // Het scherm hoort of er iemand is, maar niet welke sensor dat zag.
+  const bij = await beeld('plek=boven&bij=aanwezig')
+  assert.equal(bij.iemand.nu, false)
+  assert.ok(!bij.dingen.some(d => d.soort === 'beweging'))
+  assert.equal((await beeld('plek=boven&bij=bestaat-niet')).iemand, null)
 })

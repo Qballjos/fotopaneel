@@ -23,12 +23,12 @@ export function maakBerichten(map, nu = Date.now) {
   return {
     /** Van de laatste dag, het nieuwste eerst. */
     get lijst() { return vers() },
-    /** Geeft false als er niets te tonen is. Staat dezelfde tekst er al, dan komt de nieuwe ervoor in de plaats. */
-    zet(ruw) {
+    /** `klaar`: de tekst is de naam van een apparaat dat klaar is; elk scherm maakt er een zin van in zijn eigen taal. Geeft false als er niets te tonen is. Staat dezelfde tekst er al, dan komt de nieuwe ervoor in de plaats. */
+    zet(ruw, klaar) {
       const tekens = [...ruw.replace(/[\p{Cc}\s]+/gu, ' ').trim()], tekst = tekens.length > LENGTE ? `${tekens.slice(0, LENGTE - 1).join('').trim()}…` : tekens.join('')
       if (!/[^\p{Z}\p{C}]/u.test(tekst)) return false
       const op = nu()
-      bewaar([{ id: `bericht-${Math.max(op, ...lijst.map(b => Number(b.id.slice(8)) + 1 || 0))}`, tekst, op }, ...vers().filter(b => b.tekst !== tekst)].slice(0, MAX))
+      bewaar([{ id: `bericht-${Math.max(op, ...lijst.map(b => Number(b.id.slice(8)) + 1 || 0))}`, tekst, op, klaar }, ...vers().filter(b => b.tekst !== tekst || b.klaar !== klaar)].slice(0, MAX))
       return true
     },
     gezien(id) { if (lijst.some(b => b.id === id)) bewaar(vers().filter(b => b.id !== id)) },

@@ -4,7 +4,7 @@ const VERVERS = 5 * 60_000, OPNIEUW = 30_000, SENSOR = ['contact', 'beweging']
 
 /** `maakApi` geeft een verbinding van homey-api, of een nagemaakte in de testen. */
 export function maakHomey(maakApi, { ververs = VERVERS, opnieuw = OPNIEUW } = {}) {
-  let api = null, huis = { plaatsen: [], dingen: new Map(), leeg: [], mensen: [] }, bereikt = false, fouten = [], wekker = null, bezig = null, dicht = false
+  let api = null, huis = { plaatsen: [], dingen: new Map(), leeg: [], mensen: [], apparaten: [] }, bereikt = false, fouten = [], wekker = null, bezig = null, dicht = false
   const luisteraars = new Set(), gekoppeld = new Map()
   const meld = () => { for (const fn of luisteraars) fn() }
 
@@ -17,10 +17,13 @@ export function maakHomey(maakApi, { ververs = VERVERS, opnieuw = OPNIEUW } = {}
     d.op = nu
   }
 
+  const koppelStil = (sleutel, apparaat, caps, zoek) => void gekoppeld.set(sleutel, Object.entries(caps).map(([k, c]) => apparaat.makeCapabilityInstance(c, waarde => { const d = zoek(); if (d) d.waarden[k] = waarde })))
+  const bijApparaat = id => `apparaat ${id}`
+
   function koppel(apparaat, ding) {
     if (gekoppeld.has(ding.id)) return
     // Een meter meldt zich elke paar seconden. Die stand wordt alleen onthouden: anders krijgt elk scherm steeds het hele huis opnieuw.
-    if (ding.caps) return void gekoppeld.set(ding.id, Object.entries(ding.caps).map(([k, c]) => apparaat.makeCapabilityInstance(c, waarde => { const d = huis.dingen.get(ding.id); if (d) d.waarden[k] = waarde })))
+    if (ding.caps) return koppelStil(ding.id, apparaat, ding.caps, () => huis.dingen.get(ding.id))
     const standen = SOORTEN[ding.soort].lees.filter(c => c in ding.waarden)
     gekoppeld.set(ding.id, standen.map(c => apparaat.makeCapabilityInstance(c, waarde => {
       const d = huis.dingen.get(ding.id)
@@ -62,8 +65,10 @@ export function maakHomey(maakApi, { ververs = VERVERS, opnieuw = OPNIEUW } = {}
       const was = SENSOR.includes(d.soort) && vorig.dingen.get(d.id)
       if (was && Object.keys(d.waarden).every(c => was.waarden[c] === d.waarden[c])) d.op = Math.min(was.op || d.op, d.op)
     }
-    for (const [id, koppelingen] of gekoppeld) if (!huis.dingen.has(id)) { koppelingen.forEach(k => k.destroy()); gekoppeld.delete(id) }
+    const blijft = new Set([...huis.dingen.keys(), ...huis.apparaten.map(a => bijApparaat(a.id))])
+    for (const [id, koppelingen] of gekoppeld) if (!blijft.has(id)) { koppelingen.forEach(k => k.destroy()); gekoppeld.delete(id) }
     for (const d of huis.dingen.values()) if (d.waarden) koppel(devices[d.id], d)
+    for (const { id, caps } of huis.apparaten) if (!gekoppeld.has(bijApparaat(id))) koppelStil(bijApparaat(id), devices[id], caps, () => huis.apparaten.find(a => a.id === id))
     bereikt = true
   }
 
@@ -90,7 +95,7 @@ export function maakHomey(maakApi, { ververs = VERVERS, opnieuw = OPNIEUW } = {}
       const oud = api
       for (const k of gekoppeld.values()) k.forEach(x => x.destroy())
       gekoppeld.clear()
-      api = null; huis = { plaatsen: [], dingen: new Map(), leeg: [], mensen: [] }; bereikt = false; fouten = []
+      api = null; huis = { plaatsen: [], dingen: new Map(), leeg: [], mensen: [], apparaten: [] }; bereikt = false; fouten = []
       meld()
       try { await oud?.disconnect?.() } catch { /* de vorige Homey is misschien al weg */ }
       if (verbind) await werkBij()
