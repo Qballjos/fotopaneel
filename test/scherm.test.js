@@ -170,6 +170,17 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
     await tot(`document.body.classList.contains('dag') === ${!donker} && !document.querySelector('#kopie')`, donker ? 'Donker' : 'Licht')
     assert.equal(await vraag("JSON.parse(localStorage.getItem('scherm')).thema"), donker ? 'donker' : 'licht')
   }
+  // Zonder moods, met camera en muziek: de thermostaat blijft heel en niets schuift onder de knoppen.
+  await vraag("fetch('/api/instellingen').then(r => r.json()).then(({ keuzes: k }) => { k.huis.erbij = [...new Set([...k.huis.erbij, 'cam-rtsp'])]; return fetch('/api/instellingen', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(k) }) }).then(r => r.status)")
+  for (const thuisUit of [['mood'], ['mood', 'lamp', 'speaker']]) {
+    await vraag(`localStorage.setItem('scherm', JSON.stringify({ taal: 'nl', regio: 'NL', stijl: 'porselein', thuisUit: ${JSON.stringify(thuisUit)} }))`)
+    await open(basis)
+    await tot("document.body?.classList.contains('met-foto') && document.querySelector('#vel .camera') && document.querySelector('#vel .putkaart .schijf')", 'Thuis zonder moods')
+    await vraag('document.body.click()')
+    const maat = await vraag("(() => { const r = q => document.querySelector(q).getBoundingClientRect(), k = r('#vel .putkaart'), s = r('#vel .putkaart .schijf'), onder = Math.max(...[...document.querySelectorAll('#vel :is(.kaart, .kolomvak)')].map(e => e.getBoundingClientRect().bottom)); return { schijf: s.height / innerHeight, past: s.left >= k.left && s.right <= k.right, vrij: onder <= r('#dok').top + 2 } })()")
+    assert.ok(maat.schijf > .12 && maat.past && maat.vrij, `${thuisUit}: ${JSON.stringify(maat)}`)
+  }
+  await kies('porselein', '#vel .capsules .kolom')
   // In elk thema verandert vegen over de thermostaat de temperatuur; knoppen zijn er niet voor.
   for (const [stijl, kaart] of [['porselein', '.putkaart'], ['homeyview', '.klimaat']]) {
     if (stijl === 'homeyview') await kies(stijl, '#vel .lampkaart')

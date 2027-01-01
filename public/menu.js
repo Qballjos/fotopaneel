@@ -244,8 +244,11 @@ function diepte(vlak, w = vlak.vulling) {
   if (!porselein()) return
   vlak.vulling = w
   const scherm = vlak.classList.contains('scherm'), rand = w * vlak.offsetHeight / parseFloat(getComputedStyle(document.documentElement).fontSize)
-  const droog = tot => scherm ? rand > tot : rand < tot // een scherm hangt van boven naar beneden
-  vlak.classList.toggle('droog', droog(2.2)); vlak.classList.toggle('icoondroog', droog(4.9))
+  // Een scherm hangt van boven naar beneden. Bij de rest schuiven cijfer en icoon mee omhoog zolang de rand er dwars doorheen zou lopen.
+  const droog = scherm ? rand > 2.2 : rand < 2.9, icoondroog = scherm ? rand > 4.9 : rand < 6.3
+  vlak.classList.toggle('droog', droog); vlak.classList.toggle('icoondroog', icoondroog)
+  vlak.style.setProperty('--til', `${!scherm && droog ? Math.max(0, rand - 1.1) : 0}rem`)
+  vlak.style.setProperty('--icoontil', `${!scherm && icoondroog ? Math.max(0, rand - (droog ? 1.8 : 3.45)) : 0}rem`)
 }
 const maten = new ResizeObserver(r => r.forEach(x => diepte(x.target)))
 /** Een staande capsule in Porselein. `klein`: de tekst onder de naam. */
@@ -900,7 +903,7 @@ function thuisPorselein(lijst, knoppen) {
   const capsules = [...lijst.filter(k => k.el.classList.contains('kolomvak')), ...breed.flatMap(k => k.volume ?? [])]
   const namen = klimaat.length > 1 ? ' metnaam' : '' // bij één thermostaat is wel duidelijk welke
   if (!breed.length && klimaat.length) breed.push(klimaat.shift())
-  const rij = knoppen.length ? [vak('rij', knoppen)] : [], naast = breed.length < 2 // met twee kaarten links is er onderaan alleen plaats voor een rij
+  const rij = knoppen.length ? [vak('rij', knoppen)] : [], naast = breed.length < 2 || !rij.length // met twee kaarten links is er onderaan alleen plaats voor een rij
   const rechts = [...(klimaat.length ? [vak('putten', klimaat)] : []), ...(capsules.length ? [vak('capsules', capsules)] : [])]
   const links = [...(breed.length ? [vak('breed', breed)] : []), ...(naast ? rij : [])]
   return [el('div', { class: `thuis${naast ? '' : ' metrij'}${namen}` }, ...(links.length ? [el('div', { class: 'kant' }, ...links)] : []), ...(rechts.length ? [el('div', { class: 'kant smal' }, ...rechts)] : []), ...(naast ? [] : rij))]
