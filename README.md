@@ -166,7 +166,7 @@ HomeyView spreekt Nederlands, Engels, Duits, Frans en Spaans. De taal en de regi
 - **Taal**: alle teksten, ook de klok Woorden. Een nieuwe installatie volgt de taal van de browser. Een installatie van vóór de taalkeuze blijft Nederlands.
 - **Regio**: 12 of 24 uur, °C of °F, de eerste dag van de week en hoe datums en getallen eruitzien. Kies je niets, dan geldt het land van de tijdzone van de container (`TZ`).
 
-Namen van apparaten, kamers, moods en flows komen uit Homey, net als de omschrijving van het weer. Die blijven in de taal waarin Homey ze geeft. Een vertaling verbeteren kan in `public/talen`; links staat de Nederlandse tekst, rechts de vertaling.
+Namen van apparaten, kamers, moods en flows komen uit Homey, net als de omschrijving van het weer. Die blijven in de taal waarin Homey ze geeft. Een vertaling verbeteren kan in `public/talen`; links staat de Nederlandse tekst, rechts de vertaling. De teksten van de site staan op dezelfde manier in `docs/talen.js`.
 
 ### Thema
 

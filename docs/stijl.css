@@ -24,6 +24,11 @@ h3 { font-size: 1.45rem; letter-spacing: -.025em; line-height: 1.25 }
 .knoppen { display: flex; gap: .8rem; flex-wrap: wrap }
 .knop { display: inline-flex; align-items: center; min-height: 3.5rem; padding: 0 1.7rem; border-radius: 1.75rem; font-weight: 600; text-decoration: none; background: rgb(255 255 255 / .16); box-shadow: inset .07rem .07rem .05rem rgb(255 255 255 / .4), inset -.06rem -.06rem .05rem rgb(255 255 255 / .2); backdrop-filter: blur(18px) }
 .knop.eerst { background: linear-gradient(30deg, #b801d4, #e0003e 65%); }
+select.knop { -webkit-appearance: none; appearance: none; border: 0; padding-right: 3.2rem; background: rgb(255 255 255 / .16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 1.5rem center / .8rem; color: #fff; font: 600 1em Inter, sans-serif; letter-spacing: inherit; cursor: pointer }
+.knop option { color: #15161c; background: #fff }
+/* Tot de vertaling er is blijft de pagina even leeg, hoogstens 2 seconden. */
+html:not([lang=nl]):not(.klaar) body { animation: wacht 2s step-end }
+@keyframes wacht { from { visibility: hidden } }
 .knop:hover { filter: brightness(1.15) }
 
 /* Elk moment van de dag heeft de vervaagde foto van dat moment als achtergrond, zoals het menu van het paneel. */

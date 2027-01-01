@@ -1,3 +1,23 @@
+// Het Nederlands staat in index.html; talen.js heeft de rest. Links en code blijven staan, alleen de tekst verandert.
+const taal = document.documentElement.lang, kolom = ['en', 'de', 'fr', 'es'].indexOf(taal), kies = document.getElementById('taal')
+if (kolom >= 0) {
+  const woorden = await import('./talen.js').then(m => m.default, () => ({}))
+  const kaal = s => s.replace(/\s+/g, ' ').trim(), t = s => woorden[kaal(s)]?.[kolom] ?? s
+  document.title = t(document.title)
+  for (const naam of ['alt', 'data-alt', 'data-uitleg', 'aria-label', 'content']) for (const e of document.querySelectorAll(`[${naam}]`)) e.setAttribute(naam, t(e.getAttribute(naam)))
+  for (const e of document.querySelectorAll('h1, h2, h3, p, li, dt, dd, a.knop')) {
+    const delen = [...e.children], nl = [...e.childNodes].map(n => n.nodeType === 3 ? n.data : `{${n.textContent}}`).join('')
+    e.replaceChildren(...t(nl).split(/[{}]/).map((s, i) => { if (i % 2) delen[(i - 1) / 2].textContent = s; return i % 2 ? delen[(i - 1) / 2] : s }))
+  }
+  for (const b of document.querySelectorAll('.dok button')) b.lastChild.data = t(b.lastChild.data)
+}
+document.documentElement.classList.add('klaar')
+kies.value = taal
+kies.addEventListener('change', () => {
+  try { localStorage.setItem('homeyview-taal', kies.value) } catch { /* dan alleen in het adres */ }
+  location.search = `?taal=${kies.value}`
+})
+
 // De cijfers zijn dezelfde hartlijnen als in public/klok.js. Kopie, want deze map staat los op GitHub Pages.
 const B = 188, R = 94, H = 538, kap = (x, y, om = 1) => `A${R} ${R} 0 0 ${om} ${x} ${y}`
 const VORM = [

@@ -13,6 +13,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="beeld/icoon.svg" type="image/svg+xml">
+<script>
+// De taal: uit het adres (?taal=de), anders de vorige keuze, anders die van de browser, en anders Engels.
+(() => {
+  let eerder; try { eerder = localStorage.getItem('homeyview-taal') } catch {}
+  document.documentElement.lang = [new URLSearchParams(location.search).get('taal'), eerder, ...navigator.languages].map(t => (t || '').slice(0, 2).toLowerCase()).find(t => ['nl', 'en', 'de', 'fr', 'es'].includes(t)) ?? 'en'
+})()
+</script>
 <link rel="stylesheet" href="stijl.css">
 <script src="site.js" type="module"></script>
 </head>
@@ -27,7 +34,7 @@
       <h1>HomeyView</h1>
       <p>Een fotolijst voor in huis, met je eigen foto's en de tijd erachter. Tik erop en je bedient je lampen, muziek, camera's en meer via Homey.</p>
     </div>
-    <div class="knoppen"><a class="knop eerst" href="#zelf">Zelf installeren</a><a class="knop" href="https://github.com/Qballjos/homeyview">Bekijk de code</a></div>
+    <div class="knoppen"><a class="knop eerst" href="#zelf">Zelf installeren</a><a class="knop" href="https://github.com/Qballjos/homeyview">Bekijk de code</a><select id="taal" class="knop" aria-label="Taal"><option value="nl" lang="nl">Nederlands</option><option value="en" lang="en">English</option><option value="de" lang="de">Deutsch</option><option value="fr" lang="fr">Français</option><option value="es" lang="es">Español</option></select></div>
   </div>
 </header>
 
