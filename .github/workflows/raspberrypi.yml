@@ -31,5 +31,5 @@ jobs:
           cd uit
           sha256sum homeyview-raspberrypi.img.xz > homeyview-raspberrypi.img.xz.sha256
           gh release create "pi-$(date +%F)-${GITHUB_SHA::7}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Raspberry Pi $(date +%F)" \
-            --notes 'Image voor de Raspberry Pi 3B, 4 en 5. Open `homeyview.rpi-imager-manifest` met Raspberry Pi Imager 2, zie de README.' \
+            --notes 'Image voor de Raspberry Pi 3B, 4 en 5. Open `homeyview.rpi-imager-manifest` met Raspberry Pi Imager 2, zie handleiding/installeren.md.' \
             homeyview-raspberrypi.img.xz homeyview-raspberrypi.img.xz.sha256 homeyview.rpi-imager-manifest

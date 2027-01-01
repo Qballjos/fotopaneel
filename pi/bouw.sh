@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Maakt een image voor de Raspberry Pi (3B en nieuwer) uit Raspberry Pi OS Lite, met HomeyView er al in.
 # Als root, op Linux met een arm64-processor: pi/bouw.sh <container als .tar> <map voor het resultaat>
-# Op een Mac: zie README, "Het image zelf bouwen".
+# Op een Mac: zie handleiding/ontwikkelen.md.
 set -euo pipefail
 BEELD=$1 UIT=$(realpath "$2") HIER=$(cd "$(dirname "$0")" && pwd)
 NAAM=2026-12-24-raspios-trixie-arm64-lite
