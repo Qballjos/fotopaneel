@@ -65,6 +65,14 @@ figcaption { margin-top: .9rem; font-size: 1.05rem; color: rgb(255 255 255 / .8)
 #video { display: block; width: 100%; height: auto; margin-top: 2rem; background: #0b0a12 }
 .stappen { margin-top: 3rem; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem clamp(2rem, 6vw, 6rem) }
 .stappen article { min-width: 0 }
+#fotolijst { margin-top: var(--los) }
+.assistent { margin-top: 2rem; padding: 2rem; border-radius: 1.2rem; background: #fff }
+.assistent p:not(.opdracht) { max-width: 46rem; margin-top: 1.4rem }
+.assistent .opdracht { margin-top: .7rem; padding: 1rem 1.2rem; border-radius: .8rem; background: #15161c; color: #fff; font: 500 .95rem/1.7 ui-monospace, Menlo, monospace; overflow-wrap: anywhere }
+#zelf .assistent .knop { margin-top: .8rem; background: #15161c; box-shadow: none; border: 0; font: inherit; font-weight: 600; cursor: pointer }
+.zelfdoen { margin-top: 3rem }
+.zelfdoen + .stappen { margin-top: 1.6rem }
+.zelfdoen + .stappen pre { white-space: pre-wrap; overflow-wrap: anywhere }
 .stappen .pi { grid-column: 1 / -1; padding: 2rem; border-radius: 1.2rem; background: #fff }
 .stappen .pi p { max-width: 46rem }
 #zelf .stappen .knop { margin-top: 1rem; background: #15161c; box-shadow: none; border: 0; font: inherit; font-weight: 600; cursor: pointer }

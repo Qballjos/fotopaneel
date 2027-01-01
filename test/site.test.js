@@ -34,3 +34,13 @@ test('de demo op de site is het scherm van nu', () => {
   assert.equal(er, bestanden.size, 'draai: node demo.mjs')
   for (const [nl, rij] of Object.entries(huisnamen)) assert.ok(rij.length === 4 && rij.every(Boolean), nl)
 })
+
+test('de fotolijst klaarmaken: dezelfde opdrachten in dezelfde volgorde op de site, in de README en voor Claude en ChatGPT', () => {
+  const lees = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), readme = lees('README.md')
+  const adb = s => [...s.matchAll(/^(?: *<pre>)?((?:adb (?!version)|curl -O).*?)(?:<\/pre>)?$/gm)].map(m => m[1])
+  const site = adb(lees('docs/index.html').split('id="fotolijst"')[1]), ai = adb(lees('docs/scherm.md').split('## Step 7')[0])
+  assert.equal(site.length, 19)
+  assert.deepEqual(adb(readme.split('### De fotolijst klaarmaken')[1].split('**Terugdraaien.**')[0]), site)
+  assert.deepEqual([...ai].sort(), [...site].sort()) // de assistent haalt de app eerder op, om de server te controleren
+  assert.ok(ai.findIndex(r => r.includes('setprop')) < ai.findIndex(r => r.includes('disable-user')), 'eerst adb vastzetten, dan pas Frameo uit')
+})

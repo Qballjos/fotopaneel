@@ -2,6 +2,8 @@
 // Het scherm en de regels voor het huis zijn de echte; die zet demo.mjs in app/.
 import { maakHomey } from './app/homey.js'
 import { kaart, opPlek, toegestaan } from './app/huis.js'
+import { volgApparaten } from './app/apparaten.js'
+import { luchtPerKamer } from './app/lucht.js'
 import { nepApi } from './app/nephomey.js'
 import woorden from './woorden.js'
 
@@ -32,7 +34,9 @@ const huis = {
     ding('dakraam', 'blinds', 'slaap', 'Dakraam', [cap('windowcoverings_set', .4, deel)]), ding('gordijn', 'curtain', 'woon', 'Gordijn', [cap('windowcoverings_set', 1, deel)]),
     ding('terras', 'sunshade', 'onder', 'Terrasscherm', [cap('windowcoverings_state', 'idle', keuze(['up', 'Omhoog'], ['idle', 'Stil'], ['down', 'Omlaag']))]),
     ding('vriezer', 'socket', 'keuken', 'Vriezer', [cap('onoff', true)]), ding('koffie', 'socket', 'keuken', 'Koffie', [cap('onoff', false)]),
+    ding('vaatwasser', 'dishwasher', 'keuken', 'Vaatwasser', [cap('progress', 78, lees()), cap('remaining_time', 25, { ...lees(), units: 'min' })]),
     sensor('achterdeur', 'onder', 'Achterdeur', 'alarm_contact', true, 12 * MIN), sensor('voor', 'onder', 'Voordeur', 'alarm_contact', false, 2 * UUR), sensor('keukenraam', 'keuken', 'Keukenraam', 'alarm_contact', false, 5 * UUR), sensor('slaapraam', 'slaap', 'Slaapkamerraam', 'alarm_contact', false, 8 * UUR),
+    sensor('lucht-bad', 'bad', 'Badkamer', 'measure_humidity', 74, 0), sensor('lucht-woon', 'woon', 'Woonkamer', 'measure_humidity', 48, 0), ding('lucht-slaap', 'sensor', 'slaap', 'Slaapkamer', [cap('measure_humidity', 55, lees()), cap('measure_co2', 860, lees())]),
     sensor('loop-woon', 'woon', 'Woonkamer', 'alarm_motion', true, 0), sensor('loop-keuken', 'keuken', 'Keuken', 'alarm_motion', false, 4 * MIN), sensor('loop-boven', 'boven', 'Boven', 'alarm_motion', false, 95 * MIN),
     ding('camera', 'camera', 'onder', 'Voordeur', [], { videos: [{ type: 'camera', id: 'main', title: 'Live', videoObj: { id: 'camera', type: 'rtsp' } }], images: [{ type: 'camera', imageObj: { url: '/api/image/camera' } }] }),
     ding('meter', 'sensor', 'huis', 'Thuis', [cap('measure_power', 0, lees()), cap('meter_power.imported', 1, lees()), cap('meter_power.exported', 1, lees())], { energyObj: { cumulative: true, cumulativeImportedCapability: 'meter_power.imported', cumulativeExportedCapability: 'meter_power.exported' } }),
@@ -53,7 +57,7 @@ api.devices.setCapabilityValue = async o => {
   if (!stap) return zetStand(o)
   api.meld(o.deviceId, 'speaker_track', NUMMERS[(NUMMERS.indexOf(huis.devices[o.deviceId].capabilitiesObj.speaker_track.value) + stap) % 3])
 }
-const klaar = homey.werkBij()
+const klaar = homey.werkBij(), loop = volgApparaten(() => {}, () => {})
 
 // ---------- weer, agenda en energie, steeds rond vandaag ----------
 const begin = (n = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d }, dag = d => d.toLocaleDateString('sv')
@@ -76,7 +80,9 @@ function energie() {
   const u = new Date().getHours()
   const uur = (h, n) => { const zon = h > 7 && h < 20 ? Math.sin((h - 7) / 13 * Math.PI) * (1.3 + Math.sin(n * 1.7) * .7) : 0, thuis = .25 + (h > 16 && h < 23 ? 1.1 : h > 5 && h < 9 ? .6 : 0); return { van: Math.max(0, thuis - zon), naar: Math.max(0, zon - thuis), zon } }
   const som = n => Array.from({ length: n ? 24 : u + 1 }, (_, h) => uur(h, n)).reduce((a, b) => ({ van: a.van + b.van, naar: a.naar + b.naar, zon: a.zon + b.zon })), net = uur(u, 0)
-  return { sinds: +begin(-30), uren: Array.from({ length: 24 }, (_, h) => h <= u ? uur(h, 0) : null), dagen: Array.from({ length: 31 }, (_, i) => ({ dag: dag(begin(i - 30)), ...som(30 - i) })), w: Math.round((net.van - net.naar) * 1000), zonW: Math.round(net.zon * 1000), uur: u, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone }
+  // Goedkoop in de nacht en als de zon schijnt, duur rond het eten.
+  const prijs = { munt: 'EUR', kaal: false, uren: Array.from({ length: 48 }, (_, i) => { const h = i % 24; return { van: +begin() + i * UUR, prijs: .27 - .07 * Math.exp(-((h - 3) ** 2) / 8) - .13 * Math.exp(-((h - 13) ** 2) / 9) + .12 * Math.exp(-((h - 19) ** 2) / 5) + (i > 23 ? .01 : 0) } }) }
+  return { prijs, sinds: +begin(-30), uren: Array.from({ length: 24 }, (_, h) => h <= u ? uur(h, 0) : null), dagen: Array.from({ length: 31 }, (_, i) => ({ dag: dag(begin(i - 30)), ...som(30 - i) })), w: Math.round((net.van - net.naar) * 1000), zonW: Math.round(net.zon * 1000), uur: u, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone }
 }
 
 // ---------- wat het scherm aan de server vraagt ----------
@@ -119,7 +125,8 @@ window.EventSource = class extends EventTarget {
     const stuur = () => {
       const zones = new Map(homey.huis.plaatsen.map(p => [p.id, p.naam]))
       this.onmessage?.({ data: JSON.stringify({
-        nu: nu(), gekoppeld: true, bereikt: true, fouten: [], leeg: [], bel: null, berichten, kanMensen: false, thuis: [], thuisUit: [], plek: homey.huis.plaatsen.find(p => p.id === plek) ?? null, plaatsen: homey.huis.plaatsen,
+        nu: nu(), gekoppeld: true, bereikt: true, fouten: [], leeg: [], bel: null, berichten, apparaten: loop.bezig(homey.huis.apparaten), prijs: true,
+        lucht: luchtPerKamer(homey.huis.lucht, homey.huis.plaatsen, nu()).map(k => ({ ...k, luchten: k.vocht >= 70 || undefined })), kanMensen: false, thuis: [], thuisUit: [], plek: homey.huis.plaatsen.find(p => p.id === plek) ?? null, plaatsen: homey.huis.plaatsen,
         dingen: opPlek(homey.huis, plek, keuzes).map(d => d.soort === 'stroom' ? { id: d.id, soort: d.soort, naam: d.naam, waar: '', beschikbaar: true, waarden: {}, opties: {} } : kaart(d, plek, zones)),
       }) })
     }
@@ -140,5 +147,5 @@ for (const soort of [HTMLImageElement, HTMLMediaElement]) {
   soort.prototype.setAttribute = function (naam, s) { zet.call(this, naam, naam === 'src' ? bestand(s) : s) }
 }
 // Instellen en koppelen gaat over een eigen scherm.
-document.getElementById('instellen').style.display = 'none'
+document.head.append(Object.assign(document.createElement('style'), { textContent: '#instellen { display: none !important } @media (orientation: landscape) { .porselein #knoppen { grid-template-columns: 1fr 1fr !important } .porselein #knoppen .rond { grid-column: auto !important } }' }))
 if (vraag.has('open')) { const wacht = setInterval(() => { if (document.body.classList.contains('met-foto')) { clearInterval(wacht); document.body.click() } }, 200) }

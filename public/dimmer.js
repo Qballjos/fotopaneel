@@ -36,10 +36,10 @@ try {
 } catch { /* geen lichtsensor */ }
 export const metSensor = () => lux !== null
 
-/** `n`: hoe donker het om het scherm is; laat weg voor nu. */
-export function dim(zon, n = schemer(lux, zon, Date.now())) {
+/** `n`: hoe donker het om het scherm is; laat weg voor nu. `verlaten`: er is niemand, dus zo donker als het kan. */
+export function dim(zon, n = schemer(lux, zon, Date.now()), verlaten = false) {
   if (!laag) { laag = document.createElement('div'); laag.id = 'dimmer'; document.body.append(laag) }
-  let licht = stand('dag') * (1 - n) + stand('avond') * n
+  let licht = verlaten ? 0 : stand('dag') * (1 - n) + stand('avond') * n
   if (globalThis.android) {
     const { classList: b } = document.body
     if (b.contains('nacht') && !b.contains('open')) licht = Math.min(stand('avond'), .23)

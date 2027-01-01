@@ -1,4 +1,4 @@
-import { alsDeel, anderStil, berichten, houVol, inRust, isBleek, isStil, kleurVan, lampDeel, langOpen, maandrooster, metBeweging, metMensen, opWiel, pasMensen, restTijd, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, wanneer, wekkerGaat, zetStilKeuze } from './regels.js'
+import { alsDeel, anderStil, apparaatZin, berichten, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, lampDeel, langOpen, maandrooster, metBeweging, metMensen, naastElkaarLive, opWiel, pasMensen, prijsdelen, restTijd, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, wekkerGaat, zetStilKeuze } from './regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from './piep.js'
 import { draai, opRand, schuif, schuiftZelf } from './schuif.js'
 import { klokTekst, notatie, nu as regio, t, warmte } from './taal.js'
@@ -40,16 +40,16 @@ const TABS = {
   lamp: [t('Lampen'), 'lamp', 'linear-gradient(#ffb020,#f07f00)'],
   zonwering: [t('Zonwering'), 'zonwering', 'linear-gradient(#2f94e0,#1b5fa8)'],
   klimaat: [t('Klimaat'), 'klimaat', 'linear-gradient(#ff8a3c,#f4511e)'],
-  camera: [t('Camera\'s'), 'camera', 'linear-gradient(#247bd2,#25ace8)'],
   speaker: [t('Muziek'), 'speaker', 'linear-gradient(#8a4be0,#5e2bb8)'],
-  schakelaar: [t('Schakelaars'), 'schakelaar', 'linear-gradient(#36b37e,#1f7a55)'],
-  mood: [t('Moods'), 'mood', 'linear-gradient(35deg,#b801d4,#ff0046)'],
-  flow: [t('Flows'), 'flow', 'linear-gradient(#4a6cf0,#2c45b8)'],
+  knoppen: [t('Knoppen'), 'schakelaar', 'linear-gradient(#36b37e,#1f7a55)'],
+  veilig: [t('Beveiliging'), 'camera', 'linear-gradient(#247bd2,#25ace8)'],
   stroom: [t('Energie'), 'stroom', 'linear-gradient(#f2b830,#d98a00)'],
-  sensor: [t('Sensoren'), 'deur', 'linear-gradient(#ffb12e,#f08400)'],
-  timer: [t('Timer'), 'timer', 'linear-gradient(#5c5c5e,#3c3c3e)'],
 }
+/** Welk scherm een soort apparaat bedient, als dat niet zijn eigen naam heeft. */
+const BIJ = { camera: 'veilig', contact: 'veilig', beweging: 'veilig', mood: 'knoppen', flow: 'knoppen', schakelaar: 'knoppen' }
+const SOORTKLEUR = { deur: 'linear-gradient(#ffb12e,#f08400)', flow: 'linear-gradient(#4a6cf0,#2c45b8)', schakelaar: 'linear-gradient(#36b37e,#1f7a55)', beweging: 'linear-gradient(#25ace8,#247bd2)' }
 const ALARM = { alarm_smoke: t('Rook'), alarm_co: t('Koolmonoxide'), alarm_heat: t('Hitte'), alarm_water: t('Waterlek') }
+const GLOED = ['rgb(255 157 28 / .64)', 'rgb(150 24 190 / .72)', 'rgb(64 138 220 / .74)', 'rgb(214 20 100 / .62)', 'rgb(40 150 105 / .68)', 'rgb(220 98 36 / .62)']
 const MOODKLEUR = ['#ff9d1c,#ffd98a', '#2a0645,#c501e8', '#2f8df0,#a9dcff', '#b801d4,#ff0046 60%,#ff7f00', '#1f7a55,#8fe0b0', '#7a2d10,#ff8a3c']
 
 let beeld = null, tab = 'thuis', kaarten = [], opbouw = '', achtergrond = () => null
@@ -114,16 +114,17 @@ let kamer = null
 /**
  * Een rij kamerknoppen met daaronder de gekozen kamer. In een kamer zelf vervalt de rij.
  * `klein`: tekst onder een kamernaam. `acties`: knoppen die de hele kamer bedienen. `alles`: ook een knop voor alle kamers samen.
+ * `voor`: de acties gelden alleen voor deze soort, en niet voor alle kamers tegelijk: dan gaat ook de vriezer uit.
  */
-function perKamer(soort, inhoud, { klein, acties = [], alles } = {}) {
-  const dingen = vanSoort(soort), rest = dingen.filter(d => !beeld.plaatsen.some(p => p.id === d.zone)), kleur = TABS[soort][2]
+function perKamer(soorten, inhoud, { klein, acties = [], alles, voor } = {}) {
+  const dingen = soorten.flatMap(vanSoort), rest = dingen.filter(d => !beeld.plaatsen.some(p => p.id === d.zone)), kleur = TABS[tab][2]
   const groepen = [...beeld.plaatsen.map(p => [p.id, p.naam, dingen.filter(d => d.zone === p.id)]), ['', t('Overig'), rest]].filter(g => g[2].length)
-  const met = groepen.length > 1 || beeld.plaatsen.some(p => p.ouder === plek)
-  const alle = ['alles', t('Alles'), dingen], rij = alles && groepen.length > 1 ? [alle, ...groepen] : groepen
+  const met = groepen.length > 1 // één kamer valt er niet te kiezen
+  const alle = ['alles', t('Alles'), dingen], rij = alles ? [alle, ...groepen] : groepen
   const [gekozen, naam, hier] = met ? rij.find(g => g[0] === kamer) ?? rij[0] : alle
   const vers = l => l.map(d => ding(d.id)).filter(d => d?.beschikbaar)
   // Een zonnescherm draai je niet blind uit: dat gaat alleen met zijn eigen knoppen.
-  const samen = hier.filter(d => !d.scherm)
+  const samen = voor && met && gekozen === 'alles' ? [] : hier.filter(d => !d.scherm && (!voor || d.soort === voor))
   // Geen titel: het rondje onderaan zegt al waar je bent. De knoppen voor de hele kamer staan naast de kamers.
   const balk = (...links) => links.length || (acties.length && samen.length) ? [el('div', { class: 'balk' }, ...links, ...(acties.length && samen.length ? [el('div', { class: 'acties' }, ...acties.map(([label, doe]) =>
     el('button', { class: 'glasknop', 'aria-label': `${naam}: ${label}`, onclick: () => vers(samen).forEach(doe) }, label)))] : []))] : []
@@ -474,17 +475,25 @@ function veegtGraden(d0, kaart, svg, o, uitgebreid, mag = () => true) {
   } }
 }
 const DOET = { heat: 'vlam', cool: 'vlok' }
-function klimaatkaart(d0, uitgebreid) {
+/** De standen als knoppen naast elkaar, als het er weinig genoeg zijn om te passen; anders null en blijft het een keuzelijst. */
+function standknoppen(d0) {
+  const [m, ...meer] = standenVan(d0), l = d0.opties[m]?.keuzes
+  if (!l || meer.length || l.length > 3) return null
+  const knoppen = l.map(k => [k.id, el('button', { onclick: () => zet(ding(d0.id), m, k.id) }, k.naam)])
+  return { el: el('div', { class: 'standrij', role: 'group', 'aria-label': t('Stand van {naam}', { naam: d0.naam }) }, ...knoppen.map(k => k[1])), bij: d => { for (const [id, k] of knoppen) k.setAttribute('aria-pressed', stand(d, m) === id) } }
+}
+/** `alleen`: de enige thermostaat op zijn scherm. Die is groot, met zijn standen als knoppen naast elkaar als dat past. */
+function klimaatkaart(d0, uitgebreid, alleen) {
   const s = 'target_temperature', o = d0.opties[s]
-  if (stijl() === 'amethist' || porselein()) return draaikaart(d0, uitgebreid)
+  if (stijl() === 'amethist' || porselein()) return draaikaart(d0, uitgebreid, alleen)
   const vak = el('div')
   vak.innerHTML = '<svg viewBox="0 0 250 236" fill="none" stroke-width="16" stroke-linecap="round"><defs><linearGradient id="portal" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#b801d4"/><stop offset=".55" stop-color="#ff0046"/><stop offset="1" stop-color="#ff7f00"/></linearGradient></defs><path d="M54 196A100 100 0 1 1 196 196" stroke="#fff" stroke-opacity=".13"/><path class="boog" d="M54 196A100 100 0 1 1 196 196" stroke="url(#portal)" pathLength="100"/><text x="128" y="144" text-anchor="middle" stroke="none"></text>' + pijltjes(125, 82, 168) + '</svg>'
   const svg = vak.firstChild, boog = svg.querySelector('.boog'), cijfer = svg.querySelector('text'), nu = el('div', { class: 'stil' })
-  const keuzes = !uitgebreid ? [] : ['thermostat_mode', 'nest_thermostat_mode'].filter(m => d0.opties[m]?.keuzes?.length > 1)
-    .map(m => [m, el('select', { 'aria-label': t('Stand van {naam}', { naam: d0.naam }), onchange: e => zet(ding(d0.id), m, e.target.value) }, ...d0.opties[m].keuzes.map(k => el('option', { value: k.id }, k.naam)))])
-  const kaart = el('div', { class: 'kaart klimaat' }, svg,
+  const rij = alleen ? standknoppen(d0) : null
+  const keuzes = !uitgebreid || rij ? [] : standenVan(d0).map(m => [m, el('select', { 'aria-label': t('Stand van {naam}', { naam: d0.naam }), onchange: e => zet(ding(d0.id), m, e.target.value) }, ...d0.opties[m].keuzes.map(k => el('option', { value: k.id }, k.naam)))])
+  const kaart = el('div', { class: `kaart klimaat${alleen ? ' alleen' : ''}` }, svg,
     el('div', { class: 'naam' }, el('h2', {}, d0.naam), nu),
-    el('div', { class: 'stand' }, ...keuzes.map(k => k[1])),
+    el('div', { class: 'stand' }, ...keuzes.map(k => k[1])), ...(rij ? [rij.el] : []),
     ...(uitgebreid && d0.opties[ECO] ? [el('button', { class: 'glasknop ecoaan', onclick: () => zet(ding(d0.id), ECO, true) }, t('Zet Eco aan'))] : []),
     ...(o ? [el('button', { class: 'glasknop ecouit', onclick: () => zet(ding(d0.id), ECO, false) }, t('Zet Eco uit'))] : []))
   const veeg = o && veegtGraden(d0, kaart, svg, o, uitgebreid)
@@ -497,21 +506,21 @@ function klimaatkaart(d0, uitgebreid) {
       boog.setAttribute('stroke-dasharray', `${alsDeel(o ?? { min: 5, max: 30 }, doel ?? 0) * 100} 200`)
       tekst(nu, !d.beschikbaar ? t('Niet bereikbaar') : [Number.isFinite(meet) ? t('Nu {w}', { w: graden(meet) }) : d.waar, eco && t('Eco')].filter(Boolean).join(' · '))
       kaart.classList.toggle('weg', !d.beschikbaar)
+      rij?.bij(d)
       for (const [m, keuze] of keuzes) if (keuze.value !== stand(d, m)) keuze.value = stand(d, m) ?? ''
     },
   }
 }
 
 /** De thermostaat in Amethist en Porselein. Veeg omhoog of omlaag, of draai aan de rand. */
-function draaikaart(d0, uitgebreid) {
+function draaikaart(d0, uitgebreid, alleen) {
   const s = 'target_temperature', o = d0.opties[s], nu = () => ding(d0.id) ?? d0, knopje = porselein() ? putje() : schijf(KERN)
   const [cijfer] = knopje.el.querySelectorAll('tspan'), binnen = knopje.el.querySelector('.binnen'), teken = icoon('klimaat'), status = el('p', { class: 'status' })
   const standen = ['thermostat_mode', 'nest_thermostat_mode'].filter(m => d0.opties[m]?.keuzes?.length)
-  const keuzes = !uitgebreid ? [] : standen.filter(m => d0.opties[m].keuzes.length > 1)
-    .map(m => [m, el('select', { 'aria-label': t('Stand van {naam}', { naam: d0.naam }), onchange: e => zet(nu(), m, e.target.value) }, ...d0.opties[m].keuzes.map(k => el('option', { value: k.id }, k.naam)))])
+  const rij = alleen ? standknoppen(d0) : null, keuzes = !uitgebreid || rij ? [] : standenVan(d0).map(m => [m, el('select', { 'aria-label': t('Stand van {naam}', { naam: d0.naam }), onchange: e => zet(nu(), m, e.target.value) }, ...d0.opties[m].keuzes.map(k => el('option', { value: k.id }, k.naam)))])
   const eco = d0.opties[ECO] && knop('blad', t('Eco'), () => zet(nu(), ECO, stand(nu(), ECO) !== true))
   const kaart = el('section', { class: `kaart ${porselein() ? 'putkaart' : 'draaikaart'}` }, kuil(teken), knopje.el,
-    el('div', { class: 'voet' }, el('h2', {}, d0.naam), status, ...keuzes.map(k => k[1])), el('div', { class: 'zij' }, ...(eco ? [eco] : [])))
+    el('div', { class: 'voet' }, el('h2', {}, d0.naam), status, ...keuzes.map(k => k[1]), ...(rij ? [rij.el] : [])), el('div', { class: 'zij' }, ...(eco ? [eco] : [])))
   const veeg = o && veegtGraden(d0, kaart, knopje.el, o, uitgebreid, e => !knopje.el.contains(e.target) || !opRand(knopje.el, e))
   if (o) draai(knopje.el, { ...veeg, graden: porselein() ? BOOGP : BOOG })
   return {
@@ -523,12 +532,13 @@ function draaikaart(d0, uitgebreid) {
       cijfer.textContent = Number.isFinite(doel) ? graden(doel).replace('°', '') : '–'
       binnen.textContent = Number.isFinite(meet) ? t('binnen {w}', { w: graden(meet) }) : ''
       // Kun je de stand hier kiezen, dan zegt de keuzeknop hem al.
-      tekst(status, keuzes.length && d.beschikbaar && !inEco ? '' : !d.beschikbaar ? t('Niet bereikbaar') : inEco ? t('Eco') : d0.opties[m]?.keuzes.find(k => k.id === mode)?.naam ?? d.waar)
+      tekst(status, (rij || keuzes.length) && d.beschikbaar && !inEco ? '' : !d.beschikbaar ? t('Niet bereikbaar') : inEco ? t('Eco') : d0.opties[m]?.keuzes.find(k => k.id === mode)?.naam ?? d.waar)
       kaart.dataset.doet = !d.beschikbaar ? '' : inEco ? 'eco' : mode in DOET ? mode : ''
       zetIcoon(teken, inEco ? 'blad' : DOET[mode] ?? 'klimaat')
       kaart.classList.toggle('vast', inEco); veeg?.bij(d)
       eco?.setAttribute('aria-pressed', inEco)
       kaart.classList.toggle('weg', !d.beschikbaar)
+      rij?.bij(d)
       for (const [k, keuze] of keuzes) if (keuze.value !== stand(d, k)) keuze.value = stand(d, k) ?? ''
     },
   }
@@ -713,9 +723,13 @@ function pil(d, kleur, pictogram, onclick, stand2) {
   const e = el('button', { class: 'pil', onclick }, pictogram ? kuil(eigenIcoon(d, pictogram), { kleur }) : el('i', { kleur }), el('span', {}, el('span', {}, d.naam), klein))
   return { id: d.id, el: e, bij(x) { stand2?.(x, e, klein); e.classList.toggle('weg', !x.beschikbaar) } }
 }
-const moodpil = (d, i) => pil(d, `linear-gradient(35deg,${MOODKLEUR[i % MOODKLEUR.length]})`, '', () => start(d, t('{naam} staat aan', { naam: d.naam })))
-const flowpil = d => pil(d, TABS.flow[2], 'flow', () => start(d, t('{naam} gestart', { naam: d.naam })))
-const schakelpil = d => pil(d, TABS.schakelaar[2], 'schakelaar', () => { const x = ding(d.id); if (x.opties.onoff) zet(x, 'onoff', !stand(x, 'onoff')) },
+function moodpil(d, i) {
+  const k = pil(d, `linear-gradient(35deg,${MOODKLEUR[i % MOODKLEUR.length]})`, '', () => start(d, t('{naam} staat aan', { naam: d.naam })))
+  k.el.style.setProperty('--gloed', GLOED[i % GLOED.length])
+  return k
+}
+const flowpil = d => pil(d, SOORTKLEUR.flow, 'flow', () => start(d, t('{naam} gestart', { naam: d.naam })))
+const schakelpil = d => pil(d, SOORTKLEUR.schakelaar, 'schakelaar', () => { const x = ding(d.id); if (x.opties.onoff) zet(x, 'onoff', !stand(x, 'onoff')) },
   (x, e, klein) => { e.setAttribute('aria-pressed', Boolean(stand(x, 'onoff'))); tekst(klein, !x.beschikbaar ? t('Weg##apparaat') : stand(x, 'onoff') ? t('Aan') : t('Uit')) })
 
 // ---------- schermen ----------
@@ -841,15 +855,50 @@ function rondeStap(bereik) {
 }
 function energiescherm() {
   const tegels = el('div', { class: 'tegels' }), uitleg = el('p'), vlak = el('div', { class: 'grafiek', role: 'img' }), as = el('div', { class: 'as' })
-  const keuzes = [['dag', t('Dag')], ['week', t('Week')], ['maand', t('Maand')]].map(([id, naam]) => el('button', { class: 'glasknop', onclick: () => { periode = id; gekozen = -1; vul() }, 'data-periode': id }, naam))
+  const keuzes = [['dag', t('Dag')], ['week', t('Week')], ['maand', t('Maand')], ['prijs', t('Prijs')]].map(([id, naam]) => el('button', { class: 'glasknop', onclick: () => { periode = id; gekozen = -1; vul() }, 'data-periode': id }, naam))
   let gekozen = -1, punten = [], vorige = ''
   const tegel = (merk, naam, getal, eenheid, onder) => el('div', { class: 'kaart tegel' }, el('p', {}, ...(merk ? [el('i', { class: merk })] : []), naam), el('strong', {}, getal, el('small', {}, eenheid)), el('p', {}, onder))
   const watt = w => Math.round(Math.abs(w)).toLocaleString(notatie())
 
+  /** De grafiek zelf: staven omhoog en omlaag vanaf de nullijn. */
+  function teken(eenheid, kleur, neerkleur) {
+    const top = Math.max(.1, ...punten.map(p => p.hoog)), diep = Math.max(0, ...punten.map(p => p.laag)), bereik = top + diep, stap = rondeStap(bereik)
+    const lijnen = []
+    for (let v = -Math.floor(diep / stap); v <= Math.floor(top / stap); v++) {
+      const lijn = el('u', { class: v ? '' : 'nul' }, el('span', {}, eenheid(v * stap + 0, v === Math.floor(top / stap))))
+      lijn.style.top = procent((top - v * stap) / bereik); lijnen.push(lijn)
+    }
+    const staaf = (soort, n, vanaf, neer) => { const s = el('i', { class: `${soort} ${neer ? 'neer' : 'op'}` }); s.style.height = procent(n / bereik); s.style[neer ? 'top' : 'bottom'] = procent(vanaf); return s }
+    vlak.replaceChildren(...lijnen, el('div', { class: 'staven' }, ...punten.map((p, i) => el('div', { class: i === gekozen ? 'gekozen' : '' }, ...(p.hoog ? [staaf(kleur(p), p.hoog, diep / bereik)] : []), ...(p.laag ? [staaf(neerkleur, p.laag, top / bereik, true)] : [])))))
+    as.replaceChildren(...punten.map(p => el('span', {}, p.kort)))
+  }
+  const prijzen = e => e?.prijs && prijsdelen(e.prijs.uren, Date.now() - verschil)
+  /** Wat stroom kost vanaf nu, tot zover de prijzen bekend zijn. */
+  function vulPrijs({ prijs: { munt, kaal }, tijdzone }, p) {
+    const geld = n => n.toLocaleString(notatie(), munt ? { style: 'currency', currency: munt } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    const uurVan = ms => Number(new Date(ms).toLocaleTimeString('nl', { timeZone: tijdzone, hour: '2-digit', hourCycle: 'h23' }).slice(0, 2)), dagVan = ms => new Date(ms).toLocaleDateString('sv', { timeZone: tijdzone })
+    const vanTot = (van, n = 1) => `${dagVan(van) === dagVan(p.komt[0].van) ? '' : `${t('Morgen')}, `}${t('{van} tot {tot}', { van: heelUur(uurVan(van)), tot: heelUur(uurVan(van + n * 3_600_000)) })}`
+    const g = p.goedkoop
+    tegels.replaceChildren(tegel('', t('Nu'), geld(p.nu), '', t('Per kWh')),
+      ...(g ? [tegel('naar', t('Goedkoopste 3 uur'), geld(g.reduce((n, u) => n + u.prijs, 0) / 3), '', vanTot(g[0].van, 3))] : []), tegel('van', t('Duurste uur'), geld(p.duur.prijs), '', vanTot(p.duur.van)))
+    if (punten.length !== p.komt.length) gekozen = -1 // een uur verder wijst hij een andere staaf aan
+    punten = p.komt.map(u => ({ ...u, hoog: Math.max(0, u.prijs), laag: Math.max(0, -u.prijs), heel: vanTot(u.van), kort: uurVan(u.van) % 6 ? '' : heelUur(uurVan(u.van)) }))
+    teken(w => geld(w), u => g?.some(x => x.van === u.van) ? 'naar' : 'van', 'naar')
+    const zegt = u => `${u.heel}: ${geld(u.prijs)}`
+    vlak.setAttribute('aria-label', punten.map(zegt).join('. '))
+    tekst(uitleg, gekozen >= 0 ? zegt(punten[gekozen]) : kaal ? t('Per kWh, zonder belasting en kosten') : t('Per kWh, met belasting en kosten'))
+  }
+
   function vul() {
-    for (const k of keuzes) k.setAttribute('aria-pressed', k.dataset.periode === periode)
+    const duur = prijzen(energie), meter = energie && (energie.net || energie.zon || energie.dagen.some(d => d.van !== undefined || d.zon !== undefined))
+    const toon = duur && !meter ? 'prijs' : periode === 'prijs' && !duur ? 'dag' : periode
+    for (const k of keuzes) { k.setAttribute('aria-pressed', k.dataset.periode === toon); k.hidden = k.dataset.periode === 'prijs' ? !duur : Boolean(energie) && !meter }
     if (!energie) return tekst(uitleg, t('Laden…'))
-    const e = energie, dagen = e.dagen.slice(periode === 'week' ? -7 : -30), vak = periode === 'dag' ? e.dagen.slice(-1) : dagen
+    if (toon === 'prijs') return vulPrijs(energie, duur)
+    vulMeter(energie, toon)
+  }
+  function vulMeter(e, periode) {
+    const dagen = e.dagen.slice(periode === 'week' ? -7 : -30), vak = periode === 'dag' ? e.dagen.slice(-1) : dagen
     const som = r => vak.reduce((n, d) => n + (d[r] ?? 0), 0), had = r => e.dagen.some(d => d[r] !== undefined)
     const metNet = e.net || had('van'), metNaar = e.naar || had('naar'), metZon = e.zon || had('zon')
     // Begon het meten pas in deze periode, dan staat dat erbij: anders lijkt het verbruik te laag.
@@ -865,15 +914,7 @@ function energiescherm() {
     punten = (periode === 'dag' ? e.uren.map((x, u) => ({ ...x, heel: t('{van} tot {tot}', { van: heelUur(u), tot: heelUur((u + 1) % 24) }), kort: u % 6 ? '' : heelUur(u) }))
       : dagen.map((d, i) => ({ ...d, heel: inWoorden(d.dag, { weekday: 'long', day: 'numeric', month: 'long' }), kort: periode === 'week' ? inWoorden(d.dag, { weekday: 'short' }) : i % 7 === 1 ? inWoorden(d.dag, { day: 'numeric', month: 'short' }) : '' })))
       .map(p => ({ ...p, hoog: p[op] ?? 0, laag: metNet ? p.naar ?? 0 : 0 }))
-    const top = Math.max(.1, ...punten.map(p => p.hoog)), diep = Math.max(0, ...punten.map(p => p.laag)), bereik = top + diep, stap = rondeStap(bereik)
-    const lijnen = []
-    for (let v = -Math.floor(diep / stap); v <= Math.floor(top / stap); v++) {
-      const lijn = el('u', { class: v ? '' : 'nul' }, el('span', {}, `${(Math.abs(v) * stap).toLocaleString(notatie(), { maximumFractionDigits: 2 })}${v === Math.floor(top / stap) ? ' kWh' : ''}`))
-      lijn.style.top = procent((top - v * stap) / bereik); lijnen.push(lijn)
-    }
-    const staaf = (soort, n, vanaf) => { const neer = metNet && soort === 'naar', s = el('i', { class: `${soort} ${neer ? 'neer' : 'op'}` }); s.style.height = procent(n / bereik); s.style[neer ? 'top' : 'bottom'] = procent(vanaf); return s }
-    vlak.replaceChildren(...lijnen, el('div', { class: 'staven' }, ...punten.map((p, i) => el('div', { class: i === gekozen ? 'gekozen' : '' }, ...(p.hoog ? [staaf(metNet ? 'van' : 'naar', p.hoog, diep / bereik)] : []), ...(p.laag ? [staaf('naar', p.laag, top / bereik)] : [])))))
-    as.replaceChildren(...punten.map(p => el('span', {}, p.kort)))
+    teken((w, hoogste) => `${Math.abs(w).toLocaleString(notatie(), { maximumFractionDigits: 2 })}${hoogste ? ' kWh' : ''}`, () => metNet ? 'van' : 'naar', 'naar')
     const zegt = p => `${p.heel}: ${metNet ? t('{w} kWh van het net', { w: kwh(p.hoog) }) : t('{w} kWh opgewekt', { w: kwh(p.hoog) })}${metNaar ? t(', {w} terug', { w: kwh(p.laag) }) : ''}`
     const leegte = !punten.some(p => p.hoog || p.laag)
     vlak.setAttribute('aria-label', leegte ? t('Nog geen grafiek') : punten.filter(p => p.hoog || p.laag).map(zegt).join('. '))
@@ -898,27 +939,126 @@ function energiescherm() {
   return [el('div', { class: 'energie' }, tegels, el('div', { class: 'kaart verloop' }, el('div', { class: 'balk' }, uitleg, el('div', { class: 'acties' }, ...keuzes)), vlak, as))]
 }
 
-/** Deuren, ramen en beweging van het hele huis: wat open staat of beweegt groot, de rest in een rustige lijst. Alleen om te zien. */
-function sensorscherm() {
-  const DEEL = { contact: [t('Deuren en ramen'), 'deur', TABS.sensor[2], n => t('{n} open', { n }), t('Alles is dicht')], beweging: [t('Beweging'), 'beweging', 'linear-gradient(#25ace8,#247bd2)', n => t('{n} kamer|{n} kamers', { n }), t('Geen beweging')] }
-  const vak = el('div', { class: 'sensoren' })
+/** Houdt een vak bij met wat de sensoren zeggen; `maak` krijgt de delen en geeft wat erin komt. */
+function sensorvak(klasse, maak) {
+  const vak = el('div', { class: klasse })
   let was = ''
   const vul = () => {
     const delen = sensordelen(beeld.dingen, beeld.plaatsen, Date.now() - verschil, hier.tijd || '00:00'), vorm = JSON.stringify(delen)
     if (vorm === was) return
     was = vorm
-    vak.classList.toggle('een', delen.length < 2)
-    vak.replaceChildren(...delen.map(({ soort, nu, rust }) => {
-      const [naam, pictogram, kleur, telt, niets] = DEEL[soort]
-      return el('section', {}, el('h2', {}, naam, el('small', {}, nu.length ? telt(nu.length) : niets)),
-        ...(nu.length ? [el('div', { class: 'groot' }, ...nu.map(d => el('div', { class: 'pil nu' }, kuil(eigenIcoon(d, pictogram), { kleur }), el('span', {}, el('span', {}, d.naam), el('small', {}, d.zegt)))))] : []),
-        ...(rust.length ? [el('div', { class: 'kaart rust' }, ...rust.map(d => el('p', {}, el('b', {}, d.naam), el('span', {}, d.zegt))))] : []))
-    }))
+    vak.replaceChildren(...maak(Object.fromEntries(delen.map(d => [d.soort, d])), vak))
   }
   const elke = setInterval(vul, 5000) // "4 min geleden" loopt door
-  kaarten.push({ id: 'sensor', bij: vul, stop: () => clearInterval(elke) })
-  return [vak]
+  kaarten.push({ id: klasse, bij: vul, stop: () => clearInterval(elke) })
+  return vak
 }
+const sensorpil = (d, pictogram, kleur, onclick) => el(onclick ? 'button' : 'div', { class: `pil nu${kleur ? '' : ' stil'}`, ...(onclick && { onclick }) }, kuil(eigenIcoon(d, pictogram), { kleur: kleur ?? 'rgb(var(--inkt) / .16)' }), el('span', {}, el('span', {}, d.naam), el('small', {}, d.zegt)))
+
+/** Deuren, ramen en beweging van het hele huis: wat open staat of beweegt groot, de rest in een rustige lijst. Alleen om te zien. */
+function sensorscherm(soorten = ['contact', 'beweging']) {
+  const DEEL = { contact: [t('Deuren en ramen'), 'deur', SOORTKLEUR.deur, n => t('{n} open', { n }), t('Alles is dicht')], beweging: [t('Beweging'), 'beweging', SOORTKLEUR.beweging, n => t('{n} kamer|{n} kamers', { n }), t('Geen beweging')] }
+  return sensorvak('sensoren', (delen, vak) => {
+    const zien = soorten.map(s => delen[s]).filter(Boolean)
+    vak.classList.toggle('een', zien.length < 2)
+    return zien.map(({ soort, nu, rust }) => {
+      const [naam, pictogram, kleur, telt, niets] = DEEL[soort]
+      return el('section', {}, el('h2', {}, naam, el('small', {}, nu.length ? telt(nu.length) : niets)),
+        ...(nu.length ? [el('div', { class: 'groot' }, ...nu.map(d => sensorpil(d, pictogram, kleur)))] : []),
+        ...(rust.length ? [el('div', { class: 'kaart rust' }, ...rust.map(d => el('p', {}, el('b', {}, d.naam), el('span', {}, d.zegt))))] : []))
+    })
+  })
+}
+/** Eén rij onder de camera's. Steekt er een uit beeld, dan kun je hem opzij vegen. */
+const strook = maak => sensorvak('strook', (delen, vak) => { const l = maak(delen); vak.classList.toggle('meer', l.length > 3); return l })
+
+/** Hoeveel camera's er tegelijk live mogen: de server zet er voor het hele huis niet meer om. */
+const LIVE = 3
+let deurlijst = false
+function veiligscherm() {
+  const cams = vanSoort('camera'), n = cams.length, sensoren = beeld.dingen.some(d => d.soort === 'contact' || d.soort === 'beweging')
+  if (!n) return [sensorscherm()]
+  if (deurlijst) return [el('div', { class: 'balk' }, el('div', { class: 'acties' }, el('button', { class: 'glasknop', onclick: () => { deurlijst = false; werkBij() } }, t('Camera\'s')))), sensorscherm()]
+  // Eén camera speelt meteen; van meer camera's alleen als dit scherm dat aankan. Een deurbel op batterij wacht altijd op een tik.
+  const live = n === 1 || naastElkaarLive() ? cams.filter(d => !d.live).slice(0, LIVE) : []
+  const beelden = vak(`cams n${Math.min(n, 5)}${n > 4 ? ' meer' : ''}`, cams.map(d => camerakaart(d, live.includes(d))))
+  if (!sensoren) return [el('div', { class: 'veilig' }, beelden)]
+  if (n === 1) {
+    const deuren = beeld.dingen.some(d => d.soort === 'contact'), beweging = beeld.dingen.some(d => d.soort === 'beweging')
+    return [el('div', { class: `veilig${deuren ? ' naastdeur' : ''}` }, beelden, ...(deuren ? [sensorscherm(['contact'])] : []),
+      ...(beweging ? [strook(({ beweging: b }) => b ? [...b.nu.map(d => sensorpil(d, 'beweging', SOORTKLEUR.beweging)), ...b.rust.map(d => sensorpil(d, 'beweging'))] : [])] : []))]
+  }
+  if (n < 3) return [el('div', { class: 'veilig' }, beelden, sensorscherm())]
+  // Hier is plek voor één rij: een enkele deur heet bij zijn naam, meer worden geteld. Een tik geeft de hele lijst.
+  const alles = () => { deurlijst = true; werkBij() }
+  const samen = (l, telt, zegt, pictogram, kleur) => !l?.length ? [] : [sensorpil(l.length === 1 && telt ? l[0] : { naam: telt ? telt(l.length) : t('{n} dicht', { n: l.length }), zegt }, pictogram, kleur, alles)]
+  return [el('div', { class: 'veilig' }, beelden, strook(({ contact: c, beweging: b }) => [
+    ...samen(c?.nu, n => t('{n} open', { n }), t('Deuren en ramen'), 'deur', SOORTKLEUR.deur),
+    ...samen(c?.rust.filter(d => !d.dicht), n => t('{n} onbekend', { n }), t('Deuren en ramen'), 'deur'),
+    ...samen(c?.rust.filter(d => d.dicht), null, t('Deuren en ramen'), 'deur'),
+    ...(b ? b.nu.length ? samen(b.nu, n => t('{n} kamer|{n} kamers', { n }), t('Beweging'), 'beweging', SOORTKLEUR.beweging) : [sensorpil({ naam: t('Geen beweging'), zegt: t('Beweging') }, 'beweging', null, alles)] : []),
+  ]))]
+}
+
+/** Vocht en CO₂ per kamer; waar je beter kunt luchten staat vooraan. Null als niets dat meet. */
+function luchtvak() {
+  if (!beeld.lucht?.length) return null
+  const vak = el('section', { class: 'lucht', 'aria-label': t('Lucht##kamer') }), getal = (n, eenheid) => el('strong', {}, String(n), el('small', {}, eenheid))
+  let was = ''
+  kaarten.push({ id: 'lucht', bij() {
+    const vorm = JSON.stringify(beeld.lucht)
+    if (vorm === was) return
+    was = vorm
+    vak.replaceChildren(...[...beeld.lucht].sort((a, b) => Boolean(b.luchten) - Boolean(a.luchten)).map(k => el('div', { class: 'kaart' },
+      el('p', {}, el('b', {}, k.naam), ...(k.luchten ? [el('em', {}, t('Luchten'))] : [])), el('div', {}, ...(k.vocht ? [getal(`${k.vocht}%`, t('vocht'))] : []), ...(k.co2 ? [getal(k.co2, 'ppm')] : [])))))
+  } })
+  return vak
+}
+function klimaatscherm() {
+  const lucht = luchtvak()
+  if (!vanSoort('klimaat').length) { lucht.classList.add('los'); return [lucht] }
+  return perKamer(['klimaat'], l => {
+    if (l.length === 1 && metBlad(l[0])) return klimaatblad(l[0], lucht)
+    const kaart = vak('lijst', l.map(d => klimaatkaart(d, true, l.length === 1)))
+    return lucht ? el('div', { class: 'naast' }, kaart, lucht) : kaart
+  })
+}
+
+/** Moods als vlakken, met de schakelaars en flows eronder. */
+function knoppenblad(hier) {
+  const van = s => hier.filter(d => d.soort === s), met = (k, zegt) => { tekst(k.el.querySelector('small'), zegt); return k }
+  const moods = van('mood').map((d, i) => met(moodpil(d, i), d.waar)), rest = [...van('schakelaar').map(schakelpil), ...van('flow').map(d => met(flowpil(d), t('Flow')))]
+  return el('div', { class: 'knoppenblad' }, ...(moods.length ? [vak('sferen', moods)] : []), ...(rest.length ? [vak('drie', rest)] : []))
+}
+
+/** Het hele huis op één blad voor wie weggaat: wat open staat, en wat met één tik uit kan. Stopcontacten niet: daar kan een vriezer aan hangen. */
+function vertrekscherm() {
+  const blad = el('div', { class: 'sensoren' })
+  let was = ''
+  const rij = (naam, zegt) => el('p', {}, el('b', {}, naam), el('span', {}, zegt)), kaart = l => l.length ? [el('div', { class: 'kaart rust' }, ...l)] : []
+  const nuAan = d => stand(d, d.soort === 'lamp' ? 'onoff' : 'speaker_playing')
+  const allesUit = () => { for (const d of vertrekdelen(beeld.dingen).aan) { const s = d.soort === 'lamp' ? 'onoff' : 'speaker_playing'; if (nuAan(d) && d.opties[s]) zet(d, s, false) } }
+  const vul = () => {
+    const d = vertrekdelen(beeld.dingen), aan = d.aan.filter(nuAan), loopt = inRust('apparaten') ? beeld.apparaten ?? [] : []
+    const vorm = JSON.stringify([d.open, d.onbekend, aan.map(x => x.id), d.warm, loopt, d.deuren])
+    if (vorm === was) return
+    was = vorm
+    const over = [...d.onbekend.map(x => rij(x.naam, t('Niet na te gaan'))), ...d.warm.map(x => rij(x.naam, graden(x.waarden.target_temperature))), ...loopt.map(a => el('p', {}, el('b', {}, apparaatZin(a))))]
+    const dicht = !d.deuren ? t('Geen sensoren in Homey') : d.onbekend.length ? t('Verder is alles dicht') : t('Alles is dicht')
+    blad.replaceChildren(
+      el('section', {}, el('h2', {}, t('Deuren en ramen'), el('small', {}, d.open.length ? t('{n} open', { n: d.open.length }) : dicht)),
+        ...(d.open.length ? [el('div', { class: 'groot' }, ...d.open.map(x => el('div', { class: 'pil nu' }, kuil(eigenIcoon(x, 'deur'), { kleur: SOORTKLEUR.deur }), el('span', {}, el('span', {}, x.naam), el('small', {}, x.waar || t('Open##stand'))))))] : []), ...kaart(over)),
+      el('section', {}, el('h2', {}, t('Lampen en muziek'), el('small', {}, aan.length ? t('{n} aan', { n: aan.length }) : t('Alles is uit'))),
+        ...(aan.length ? [el('button', { class: 'portal', onclick: allesUit }, t('Alles uit'))] : []), ...kaart(aan.map(x => rij(x.naam, x.waar)))))
+  }
+  kaarten.push({ id: 'vertrek', bij: vul })
+  // Een flow als "Ik ga weg" kan meer dan dit blad; hier staan alleen flows die iemand zelf heeft aangevinkt.
+  const knoppen = [...vanSoort('flow').map(flowpil), ...vanSoort('mood').map(moodpil)].slice(0, 4)
+  return [blad, ...(knoppen.length ? [vak('rij', knoppen)] : [])]
+}
+/** Voor het vertrekblad kijkt het scherm even naar het hele huis; daarna weer naar zijn eigen plek. */
+let plekVoor = null
+const heelHuis = () => beeld?.plaatsen.find(p => !p.ouder)?.id
 
 /** Links de brede kaarten met de knoppen eronder, rechts de thermostaat met de capsules voor licht en geluid. */
 function thuisPorselein(lijst, knoppen) {
@@ -935,7 +1075,7 @@ function thuisPorselein(lijst, knoppen) {
 /** Eén thermostaat in Porselein: groot, met zijn standen ernaast als knoppen. */
 const standenVan = d => ['thermostat_mode', 'nest_thermostat_mode'].filter(m => d.opties[m]?.keuzes?.length > 1)
 const metBlad = d => porselein() && standenVan(d).length < 2 && standenVan(d).every(m => d.opties[m].keuzes.length < 5)
-function klimaatblad(d0) {
+function klimaatblad(d0, lucht) {
   const knop = (naam, pictogram, s, waarde) => pil({ id: d0.id, naam }, '', pictogram, () => { const x = ding(d0.id); zet(x, s, s === ECO ? stand(x, s) !== true : waarde) }, (x, e) => e.setAttribute('aria-pressed', stand(x, s) === waarde))
   const standen = standenVan(d0).flatMap(m => d0.opties[m].keuzes.map(k => knop(k.naam, DOET[k.id] ?? 'klimaat', m, k.id)))
   const binnen = el('b'), buitenNu = el('b'), rij = (naam, b) => el('p', {}, naam, b)
@@ -943,7 +1083,9 @@ function klimaatblad(d0) {
     const w = d.waarden.measure_temperature
     tekst(binnen, Number.isFinite(w) ? graden(w) : '–'); if (weer) tekst(buitenNu, buiten(weer.graden))
   } }
-  return el('div', { class: 'klimaatblad' }, vak('groot', [draaikaart(d0)]), vak('standen', [...standen, ...(d0.opties[ECO] ? [knop(t('Eco'), 'blad', ECO, true)] : []), meet]))
+  const zij = vak('standen', [...standen, ...(d0.opties[ECO] ? [knop(t('Eco'), 'blad', ECO, true)] : []), meet])
+  if (lucht) zij.append(lucht)
+  return el('div', { class: 'klimaatblad' }, vak('groot', [draaikaart(d0)]), zij)
 }
 
 function thuisIndeling(lijst, knoppen) {
@@ -975,18 +1117,16 @@ const SCHERM = {
     const moods = toont('mood').slice(0, 4).map(moodpil)
     return thuisIndeling(lijst, moods)
   },
-  lamp: () => kleurbare() ? kleurscherm(kleurbare()) : perKamer('lamp', kolommen(d => lampkolom(d, d.opties.kleur && kleurring(d))), { klein: aantalAan(d => deelVan(d) > 0), acties: AANUIT, alles: true }),
-  zonwering: () => perKamer('zonwering', kolommen(schermkolom), { acties: [[t('Open##knop'), scherm(true)], [t('Dicht##knop'), scherm(false)]], alles: true }),
-  klimaat: () => perKamer('klimaat', l => l.length === 1 && metBlad(l[0]) ? klimaatblad(l[0]) : lijst(d => klimaatkaart(d, true))(l)),
-  camera: () => [vak('lijst', vanSoort('camera').map(d => camerakaart(d)))],
+  lamp: () => kleurbare() ? kleurscherm(kleurbare()) : perKamer(['lamp'], kolommen(d => lampkolom(d, d.opties.kleur && kleurring(d))), { klein: aantalAan(d => deelVan(d) > 0), acties: AANUIT, alles: true }),
+  zonwering: () => perKamer(['zonwering'], kolommen(schermkolom), { acties: [[t('Open##knop'), scherm(true)], [t('Dicht##knop'), scherm(false)]], alles: true }),
+  klimaat: klimaatscherm,
   speaker: () => [muziek()],
-  schakelaar: () => perKamer('schakelaar', lijst(schakelpil), { klein: aantalAan(d => stand(d, 'onoff')), acties: AANUIT }),
-  mood: () => perKamer('mood', lijst(moodpil)),
-  flow: () => perKamer('flow', lijst(flowpil)),
+  knoppen: () => perKamer(['mood', 'schakelaar', 'flow'], knoppenblad, { klein: l => { const s = l.filter(d => d.soort === 'schakelaar'); return s.length ? aantalAan(d => stand(d, 'onoff'))(s) : '' }, acties: AANUIT, alles: true, voor: 'schakelaar' }),
+  veilig: veiligscherm,
   weer: () => weer ? [weerscherm()] : [leeg(t('Het weer is nu niet bekend.'))],
   wekker: wekkerscherm,
   stroom: energiescherm,
-  sensor: sensorscherm,
+  vertrek: () => beeld.plek?.id === heelHuis() ? vertrekscherm() : [leeg(t('Laden…'))],
   timer() {
     const rest = el('strong'), stop = el('button', { class: 'portal', onclick: () => { zetTimer(0); werkBij() } }, t('Stop'))
     const erbij = m => el('button', { class: 'tijd', onclick: () => { zetTimer(Math.max(eind, Date.now()) + m * 60_000); geluid(); werkBij() } }, t('+{n} min', { n: m }))
@@ -1017,25 +1157,30 @@ const SCHERM = {
 const kleurbare = () => { const d = kleurlamp && ding(kleurlamp); return d?.opties.kleur && d.beschikbaar ? d : null }
 
 /** Tijd, datum en weer links zijn elk een knop naar hun eigen scherm. */
-const LOS = { wekker: 'wekker', agenda: 'agenda', weer: 'weerknop' }
+const LOS = { wekker: 'wekker', agenda: 'agenda', weer: 'weerknop', vertrek: 'zin', timer: 'timerknop' }
 function naarLos(t) {
   if (t === 'agenda') { maand = dag = ''; agenda = null; haalAgenda() }
   ga(t)
 }
-function ga(naar) { tab = naar; blad = false; kleurlamp = null; opbouw = ''; werkBij() }
+function ga(naar) {
+  if (naar === 'vertrek' && plek !== heelHuis()) { plekVoor = plek; kies(heelHuis()) }
+  else if (naar !== 'vertrek' && plekVoor) { const terug = plekVoor; plekVoor = null; kies(terug) }
+  tab = naar; blad = false; kleurlamp = null; deurlijst = false; opbouw = ''; werkBij()
+}
 
 /** Bouwt alleen opnieuw op als er iets bijkomt of verdwijnt; anders krijgen de bestaande kaarten hun nieuwe stand.
  * Ook als het menu dicht is: het staat onzichtbaar klaar, want pas na een tik maken en tekenen duurt op een lijstje een seconde. */
 function ruimOp() { for (const k of kaarten) k.stop?.(); kaarten = [] }
 function werkBij() {
   if (film) return
-  const soorten = beeld ? new Set(beeld.dingen.map(d => d.soort)) : new Set()
-  if (soorten.has('contact') || soorten.has('beweging')) soorten.add('sensor')
-  const tabs = Object.keys(TABS).filter(t => t === 'thuis' || t === 'timer' || soorten.has(t))
+  const soorten = new Set((beeld?.dingen ?? []).map(d => BIJ[d.soort] ?? d.soort))
+  if (beeld?.lucht?.length) soorten.add('klimaat') // ook zonder thermostaat
+  if (beeld?.prijs) soorten.add('stroom') // ook zonder meter
+  const tabs = Object.keys(TABS).filter(t => t === 'thuis' || soorten.has(t))
   if (tab !== 'plekken' && !LOS[tab] && !tabs.includes(tab)) tab = 'thuis'
-  const kan = beeld?.bereikt && verbonden, toon = LOS[tab] || tab === 'timer' ? tab : !kan ? 'weg' : !beeld.plek && tab !== 'camera' ? 'plekken' : tab
+  const kan = beeld?.bereikt && verbonden, toon = LOS[tab] && tab !== 'vertrek' ? tab : !kan ? 'weg' : !beeld.plek && tab !== 'veilig' ? 'plekken' : tab
   const speelt = toon === 'thuis' && beeld.dingen.filter(d => d.soort === 'speaker' && d.waarden.speaker_playing).map(d => d.id)
-  const vorm = JSON.stringify([stijl(), toon, kamer, kleurlamp, localStorage.getItem('kleurkeuze'), beeld?.thuis, beeld?.thuisUit, beeld?.thuisCamera, toon === 'agenda' && [maand, dag, agenda, agendaStuk], toon === 'weer' && [weer, hier.dag, new Date().getHours()], plek, speelt, tabs, localStorage.getItem('plek'), toon === 'plekken' && [beeld.plaatsen, beeld.kanMensen], beeld?.dingen.map(d => [d.id, d.naam, d.waar, d.beschikbaar, d.opties])])
+  const vorm = JSON.stringify([stijl(), toon, toon === 'vertrek' && beeld.plek.id, kamer, kleurlamp, deurlijst, Boolean(beeld?.lucht?.length), localStorage.getItem('kleurkeuze'), beeld?.thuis, beeld?.thuisUit, beeld?.thuisCamera, toon === 'agenda' && [maand, dag, agenda, agendaStuk], toon === 'weer' && [weer, hier.dag, new Date().getHours()], plek, speelt, tabs, localStorage.getItem('plek'), toon === 'plekken' && [beeld.plaatsen, beeld.kanMensen], beeld?.dingen.map(d => [d.id, d.naam, d.waar, d.beschikbaar, d.opties])])
   if (vorm !== opbouw) {
     opbouw = vorm; ruimOp()
     $('vel').replaceChildren(...toon === 'weg' ? [kop(t('Geen verbinding')), leeg(t('Homey is nu niet bereikbaar. Het paneel probeert het vanzelf opnieuw; de foto\'s lopen gewoon door.'))] : SCHERM[toon]())
@@ -1046,11 +1191,13 @@ function werkBij() {
   $('agendaknop').setAttribute('aria-pressed', toon === 'agenda'); $('wekkerknop').setAttribute('aria-pressed', toon === 'wekker'); $('plekknop').setAttribute('aria-pressed', toon === 'plekken')
   for (const t in LOS) $(LOS[t]).setAttribute('aria-pressed', toon === t)
   for (const k of kaarten) { k.bij(beeld?.dingen.find(d => d.id === k.id)); if (open) k.start?.() }
-  tekst($('dok').querySelector('[data-tab=timer] span'), eind ? restTijd(eind - Date.now()) : t('Timer'))
+  zetIcoon($('timerknop').firstElementChild, 'timer'); $('timerknop').firstElementChild.hidden = Boolean(eind)
+  tekst($('timerknop').lastElementChild, eind ? restTijd(eind - Date.now()) : '')
+  $('timerknop').setAttribute('aria-label', `${t('Timer')}${eind ? ` ${restTijd(eind - Date.now())}` : ''}`)
   tekst($('pleknaam'), beeld?.plek?.naam ?? t('Kies een plek'))
   $('plek').hidden = !kan
-  const regels = kan && beeld.plek ? zin() : [], was = JSON.stringify(regels)
-  if ($('zin').dataset.was !== was) { $('zin').dataset.was = was; $('zin').replaceChildren(...regels.map(([zegt, let_]) => el('span', { class: let_ ? 'let' : '' }, zegt))) }
+  const regels = kan && beeld.plek ? [...zin(), [t('Ga je weg?'), 'weggaan']] : [], was = JSON.stringify(regels)
+  if ($('zin').dataset.was !== was) { $('zin').dataset.was = was; $('zin').replaceChildren(...regels.map(([zegt, let_]) => el('span', { class: let_ === 'weggaan' ? let_ : let_ ? 'let' : '' }, zegt))); $('zin').hidden = !regels.length }
 }
 
 function zin() {
@@ -1088,7 +1235,7 @@ function opent(naar = 'thuis') {
   herstart()
 }
 function sluit() {
-  open = false; film = null; belFilm = false; clearTimeout(belEinde); blad = false; speaker = null; kamer = null; kleurlamp = null; ruimOp(); over()
+  open = false; film = null; belFilm = false; clearTimeout(belEinde); blad = false; speaker = null; kamer = null; kleurlamp = null; plekVoor = null; ruimOp(); over()
   tab = 'thuis'; opbouw = ''; setTimeout(() => { if (!open) werkBij() }, 500) // na het uitfaden
   clearTimeout(wekker)
   $('menu').inert = true
@@ -1133,7 +1280,7 @@ function wisselStil() {
 }
 
 /** Berichten van een flow in Homey, als dit scherm ze toont. */
-const teLezen = () => verbonden && inRust('berichten') ? beeld?.berichten ?? [] : []
+const teLezen = () => verbonden ? (beeld?.berichten ?? []).filter(b => inRust(b.klaar ? 'apparaten' : 'berichten')).map(b => b.klaar ? { ...b, tekst: t('{naam} is klaar', { naam: b.tekst }) } : b) : []
 function berichtGezien(b) {
   beeld.berichten = beeld.berichten.filter(x => x.id !== b.id); tips()
   post('/api/gezien', { id: b.id }).catch(() => meld(t('{naam} lukte niet', { naam: t('Gezien') }))) // het volgende beeld van de server zet hem dan terug
@@ -1141,7 +1288,7 @@ function berichtGezien(b) {
 /** Eén tegelijk, het nieuwste eerst: zo blijft de klok te lezen. */
 function berichtkaart(b, meer) {
   const klik = e => { e.stopPropagation(); berichtGezien(b) } // anders gaat ook het menu open
-  return el('article', { class: 'bericht' }, el('i', {}, icoon('bericht')), el('div', {}, el('b', {}, b.tekst), el('small', {}, el('span', {}, b.om), ...(meer ? [el('span', {}, t('nog {n} bericht|nog {n} berichten', { n: meer }))] : []))),
+  return el('article', { class: 'bericht' }, el('i', {}, icoon(b.klaar ? 'apparaat' : 'bericht')), el('div', {}, el('b', {}, b.tekst), el('small', {}, el('span', {}, b.om), ...(meer ? [el('span', {}, t('nog {n} bericht|nog {n} berichten', { n: meer }))] : []))),
     el('button', { onclick: klik, onkeydown: e => e.stopPropagation() }, t('Gezien')))
 }
 
@@ -1161,6 +1308,10 @@ function tips() {
   if (verbonden && (beeld.bereikt || !beeld.gekoppeld)) contact = Date.now()
   const b = verbonden && beeld?.bereikt ? berichten(vanSoort('contact'), beeld.leeg, Date.now() - verschil) : { deuren: [], batterijen: [] }
   const lijst = Object.entries(b).flatMap(([soort, regels]) => inRust(soort) ? regels.map(r => [soort, r]) : [])
+  const loopt = verbonden && beeld?.bereikt && inRust('apparaten') ? beeld.apparaten ?? [] : []
+  lijst.push(...(loopt.length > 2 ? [t('{n} apparaten bezig', { n: loopt.length })] : loopt.map(apparaatZin)).map(r => ['apparaat', r]))
+  const bedompt = verbonden && beeld?.bereikt && inRust('lucht') ? (beeld.lucht ?? []).filter(k => k.luchten) : []
+  lijst.push(...(bedompt.length > 2 ? [t('{n} kamers: tijd om te luchten', { n: bedompt.length })] : bedompt.map(k => t('{naam}: tijd om te luchten', { naam: k.naam }))).map(r => ['lucht', r]))
   if (Date.now() - contact > STIL) lijst.push(['los', verbonden ? t('Geen verbinding met Homey') : t('Geen verbinding met de server')])
   if (eind) lijst.push(['los tijd', t('Timer {tijd}', { tijd: restTijd(eind - Date.now()) })])
   if (metLuidspreker() && stilKeuze().hand && stilNu()) lijst.push(['los dempt', t('Stil tot {tijd}', { tijd: klokTekst(stilKeuze().tot) })])
@@ -1171,7 +1322,7 @@ function tips() {
   if ($('tips').dataset.vorm === vorm) return
   $('tips').dataset.vorm = vorm
   $('tips').classList.toggle('metbericht', Boolean(brief))
-  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', los: 'los', 'los bel': 'bel', 'los dempt': 'belstil', 'los tijd': 'timer' }[soort]), r)), ...(brief ? [berichtkaart({ ...brief, om: om || '' }, rest.length)] : []))
+  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', apparaat: 'apparaat', lucht: 'lucht', los: 'los', 'los bel': 'bel', 'los dempt': 'belstil', 'los tijd': 'timer' }[soort]), r)), ...(brief ? [berichtkaart({ ...brief, om: om || '' }, rest.length)] : []))
 }
 
 let belNr = 0, belEinde = null
@@ -1388,6 +1539,10 @@ function vegen(volgendeFoto) {
 
 // ---------- verbinding ----------
 
+/** Is er al een tijd niemand bij dit scherm? Zonder verbinding weten we dat niet, en blijft het aan. */
+let aangeraakt = Date.now()
+export const niemandHier = () => Boolean(verbonden && beeld?.bereikt && !open && !overNu) && isVerlaten(dimKeuze().na, beeld.iemand && { ...beeld.iemand, op: beeld.iemand.op + verschil }, aangeraakt, Date.now())
+
 let bron = null, verbonden = false, hart = null, verschil = 0
 
 function kies(nieuw) { plek = nieuw; volg() }
@@ -1396,7 +1551,7 @@ const pasThuis = () => { const { thuisUit, thuisCamera } = vanScherm(); return {
 function volg() {
   bron?.close(); clearTimeout(hart)
   const leeft = () => { clearTimeout(hart); hart = setTimeout(() => { verbonden = false; werkBij(); volg() }, STIL) }
-  const deze = bron = new EventSource(`/api/huis?${new URLSearchParams({ ...(plek && { plek }), ...(metMensen() && { mensen: '' }), ...(metBeweging() && { beweging: '' }) })}`)
+  const deze = bron = new EventSource(`/api/huis?${new URLSearchParams({ ...(plek && { plek }), ...(metMensen() && { mensen: '' }), ...(metBeweging() && { beweging: '' }), ...(dimKeuze().na && dimKeuze().sensoren.length && { bij: dimKeuze().sensoren.join() }) })}`)
   leeft()
   deze.addEventListener('hart', leeft)
   deze.onmessage = e => { beeld = { ...JSON.parse(e.data), ...pasThuis() }; verschil = Date.now() - beeld.nu; verbonden = true; leeft(); belt(); werkBij(); over(); tips() }
@@ -1436,6 +1591,7 @@ export function startMenu(maakAchtergrond, volgendeFoto, wissel) {
   })
   for (const s of ['pointerdown', 'pointermove', 'keydown', 'change']) document.addEventListener(s, herstart, { passive: true })
   document.addEventListener('pointerdown', () => { if (eind || wek.aan) geluid() }, { passive: true }) // na herladen mag geluid pas weer na een tik
+  for (const s of ['pointerdown', 'keydown']) document.addEventListener(s, () => { aangeraakt = Date.now() }, { passive: true })
   document.addEventListener('contextmenu', e => e.preventDefault()) // lang indrukken op Android
   // Is dit geen beheeradres, dan vraagt de server eerst de pincode. Zonder verbinding blijft het menu staan.
   $('stil').addEventListener('click', wisselStil)

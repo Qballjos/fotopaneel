@@ -74,13 +74,15 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
   await vraag("document.querySelector('.plekken button').click()")
   await tot("document.querySelector('#vel .lampkaart')", 'Thuis')
   const tabs = await vraag("[...document.querySelectorAll('#dok button')].map(b => b.dataset.tab)")
-  assert.ok(['lamp', 'zonwering', 'klimaat', 'speaker', 'timer'].every(x => tabs.includes(x)), `knoppen: ${tabs}`)
+  assert.ok(['lamp', 'zonwering', 'klimaat', 'speaker', 'knoppen', 'veilig'].every(x => tabs.includes(x)), `knoppen: ${tabs}`)
   for (const tab of tabs) {
     await vraag(`document.querySelector('[data-tab=${tab}]').click()`)
     await tot(`document.querySelector('[data-tab=${tab}]').getAttribute('aria-current') === 'true' && document.querySelector('#vel').children.length`, tab)
     if (['lamp', 'zonwering'].includes(tab)) assert.equal(await vraag("document.querySelector('.kamers [aria-pressed=true] span').textContent"), 'Alles', tab)
   }
-  await vraag("document.querySelector('[data-tab=sensor]').click()")
+  await vraag("document.querySelector('#timerknop').click()")
+  await tot("document.querySelector('#vel .timer') && document.querySelector('#timerknop').getAttribute('aria-pressed') === 'true'", 'De timer')
+  await vraag("document.querySelector('[data-tab=veilig]').click()")
   await tot("document.querySelector('.sensoren .pil.nu')?.textContent.startsWith('Achterdeur') && document.querySelector('.sensoren .rust')?.textContent === 'SlaapkamerraamDicht'", 'De open deur')
   assert.equal(await vraag("document.querySelectorAll('.sensoren section').length"), 1, 'beweging staat standaard uit')
   // Lampkleur: een staal, het wiel en de schakelaar ertussen.
@@ -199,6 +201,18 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
     api.gedaan.length = 0
     await veeg(`${kaart} svg`, [.5, .4], [.5, .5], [.5, .65])
     await gestuurd('target_temperature', w => w < eerst, `omlaag vegen in ${stijl}`)
+  }
+  // Meer camera's: eerst losse beelden, en pas live naast elkaar als dit scherm dat mag. Een deurbel wacht altijd op een tik.
+  await vraag("fetch('/api/instellingen').then(r => r.json()).then(({ keuzes: k }) => { k.huis.erbij = [...new Set([...k.huis.erbij, 'cam-rtsp', 'cam-webrtc'])]; return fetch('/api/instellingen', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(k) }) })")
+  for (const [live, aantal] of [['uit', 0], ['aan', 1]]) {
+    await vraag(`localStorage.setItem('live', '${live}')`)
+    await kies('homeyview', '#vel .lampkaart')
+    // De nepcamera geeft geen beeld en de speler gaat dus weer weg: tel de spelers die erbij komen.
+    await vraag("window.spelers = 0; new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) spelers += n.nodeName === 'VIDEO' }).observe(document.querySelector('#vel'), { childList: true, subtree: true })")
+    await vraag("document.querySelector('[data-tab=veilig]').click()")
+    await tot("document.querySelectorAll('.cams .camera').length === 2", "Twee camera's naast elkaar")
+    await new Promise(r => setTimeout(r, 1000))
+    assert.equal(await vraag('spelers'), aantal, `naast elkaar live ${live}`)
   }
   assert.deepEqual(fouten, [])
 })

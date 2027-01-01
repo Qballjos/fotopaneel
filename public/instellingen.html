@@ -80,6 +80,15 @@
         <div class="balken"></div>
         <p id="beelduitleg"></p>
       </div>
+      <div id="verlatendeel" hidden>
+        <h3>Als er niemand is</h3>
+        <p>Dit scherm wordt dan zo donker als het kan, en gaat weer aan als een bewegingssensor iemand ziet of als je het aanraakt. Een alarm, de deurbel en de wekker zie je altijd.</p>
+        <div class="velden"><label>Dimmen <select id="verlatenNa"><option value="0">Nooit</option><option value="5">Na 5 minuten</option><option value="15">Na 15 minuten</option><option value="30">Na 30 minuten</option><option value="60">Na een uur</option></select></label></div>
+        <div id="verlatenBij" hidden>
+          <p>Kies de sensoren die zien of er iemand bij dit scherm is.</p>
+          <div class="lijst"></div>
+        </div>
+      </div>
       <h3>Nachtklok</h3>
       <p>'s Nachts zie je alleen donkerrode cijfers op een zwart scherm.</p>
       <div class="velden">
@@ -146,7 +155,7 @@
         <fieldset id="cameras" class="beeldkeuze" aria-label="Welke camera"></fieldset>
       </div>
       <div id="bewegingdeel" hidden>
-        <h3>Sensoren</h3>
+        <h3>Beveiliging</h3>
         <div id="beweging" class="lijst"></div>
       </div>
       <p>Wil je op één plek zelf de apparaten kiezen? Dat kan bij Apparaten per kamer, Startscherm. Die keuze gaat daar voor.</p>
@@ -197,6 +206,8 @@
     <section id="overal" hidden>
       <h2>Camera's en deuren</h2>
       <p>Camera's, deuren en ramen staan op elk scherm, waar het ook hangt. Een alarm van een rook-, CO-, hitte- of watermelder verschijnt altijd en is niet uit te zetten. Welk geluid het scherm dan geeft, kies je bij Geluid. Huisgenoten en beweging zie je alleen op een scherm waar je ze aanzet: kies daar Instellingen en dan Klok of Startscherm.</p>
+      <p id="apparaatuitleg" hidden>Van een huishoudapparaat dat zijn voortgang aan Homey doorgeeft, zie je in rust hoelang het nog duurt en wanneer het klaar is.</p>
+      <p id="luchtuitleg" hidden>Blijft het ergens vochtig of benauwd (vanaf 70% vocht of 1200 ppm CO₂), dan zie je in rust dat je beter kunt luchten. Hangt een sensor buiten? Zet hem dan hieronder bij Lucht uit.</p>
       <div id="huis"></div>
       <h3>Deurbel</h3>
       <p>Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart "Maak een HTTP-verzoek" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. Hoe je de bel ook hoort, staat bij Geluid.</p>

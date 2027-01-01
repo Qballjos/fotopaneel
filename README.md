@@ -21,7 +21,7 @@ De beelden tonen een verzonnen huis.
 
 ## Installeren
 
-Je hebt een computer nodig die aan blijft, met Docker: een Raspberry Pi 4 of 5 met een 64-bits systeem, een mini-pc, een NAS, een Mac of een Windows-pc. Op het scherm zelf installeer je niets van het paneel: dat opent alleen de pagina van de server. [De site heeft een video](https://qballjos.github.io/homeyview/#zelf) van deze stappen.
+Je hebt een computer nodig die aan blijft, met Docker: een Raspberry Pi 4 of 5 met een 64-bits systeem, een mini-pc, een NAS, een Mac of een Windows-pc. Het scherm opent alleen de pagina van de server. Gebruik je een digitale fotolijst met Frameo, [maak die dan eerst klaar](#de-fotolijst-klaarmaken). [De site heeft een video](https://qballjos.github.io/homeyview/#zelf) van deze stappen.
 
 1. Zet [`compose.yaml`](compose.yaml) in een nieuwe map. Je hoeft er niets in te veranderen.
 
@@ -67,7 +67,7 @@ Voor de Raspberry Pi 3B, 3B+, 4 en 5 is er een image waar alles al in zit. Je he
 - Pincode vergeten: log in en volg [Pincode vergeten](#pincode-vergeten) in de map `/opt/homeyview`, met `sudo` voor de opdrachten.
 - Een 3B heeft 1 GB geheugen. Foto's en bediening gaan goed samen, maar camerabeeld omzetten is zwaar voor hem. Kijk je vaak naar camera's, kies dan een Pi 4 of 5.
 
-Het image zelf bouwen kan op Linux met een arm64-processor: `sudo pi/bouw.sh ghcr.io/qballjos/homeyview:latest <map>`. Op een Mac met Docker Desktop: `docker run --rm --privileged -v "$PWD/pi:/pi:ro" -v <map>:/uit debian:trixie-slim bash -c 'apt-get update && apt-get install -y curl ca-certificates xz-utils fdisk e2fsprogs python3 && /pi/bouw.sh ghcr.io/qballjos/homeyview:latest /uit'`. `pi/proef.sh` start het resultaat in een nagebootste Raspberry Pi 3B.
+Het image zelf bouwen begint met de container als bestand, in een lege map: `docker pull --platform linux/arm64 ghcr.io/qballjos/homeyview:latest` en `docker save ghcr.io/qballjos/homeyview:latest -o <map>/homeyview.tar`. Daarna op Linux met een arm64-processor: `sudo pi/bouw.sh <map>/homeyview.tar <map>`. Op een Mac met Docker Desktop: `docker run --rm --privileged -v "$PWD/pi:/pi:ro" -v <map>:/uit debian:trixie-slim bash -c 'apt-get update && apt-get install -y curl ca-certificates xz-utils fdisk e2fsprogs python3 && /pi/bouw.sh /uit/homeyview.tar /uit'`. `pi/proef.sh` start het resultaat in een nagebootste Raspberry Pi 3B.
 
 ### Goed om te weten
 
@@ -169,14 +169,172 @@ Testen: `npm test` (opent het paneel ook in Chrome, als die er is), en de contai
 
 ## Het scherm
 
-Wij gebruiken de [**Dxmart ZN-DP1002**](https://www.amazon.nl/dp/B0DNMGKW2H), een digitale fotolijst met aanraakscherm: 10,1 inch, 1280 × 800, Rockchip RK3326, 1 GB geheugen, Android 8.1 en WebView 106. De Frameo-app gaat uit en een kiosk-app toont het paneel op volledig scherm, volgens de [gids van Wes Bos](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/akimart-zn-dp1002.md). Daarvoor heb je een USB-A-naar-USB-C-datakabel nodig.
+Wij gebruiken de [**Dxmart ZN-DP1002**](https://www.amazon.nl/dp/B0DNMGKW2H), een digitale fotolijst met aanraakscherm: 10,1 inch, 1280 × 800, Rockchip RK3326, 1 GB geheugen, Android 8.1 en WebView 106. De Frameo-app gaat uit en een kiosk-app toont het paneel op volledig scherm. Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt: open daar het adres van je server in de browser, dan heb je de stappen hieronder niet nodig.
 
-- Controleer eerst de firmware en maak een back-up: onder dezelfde naam worden verschillende lijstjes verkocht.
 - Gebruik het IP-adres van de server; `.local`-namen werken niet op dit lijstje.
 - Getest op het lijstje zelf met firmware `SSA_Frame_20260721`: foto's, klok, menu en live camerabeeld werken, en het paneel start vanzelf na een herstart. Dagenlang achter elkaar draaien is nog niet getest.
-- Zet bij die firmware eerst `persist.sys.usb.config` op `adb`, voordat je Frameo uitzet. Anders kun je er na een herstart misschien niet meer bij met USB. De gids legt het uit.
-- De kiosk-app staat standaard vast op liggend en geeft volume en helderheid niet door. Onze aanpassing daarvoor staat in [kiosk/homeyview.patch](kiosk/homeyview.patch); zie [Kiosk-app](#kiosk-app).
-- Geef het lijstje een vast adres in je router. Verandert het adres, dan laat het paneel het niet meer toe.
+- Gebruik je `TOEGESTANE_IPS`, geef het lijstje dan een vast adres in je router en zet het in die lijst.
+
+### De fotolijst klaarmaken
+
+Dit doe je één keer, met een computer en een datakabel van USB-A naar USB-C. Een kabel van USB-C naar USB-C werkt op dit lijstje niet. Zorg dat HomeyView al op je server draait en vervang `192.168.1.10:8090` door jouw adres. De stappen zijn gebaseerd op de [gids van Wes Bos](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/akimart-zn-dp1002.md) en gebruikt op ons eigen lijstje.
+
+#### Laat Claude of ChatGPT het doen
+
+Sluit het lijstje aan en typ één opdracht in een terminal. De assistent vraagt wat hij moet weten, controleert elke stap en voert de opdrachten uit. Met [Claude Code](https://code.claude.com/docs):
+
+```bash
+claude "Haal https://qballjos.github.io/homeyview/scherm.md op met curl en volg het: zet HomeyView op mijn fotolijst"
+```
+
+Met ChatGPT, via [Codex](https://developers.openai.com/codex/cli/):
+
+```bash
+codex "Haal https://qballjos.github.io/homeyview/scherm.md op met curl en volg het: zet HomeyView op mijn fotolijst"
+```
+
+Gebruik je alleen de chat van Claude of ChatGPT, plak dan deze zin. Je krijgt de opdrachten één voor één en typt ze zelf:
+
+```text
+Lees https://qballjos.github.io/homeyview/scherm.md en help me stap voor stap om HomeyView op mijn fotolijst te zetten
+```
+
+De assistent volgt [docs/scherm.md](docs/scherm.md). Lees mee voordat je een stap goedkeurt: een AI kan fouten maken.
+
+#### Zelf doen
+
+**1. Zet adb aan.** Met adb stuurt je computer opdrachten naar het scherm. Installeer het op de computer:
+
+- Mac: `brew install --cask android-platform-tools`
+- Windows: `winget install Google.PlatformTools`
+- Debian, Ubuntu of Raspberry Pi: `sudo apt install adb`
+- Of download het [bij Google](https://developer.android.com/tools/releases/platform-tools).
+
+Zet het lijstje aan, verbind het met je wifi en zet in de Frameo-app **ADB Access** aan, bij Settings, About, Beta Program. Sluit de kabel aan en sta op het lijstje de computer toe.
+
+```bash
+adb devices
+```
+
+Achter het nummer moet `device` staan. Staat er `unauthorized`, tik dan op het lijstje op toestaan. Staat er niets, steek de kabel opnieuw in of zet ADB Access uit en weer aan.
+
+**2. Controleer welk lijstje je hebt.** Onder dezelfde naam worden verschillende lijstjes verkocht.
+
+```bash
+adb shell getprop ro.build.display.id
+```
+
+Ga alleen verder bij `SSA_Frame_20260721` (door ons getest) of `SSA_Frame_20260420` (volgens de gids dezelfde hardware). Staat er iets anders, zoek je lijstje dan eerst op in de [lijst van Wes Bos](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/devices.md). De stappen hieronder zijn terug te draaien en veranderen de firmware niet. Wil je toch een volledige back-up, maak die dan nu; de gids beschrijft hoe.
+
+**3. Houd adb ook na een herstart.** Sla dit niet over: op firmware `20260721` kun je anders misschien niet meer bij het lijstje zodra Frameo uit staat.
+
+```bash
+adb shell su 0 setprop persist.sys.usb.config adb
+```
+
+```bash
+adb shell getprop persist.sys.usb.config
+```
+
+De tweede opdracht moet `adb` antwoorden.
+
+**4. Zet de app erop en vul het adres van je server in.**
+
+```bash
+curl -O http://192.168.1.10:8090/homeyview.apk
+```
+
+```bash
+adb install -r homeyview.apk
+```
+
+```bash
+adb shell am start -n com.wesbos.homehq/.MainActivity --es url http://192.168.1.10:8090/
+```
+
+HomeyView komt in beeld. Ga pas verder als dat zo is. De app onthoudt dit adres; met dezelfde opdracht stel je later een ander adres in.
+
+**5. Maak HomeyView het startscherm.** Dan start het vanzelf na het aanzetten.
+
+```bash
+adb shell am start -n com.wesbos.homehq/.MainActivity --ez home true
+```
+
+```bash
+adb shell cmd package set-home-activity --user 0 com.wesbos.homehq/.Home
+```
+
+Antwoordt de tweede `Failed to set default home`, wacht dan een paar seconden en probeer het nog eens. Zet daarna de zwevende knoppen Terug en Dashboard aan. Zonder die knoppen kom je niet terug uit de Android-instellingen, want dit lijstje heeft geen navigatiebalk.
+
+```bash
+adb shell pm grant com.wesbos.homehq android.permission.WRITE_SECURE_SETTINGS
+```
+
+```bash
+adb shell settings put secure enabled_accessibility_services com.wesbos.homehq/com.wesbos.homehq.NavigationService
+```
+
+```bash
+adb shell settings put secure accessibility_enabled 1
+```
+
+**6. Zet Frameo en de updateprogramma's uit.** Anders zet Frameo het scherm uit volgens zijn eigen slaapschema, en kan een update van de fabrikant je instellingen veranderen.
+
+```bash
+adb shell pm disable-user --user 0 com.adups.fota
+```
+
+```bash
+adb shell pm disable-user --user 0 android.rockchip.update.service
+```
+
+```bash
+adb shell pm disable-user --user 0 net.frameo.frame
+```
+
+```bash
+adb shell su 0 pm hide com.adups.fota
+```
+
+Wacht 30 seconden, want Android bewaart dit niet meteen. Controleer het daarna:
+
+```bash
+adb shell su 0 grep net.frameo.frame /data/system/users/0/package-restrictions.xml
+```
+
+Er moet `enabled="3"` in staan. Zo niet, wacht dan nog even en kijk opnieuw. Herstart daarna:
+
+```bash
+adb shell sync
+```
+
+```bash
+adb reboot
+```
+
+Na de herstart komt HomeyView vanzelf in beeld en kan de kabel eraf.
+
+**Terugdraaien.** Hiermee komt Frameo terug, ook als startscherm. Herstart daarna met `adb reboot`.
+
+```bash
+adb shell pm default-state --user 0 net.frameo.frame
+```
+
+```bash
+adb shell pm default-state --user 0 android.rockchip.update.service
+```
+
+```bash
+adb shell su 0 pm unhide com.adups.fota
+```
+
+```bash
+adb shell pm default-state --user 0 com.adups.fota
+```
+
+```bash
+adb shell cmd package set-home-activity --user 0 net.frameo.frame/.ui.activities.AWaitForDeferredInitCompleted
+```
 
 ### Kiosk-app
 
@@ -192,18 +350,11 @@ In de kiosk-app regelt Android de hardware, en HomeyView bedient Android. Er zit
 
 Het menu dat de kiosk-app zelf heeft (twee vingers stilhouden) zit er in deze versie niet in: dat ging om de pincode heen. Zonder verbinding toont de app nog wel een knop voor de wifi.
 
-De app staat klaar als [public/homeyview.apk](public/homeyview.apk) en komt met de container mee: `http://<server>:<poort>/homeyview.apk`. Zet hem één keer met de kabel op het scherm en open je eigen server:
-
-```sh
-adb install -r homeyview.apk
-adb shell am start -a android.intent.action.VIEW -d http://<server>:<poort>/ -n com.wesbos.homehq/.MainActivity
-```
+De app staat klaar als [public/homeyview.apk](public/homeyview.apk) en komt met de container mee: `http://<server>:<poort>/homeyview.apk`. Zo zet je hem op het scherm: [De fotolijst klaarmaken](#de-fotolijst-klaarmaken).
 
 Staat er al een kiosk-app met een andere sleutel op, dan weigert Android dit. Je moet die eerst verwijderen, en dan ben je de instellingen van dat scherm kwijt.
 
 De app is gemaakt van [wesbos/photo-frame-dashboard](https://github.com/wesbos/photo-frame-dashboard) ([MIT](kiosk/LICENSE)), versie `346b712`, met [kiosk/homeyview.patch](kiosk/homeyview.patch). Zelf bouwen: `git apply homeyview.patch` en daarna `dashboard/kiosk/build.sh`.
-
-Elk ander aanraakscherm met Chrome 106 of nieuwer is ook geschikt. Zet het adres van het scherm in `TOEGESTANE_IPS`.
 
 ### Eigen opstartbeeld
 
@@ -227,7 +378,7 @@ Het stilstaande logo, dat je direct na het aanzetten ziet, zit in de partitie `r
 |---|---|---|
 | `HOMEY_URL`, `IMMICH_URL` | Adressen in het thuisnetwerk. Gebruik IP-adressen, geen `.local`-namen. Koppelen kan ook op het scherm | geen |
 | `IMMICH_API_KEY` | Rechten: `album.read`, `asset.read`, `asset.view`. Laat dit en `IMMICH_URL` weg als je geen Immich hebt | geen |
-| `HOMEY_TOKEN` | Leesrecht op zones, apparaten, moods, flows en locatie (weer en zonsondergang); leesrecht op gebruikers als je huisgenoten wilt tonen; recht om apparaten te bedienen en om moods en flows te starten. Ontbreekt een recht voor moods of flows, dan werkt de rest gewoon | geen |
+| `HOMEY_TOKEN` | Leesrecht op zones, apparaten, moods, flows en locatie (weer en zonsondergang); leesrecht op gebruikers als je huisgenoten wilt tonen; leesrecht op energie als je de stroomprijs wilt zien; recht om apparaten te bedienen en om moods en flows te starten. Ontbreekt een recht voor moods of flows, dan werkt de rest gewoon | geen |
 | `TOEGESTANE_IPS` | Strenger dan de pincode: alleen deze adressen krijgen antwoord, met komma's ertussen. Geef die apparaten dan een vast adres, en zet er nooit een adres van Docker zelf op (zoals `172.17.0.1`). Werkt niet met Docker Desktop, want dat verbergt het adres | leeg: een scherm komt binnen met de pincode |
 | `BEHEER_IPS` | Deze adressen openen de instelpagina zonder pincode | `127.0.0.1,::1` |
 | `GEGEVENS` | Map voor wat je op de instelpagina kiest, voor koppelingen (`sleutels.json`), voor berichten (`berichten.json`), voor foto's die je zelf toevoegt (`fotos`) en voor de uitsneden van foto's | `gegevens`, in de container `/gegevens` |
@@ -292,7 +443,7 @@ Niet elk scherm heeft een luidspreker. Laat dan een speaker in huis klinken, met
 1. Maak in Homey een flow. Als: "Deze Flow is gestart". Dan: zet het volume van je speaker en laat hem iets afspelen.
 2. Speelt hij door, zoals bij muziek? Maak dan nog zo'n flow die de speaker stopt.
 3. Zet de flows aan bij Instellingen, Apparaten per kamer, Flows, bij de plek van het scherm, en sla op.
-4. Tik op het scherm op de tijd voor de wekker, of onderaan op Timer. Kies je flows bij Geluid en bij Stop of Klaar. Dat geldt per scherm.
+4. Tik op het scherm op de tijd voor de wekker, of links op het klokje voor de timer. Kies je flows bij Geluid en bij Stop of Klaar. Dat geldt per scherm.
 
 Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat dat in beeld. Is Homey of de server weg, dan is er dus geen geluid: zet voor iets belangrijks ook een andere wekker.
 
@@ -327,15 +478,20 @@ Een bericht is hoogstens 120 tekens en staat op het rustscherm tot iemand op Gez
 - Veeg opzij voor het volgende menu, of in de agenda voor een andere maand.
 - Veeg opzij over een foto voor de volgende foto. Een tik opent het menu: die eerste tik schakelt niets. Na 30 seconden zonder aanraking komt de foto terug; bij een camera na 5 minuten. Loopt er een timer, dan blijft die in beeld tot hij klaar is. Sluit je het menu zelf, dan telt hij door op het rustscherm.
 - Een nieuw apparaat van een plek verschijnt vanzelf. Camera's, flows, stopcontacten en zonneschermen pas als je ze aanzet.
-- Op een huis of verdieping heeft elke soort (lampen, zonwering, klimaat, schakelaars, moods, flows) een rij kamerknoppen. Daaronder staat wat er in de gekozen kamer is. Lampen en zonwering openen op Alles, met alle kamers samen. Met Aan/Uit en Open/Dicht rechtsboven bedien je de hele kamer, of bij Alles elke kamer tegelijk; zonneschermen doen daar niet aan mee. Let op bij schakelaars: Uit zet elk aangevinkt stopcontact in die kamer uit.
+- Op een huis of verdieping hebben Lampen, Zonwering, Klimaat en Knoppen een rij kamerknoppen, zodra er meer dan één kamer is. Daaronder staat wat er in de gekozen kamer is. Lampen, zonwering en knoppen openen op Alles, met alle kamers samen. Met Aan/Uit en Open/Dicht rechtsboven bedien je de hele kamer, of bij Alles elke kamer tegelijk; zonneschermen doen daar niet aan mee. Bij Knoppen staan de moods, schakelaars en flows bij elkaar. Aan/Uit geldt daar alleen voor de schakelaars, en pas als je een kamer kiest. Let op: Uit zet elk aangevinkt stopcontact in die kamer uit.
 - Een lamp met kleur of wittinten heeft onderin een ring. Een tik daarop opent helderheid, wit (van koel naar warm) en kleur. Met de schakelaar rechtsboven kies je tussen twaalf stalen en een kleurwiel; elk scherm onthoudt zijn eigen keuze. Een lamp die uit was, gaat aan zodra je een kleur kiest.
 - Wat er op Thuis te zien is (lampen, klimaat, camera, muziek, moods) kies je in de instellingen bij Startscherm, net als welke camera daar staat. Per plek kun je ook zelf apparaten kiezen: hoogstens 4 kaarten (lampen, thermostaat, camera, muziek) en 4 knoppen (moods, flows, schakelaars). Zonder keuze kiest het scherm zelf.
 - Kleuren van het menu in de thema's HomeyView en Porselein: donker, licht of automatisch. Automatisch glijdt rond zonsopkomst en zonsondergang in een uur over. De tijden rekent de server uit met de locatie uit Homey; die locatie gaat niet naar het scherm.
 - In rust toont het scherm de eerstvolgende afspraak binnen een dag, deuren en ramen die 10 minuten openstaan en batterijen tot 10%. Uitzetten kan per scherm: op het scherm zelf bij Instellingen, Klok. Afspraken van een hele dag staan alleen in de agenda. 's Nachts blijft alleen de klok staan.
 - Welke speakers bij Muziek staan kies je in de instellingen bij Speakers. Dat geldt voor elk scherm; per plek kun je er daarna nog meer weghalen.
-- Bij Sensoren staan alle deuren en ramen met een contactsensor: wat open staat bovenaan, met sinds wanneer. Beweging per kamer komt erbij als je dat op het scherm zelf aanzet, bij Instellingen, Startscherm. Het staat standaard uit, want bezoek ziet dan ook in welke kamer iemand loopt.
+- Bij Beveiliging staan je camera's bij elkaar, met alle deuren en ramen met een contactsensor: wat open staat bovenaan, met sinds wanneer. Vanaf drie camera's is er plek voor één rij met de aantallen; een tik daarop geeft de hele lijst. Bij meer dan vier camera's veeg je opzij. Beweging per kamer komt erbij als je dat op het scherm zelf aanzet, bij Instellingen, Startscherm. Het staat standaard uit, want bezoek ziet dan ook in welke kamer iemand loopt.
+- Een wasmachine, vaatwasser, droger, oven of printer die zijn voortgang aan Homey doorgeeft, staat in rust op het scherm: "Vaatwasser: nog 25 min". Is hij klaar, dan staat dat er tot iemand op Gezien tikt. Het werkt met de vaste standen van Homey en met de eigen namen van onder meer Home Connect, Miele, Electrolux, LG, hOn en Bambu Lab. Geeft een app alleen een percentage door, dan zie je dat. Halverwege gestopt telt niet als klaar. Eén apparaat verbergen kan bij Camera's en deuren, alles tegelijk bij Instellingen, Klok. Hangt je wasmachine alleen aan een slimme stekker, gebruik dan een bericht uit een flow.
+- Meet een apparaat vocht of CO₂, dan staat dat per kamer bij Klimaat, naast de thermostaat. Blijft het 20 minuten op 70% vocht of 1200 ppm CO₂ of hoger, dan staat in rust: "Badkamer: tijd om te luchten". Dat verdwijnt onder 65% en 1000 ppm. Het is een tip voor frisse lucht, geen alarm. Hangt een sensor buiten, zet hem dan uit in de instellingen, bij Camera's en deuren. De tip zelf uitzetten kan per scherm bij Instellingen, Klok.
+- "Ga je weg?" staat in het menu onder de naam van de plek. Je ziet van het hele huis wat open staat, wat nog aan is en hoe warm de verwarming staat. Alles uit zet lampen en muziek uit. Stopcontacten en de verwarming blijven zoals ze zijn. Een sensor die niets doorgeeft staat er als "Niet na te gaan", en telt niet als dicht.
+- Een scherm kan dimmen als er niemand is. Dat staat standaard uit; kies bij Instellingen, Helderheid en nacht na hoeveel minuten, en welke bewegingssensoren erbij horen. In de kiosk-app gaat de lamp van het scherm omlaag, in een gewone browser wordt het beeld donkerder. Is Homey weg of zwijgt een gekozen sensor, dan blijft het scherm aan.
 - Huisgenoten uit Homey (thuis, weg of slaapt) staan alleen op schermen waar je ze aanzet, bij Instellingen, Klok. Wie er te zien is kies je in de instellingen, bij Camera's en deuren. Homey geeft geen plek op de kaart. Hun foto komt van Athom, via de server.
 - Energie verschijnt vanzelf zodra Homey een bereikbare meter van het hele huis (P1) of zonnepanelen heeft. Je ziet wat er nu van of naar het net gaat, en per dag, week of maand hoeveel. Tik op een staaf voor de cijfers. Het paneel leest elke minuut de tellers en bewaart ze in `energie.json` in `GEGEVENS`, tot 30 dagen terug. De grafiek begint dus op de dag dat de meter erbij komt, en uren waarin de server uit stond hebben geen staaf.
+- Heb je een dynamisch stroomcontract en staat dat zo ingesteld bij Energie in Homey, dan zie je bij Energie ook de prijs: wat stroom nu kost, de goedkoopste drie uur achter elkaar en het duurste uur, tot zover de prijzen bekend zijn. Die van morgen komen meestal in de loop van de middag. Een meter is er niet voor nodig, wel leesrecht op energie voor de API-sleutel. Staan belasting en kosten in Homey, dan zijn ze meegerekend; anders staat erbij dat het de kale prijs is. De prijs van terugleveren staat er niet.
 - Tijd, datum en weer zijn elk een knop: wekker, agenda en weersvoorspelling (van Homey). Een tik op de datum of het weer werkt ook in rust; bij de klok in de hoek ook een tik op de tijd. De agenda leest alleen, en ververst elke 10 minuten.
 - Eén wekker per scherm, eenmalig of op vaste dagen. Hij gaat hoogstens 10 minuten, ook als het scherm intussen herlaadt. Met "Nog 10 minuten" gaat hij later weer af (snooze); dat staat dan op het rustscherm en is op het wekkerscherm uit te zetten. Zonder flow piept het scherm zelf. Een browser geeft pas geluid na een tik: is het scherm opnieuw opgestart, dan vraagt het daar zelf om.
 - Zet een flow, stopcontact of zonnescherm aan bij de kamer waar het hoort. Het staat dan ook op de verdieping en het huis erboven, onder die kamer. Weghalen kan per plek.
@@ -344,7 +500,7 @@ Een bericht is hoogstens 120 tekens en staat op het rustscherm tot iemand op Gez
 - Is de verbinding met Homey of de server weg, dan staat dat na één tot ruim twee minuten op het rustscherm, ook 's nachts. Alarmen en de deurbel komen dan niet door.
 - Na een update van de server laden schermen zich binnen een minuut of twee zelf opnieuw, zodra niemand ze gebruikt en er geen timer loopt.
 - De camerakaart op Thuis speelt live beeld zolang het menu open is. Camera's met WebRTC, zoals een deurbel op batterij, starten pas na een tik.
-- Camera's met een los beeld in Homey tonen op het scherm Camera's een voorbeeld, elke 10 seconden ververst.
+- Heb je één camera, dan speelt hij bij Beveiliging meteen live. Van meer camera's zie je een los beeld, elke 10 seconden ververst als Homey dat geeft; een tik geeft live beeld. Wil je ze naast elkaar live, zet dat dan op het scherm zelf aan bij Instellingen, Startscherm. Dat zijn er hoogstens drie, en een oud scherm kan dat niet altijd bijhouden.
 - Hoogstens 3 camera's worden tegelijk omgezet. Schermen die dezelfde camera bekijken delen één beeld, elk ten hoogste 10 minuten.
 - Een foto zonder opnamedatum toont de vervangende datum die Immich eraan geeft.
 

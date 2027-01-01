@@ -30,6 +30,7 @@ async function start(t, { paginas = [[foto('a')]], albums = [{ id: 'album-1', al
     if (pathname === '/api/image/oprit') return new Response('oprit', { headers: { 'content-type': 'image/jpeg' } })
     if (pathname.startsWith('/api/icon/')) return new Response(pathname.endsWith('groot') ? 'x'.repeat(100_001) : '<svg/>', { headers: { 'content-type': pathname.endsWith('fout') ? 'text/html' : 'image/svg+xml' } })
     if (pathname.endsWith('/option/location')) return s.locatie ? json(s.locatie) : json({}, 403)
+    if (pathname.includes('/price/electricity/')) return s.prijs?.(pathname.split('/').at(-1), new URL(url).searchParams.get('date')) ?? json({}, 403)
     if (host === 'homey') return json(s.weer ?? WEER)
     if (pathname === '/api/albums') return json(s.albums)
     if (pathname === '/api/search/metadata') {
@@ -45,6 +46,7 @@ async function start(t, { paginas = [[foto('a')]], albums = [{ id: 'album-1', al
   const inst = leesInstellingen({ ...ENV, GEGEVENS: map, ...env })
   if (env.FFMPEG) inst.ffmpeg = env.FFMPEG
   if (env.STILTE) inst.stilte = env.STILTE
+  if (env.MINUUT) inst.minuut = env.MINUUT
   const server = maakServer(inst, haal, () => s.tijd, homey).listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => { homey?.stop(); server.close(); server.closeAllConnections() })
@@ -470,6 +472,24 @@ test('energie: de meter vult de grafiek, is niet te bedienen, en stuurt niet ste
   assert.equal((await volgende()).dingen.find(d => d.id === 'deur').waarden.alarm_contact, false, 'het eerstvolgende bericht is de deur, niet de meter')
 })
 
+test('stroomprijs: alleen met een dynamisch contract en het recht, en morgen komt er vanzelf bij', async t => {
+  const s = await start(t, { api: nepApi() }), dag = n => { const d = new Date(s.tijd); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv') }
+  const prijs = async () => { await s.get('/api/energie'); await new Promise(r => setTimeout(r, 50)); return (await (await s.get('/api/energie')).json()).prijs }
+  const vragen = () => s.verzoeken.filter(v => v.pad.includes('dynamic?')).map(v => v.pad.split('date=')[1])
+  assert.equal(await prijs(), null, 'zonder recht')
+  s.tijd += 11 * 60_000; s.prijs = () => json('fixed')
+  assert.equal(await prijs(), null)
+  assert.deepEqual(vragen(), [])
+  let bekend = [dag(0)]
+  s.prijs = (wat, d) => json(wat === 'type' ? 'dynamic' : { priceUnit: 'EUR', pricesPerInterval: bekend.includes(d) ? [{ periodStart: `${d}T12:00:00Z`, value: .2 }] : [] })
+  s.tijd += 11 * 60_000
+  assert.equal((await prijs()).uren.length, 1)
+  bekend = [dag(0), dag(1)]; s.tijd += 11 * 60_000
+  assert.equal((await prijs()).uren.length, 2)
+  s.tijd += 11 * 60_000; await prijs()
+  assert.deepEqual(vragen(), [dag(0), dag(1), dag(1)], 'wat er is wordt niet opnieuw gevraagd')
+})
+
 test('gaat het scherm weg voordat de foto er is, dan stopt het ophalen ook', async t => {
   const s = await start(t)
   await s.fotos()
@@ -482,4 +502,26 @@ test('gaat het scherm weg voordat de foto er is, dan stopt het ophalen ook', asy
   })
   await assert.rejects(s.get('/foto/a', { signal: weg.signal }))
   assert.equal(await Promise.race([gestopt, new Promise(k => setTimeout(k, 1000, false))]), true)
+})
+
+test('een apparaat dat loopt staat op het scherm, en is het klaar dan komt er één bericht', async t => {
+  const api = nepApi(), s = await start(t, { api, env: { MINUUT: 20 } })
+  const beeld = async q => { const c = new AbortController(), r = await s.get(`/api/huis?${q}`, { signal: c.signal }), { value } = await r.body.getReader().read(); c.abort(); return JSON.parse(new TextDecoder().decode(value).slice(6)) }
+  const wacht = ms => new Promise(r => setTimeout(r, ms)), berichten = async () => (await beeld('plek=salon')).berichten.map(b => [b.tekst, b.klaar])
+  const eerst = await beeld('plek=salon')
+  assert.deepEqual([eerst.apparaten, eerst.iemand], [[], undefined])
+  api.meld('wasmachine', 'operational_state', 'running'); api.meld('wasmachine', 'progress', 98)
+  assert.deepEqual((await beeld('plek=salon')).apparaten, [{ id: 'wasmachine', naam: 'Wasmachine', deel: 98, rest: null }])
+  await wacht(60)
+  api.meld('wasmachine', 'operational_state', 'stopped'); api.meld('wasmachine', 'progress', null)
+  await wacht(150)
+  assert.deepEqual(await berichten(), [['Wasmachine', true]])
+  api.meld('wasmachine', 'operational_state', 'running')
+  await wacht(60)
+  assert.deepEqual(await berichten(), [], 'een nieuwe was haalt het bericht weg')
+  // Het scherm hoort of er iemand is, maar niet welke sensor dat zag.
+  const bij = await beeld('plek=boven&bij=aanwezig')
+  assert.equal(bij.iemand.nu, false)
+  assert.ok(!bij.dingen.some(d => d.soort === 'beweging'))
+  assert.equal((await beeld('plek=boven&bij=bestaat-niet')).iemand, null)
 })

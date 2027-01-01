@@ -1,5 +1,5 @@
 import { fotoDatum, fotosAdres, fotosBijKlok, inRust, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, vanScherm, weergave, werktZichBij, wisselLicht } from './regels.js'
-import { rustig, startMenu, tikMenu } from './menu.js'
+import { niemandHier, rustig, startMenu, tikMenu } from './menu.js'
 import { cijferklok, wijzerplaat, wijzerstand } from './klok.js'
 import { GETEKEND, tekenKlok } from './klokken.js'
 import { dim } from './dimmer.js'
@@ -59,7 +59,7 @@ function stijl(tijd, nu, weer) {
 
 function tik() {
   const nu = new Date()
-  kleurPagina(status.thema, status.zon, +nu); dim(status.zon)
+  kleurPagina(status.thema, status.zon, +nu); dim(status.zon, undefined, !nacht() && niemandHier()) // de nachtklok is al donker, en moet te lezen blijven
   const tijd = klok.format(nu)
   zet('klok', klokTekst(tijd, true))
   zet('datum', datum.format(nu))

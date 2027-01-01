@@ -7,7 +7,7 @@ import { stroomNu } from '../huis.js'
 
 const huis = maakHuis(nepAntwoorden())
 const op = (plek, keuzes) => opPlek(huis, plek, keuzes).map(d => d.id).sort()
-const los = lijst => lijst.filter(id => !['rookmelder', 'leksensor', 'deur', 'raam', 'beweging', 'aanwezig'].includes(id))
+const los = lijst => lijst.filter(id => !['rookmelder', 'leksensor', 'deur', 'raam', 'beweging', 'aanwezig', 'wasmachine'].includes(id))
 
 test('elk niveau werkt: kamer, verdieping en huis', () => {
   assert.deepEqual(los(op('salon')), ['klimaat', 'lamp-salon', 'mood-onder', 'speaker', 'stekkerlamp'])

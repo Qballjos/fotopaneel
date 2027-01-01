@@ -235,3 +235,4 @@ body.porselein.dag { --inkt: 63 105 174 !important; --glas: 223 232 244 !importa
 .porselein #volume img { filter: drop-shadow(0 0 2px #27508f) }
 
 body:is(.amethist, .porselein) #waas { display: none }
+#verlatenBij { margin-top: 18px }

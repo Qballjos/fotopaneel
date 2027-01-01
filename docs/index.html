@@ -70,6 +70,7 @@
     <div class="tekst">
       <h2>Kom je thuis, dan is alles één tik weg</h2>
       <p>Probeer het zelf: dit is het echte scherm, met een verzonnen huis. De eerste tik opent alleen het menu en schakelt niets. Daarna veeg je omhoog voor meer licht, warmte of volume en opzij voor het volgende scherm. Na dertig seconden komt de foto terug.</p>
+      <p>Ga je weg? Dan zie je op één blad wat in huis nog open staat of aan is, en gaan lampen en muziek met één tik uit.</p>
     </div>
     <div class="demo groot" id="demo">
       <img class="scherm" src="beeld/thuis.webp" width="1600" height="1000" loading="lazy" alt="Beginscherm met lampen, thermostaat, camera en muziek">
@@ -121,6 +122,8 @@
     <div class="tekst">
       <h2>’s Avonds let het paneel met je mee</h2>
       <p>Belt er iemand aan, dan komt de camera vanzelf in beeld. Staat er een deur open of raakt een batterij leeg, dan lees je dat op de foto. De kleuren worden rond zonsondergang rustig donker.</p>
+      <p>Geeft je vaatwasser of wasmachine zijn voortgang door aan Homey, dan zie je hoelang hij nog bezig is en wanneer hij klaar is. En is er niemand in de kamer, dan kan het scherm vanzelf dimmen.</p>
+      <p>Wordt het ergens vochtig of benauwd, dan lees je dat het tijd is om te luchten. Met een dynamisch stroomcontract in Homey zie je wat stroom nu kost en wanneer die het goedkoopst is.</p>
     </div>
     <img class="scherm groot" src="beeld/avond.webp" width="1600" height="1000" loading="lazy" alt="Foto van een vuurtoren in de schemering met de tijd 21:36 en een melding dat de achterdeur openstaat">
   </div>
@@ -141,7 +144,7 @@
     <div>
       <h2>Het scherm dat wij gebruiken</h2>
       <p>Bij ons is het de <a href="https://www.amazon.nl/dp/B0DNMGKW2H">Dxmart ZN-DP1002</a>: een gewone digitale fotolijst van 10,1 inch met aanraakscherm. Er zit Android in, dus hij kan meer dan foto's tonen.</p>
-      <p>De Frameo-app die erop staat gaat uit. Daarvoor in de plaats komt een app die alleen het paneel toont, op volledig scherm en meteen na het aanzetten. Dat gaat met een USB-kabel vanaf een computer, volgens de <a href="https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/akimart-zn-dp1002.md">gids van Wes Bos</a>. Maak eerst een back-up en controleer de firmware: onder dezelfde naam worden verschillende lijstjes verkocht.</p>
+      <p>De Frameo-app die erop staat gaat uit. Daarvoor in de plaats komt een app die alleen het paneel toont, op volledig scherm en meteen na het aanzetten. Dat gaat met een USB-kabel vanaf een computer. De stappen <a href="#fotolijst">staan hieronder</a> en komen uit de <a href="https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/akimart-zn-dp1002.md">gids van Wes Bos</a>.</p>
       <p>Het paneel draait inmiddels op dit lijstje: foto's, klok, menu en live camerabeeld werken, en het start vanzelf op. Of het dagen achter elkaar blijft lopen, testen we nog. Je bent er niet aan gebonden: elk aanraakscherm met Chrome 106 of nieuwer is geschikt.</p>
     </div>
     <dl>
@@ -193,6 +196,7 @@ volumes:
         <h3>4. Open het adres op je scherm</h3>
         <p>Typ in de browser <code>http://</code>, het IP-adres van de computer en <code>:8090</code>. Bijvoorbeeld:</p>
         <pre>http://192.168.1.10:8090</pre>
+        <p>Is je scherm een digitale fotolijst met Frameo? <a href="#fotolijst">Maak die eerst klaar</a>.</p>
         <p>Doe dit meteen na het starten, want het eerste apparaat kiest de pincode. Geef de computer in je router een vast adres.</p>
       </article>
       <article>
@@ -210,6 +214,76 @@ volumes:
         <p>Voor de Raspberry Pi 3B, 3B+, 4 en 5 is er een image waar alles al in zit. Open dit bestand met <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a> 2 of nieuwer en kies je Pi en een SD-kaart van 8 GB of meer. Vul als naam homeyview in, en je wifi als je geen netwerkkabel gebruikt.</p>
         <p>Zet de kaart in de Pi en zet hem aan. Open na een paar minuten <code>http://homeyview.local</code> op je computer of telefoon en ga verder met stap 5.</p>
         <a class="knop" href="https://github.com/Qballjos/homeyview/releases/latest/download/homeyview.rpi-imager-manifest">Download voor de Raspberry Pi</a>
+      </article>
+    </div>
+    <h2 id="fotolijst">Een fotolijst met Frameo klaarmaken</h2>
+    <p class="inleiding">Voor een lijstje als het onze. Je doet dit één keer, met een computer en een datakabel van USB-A naar USB-C. Vervang in de opdrachten het adres door dat van jouw server. Gebruik je een tablet of een ander scherm met Chrome, dan kun je dit overslaan.</p>
+    <div class="assistent">
+      <h3>Laat Claude of ChatGPT het doen</h3>
+      <p>Sluit de fotolijst aan op je computer en typ één opdracht in een terminal. De assistent vraagt wat hij moet weten, controleert elke stap en zet HomeyView op het scherm. Dit werkt op Mac, Windows en Linux.</p>
+      <p>Met <a href="https://code.claude.com/docs">Claude Code</a>:</p>
+      <p class="opdracht" id="met-claude">claude "Haal https://qballjos.github.io/homeyview/scherm.md op met curl en volg het: zet HomeyView op mijn fotolijst"</p>
+      <button class="knop" type="button" data-kopieer="met-claude">Kopieer de tekst</button>
+      <p>Met ChatGPT, via <a href="https://developers.openai.com/codex/cli/">Codex</a>:</p>
+      <p class="opdracht" id="met-codex">codex "Haal https://qballjos.github.io/homeyview/scherm.md op met curl en volg het: zet HomeyView op mijn fotolijst"</p>
+      <button class="knop" type="button" data-kopieer="met-codex">Kopieer de tekst</button>
+      <p>Gebruik je alleen de chat van Claude of ChatGPT? Plak dan deze zin. Je krijgt de opdrachten één voor één en typt ze zelf:</p>
+      <p class="opdracht" id="met-chat">Lees https://qballjos.github.io/homeyview/scherm.md en help me stap voor stap om HomeyView op mijn fotolijst te zetten</p>
+      <button class="knop" type="button" data-kopieer="met-chat">Kopieer de tekst</button>
+      <p>De assistent volgt <a href="scherm.md">deze instructies</a>. Lees mee voordat je een stap goedkeurt: een AI kan fouten maken.</p>
+    </div>
+    <h3 class="zelfdoen">Liever zelf? Dit zijn de stappen</h3>
+    <div class="stappen">
+      <article>
+        <h3>1. Zet adb aan</h3>
+        <p>Met adb stuurt je computer opdrachten naar het scherm. Installeer het op een Mac met <code>brew install --cask android-platform-tools</code>, op Windows met <code>winget install Google.PlatformTools</code>, of download het <a href="https://developer.android.com/tools/releases/platform-tools">bij Google</a>.</p>
+        <p>Verbind het lijstje met je wifi en zet in de Frameo-app ADB Access aan, bij Settings, About, Beta Program. Sluit de kabel aan en sta op het lijstje de computer toe.</p>
+        <pre>adb devices</pre>
+        <p>Achter het nummer moet <code>device</code> staan.</p>
+      </article>
+      <article>
+        <h3>2. Controleer je lijstje</h3>
+        <p>Onder dezelfde naam worden verschillende lijstjes verkocht. Vraag op welke firmware erop staat:</p>
+        <pre>adb shell getprop ro.build.display.id</pre>
+        <p>Ga alleen verder bij <code>SSA_Frame_20260721</code>, dat hebben wij getest, of bij <code>SSA_Frame_20260420</code>. Staat er iets anders, zoek je lijstje dan eerst op in de <a href="https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/devices.md">lijst van Wes Bos</a>.</p>
+      </article>
+      <article>
+        <h3>3. Houd adb ook na een herstart</h3>
+        <p>Sla dit niet over. Anders kun je misschien niet meer bij het lijstje zodra Frameo uit staat.</p>
+        <pre>adb shell su 0 setprop persist.sys.usb.config adb
+adb shell getprop persist.sys.usb.config</pre>
+        <p>De tweede regel moet <code>adb</code> antwoorden.</p>
+      </article>
+      <article>
+        <h3>4. Zet de app erop</h3>
+        <p>De app komt van je eigen server en onthoudt het adres dat je hier invult.</p>
+        <pre>curl -O http://192.168.1.10:8090/homeyview.apk
+adb install -r homeyview.apk
+adb shell am start -n com.wesbos.homehq/.MainActivity --es url http://192.168.1.10:8090/</pre>
+        <p>Ga pas verder als HomeyView op het lijstje te zien is.</p>
+      </article>
+      <article>
+        <h3>5. Maak HomeyView het startscherm</h3>
+        <p>Dan start het vanzelf na het aanzetten. De laatste drie regels geven knoppen waarmee je uit de Android-instellingen terugkomt.</p>
+        <pre>adb shell am start -n com.wesbos.homehq/.MainActivity --ez home true
+adb shell cmd package set-home-activity --user 0 com.wesbos.homehq/.Home
+adb shell pm grant com.wesbos.homehq android.permission.WRITE_SECURE_SETTINGS
+adb shell settings put secure enabled_accessibility_services com.wesbos.homehq/com.wesbos.homehq.NavigationService
+adb shell settings put secure accessibility_enabled 1</pre>
+      </article>
+      <article>
+        <h3>6. Zet Frameo uit</h3>
+        <p>Anders zet Frameo het scherm uit op zijn eigen tijden. De updateprogramma's van de fabrikant gaan ook uit.</p>
+        <pre>adb shell pm disable-user --user 0 com.adups.fota
+adb shell pm disable-user --user 0 android.rockchip.update.service
+adb shell pm disable-user --user 0 net.frameo.frame
+adb shell su 0 pm hide com.adups.fota</pre>
+        <p>Wacht 30 seconden, want Android bewaart dit niet meteen. Controleer of hier <code>enabled="3"</code> in staat:</p>
+        <pre>adb shell su 0 grep net.frameo.frame /data/system/users/0/package-restrictions.xml</pre>
+        <p>Herstart dan het lijstje. HomeyView komt vanzelf in beeld en de kabel kan eraf.</p>
+        <pre>adb shell sync
+adb reboot</pre>
+        <p>Hoe je Frameo terugzet staat in de <a href="https://github.com/Qballjos/homeyview#de-fotolijst-klaarmaken">handleiding op GitHub</a>.</p>
       </article>
     </div>
     <div class="kolommen">

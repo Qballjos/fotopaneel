@@ -17,7 +17,7 @@ export function demo() {
     uit.set(naam, /\.(js|css|html)$/.test(naam) ? Buffer.from(paden(String(inhoud))) : inhoud)
   }
   uit.set('index.html', Buffer.from(String(uit.get('index.html')).replace('<script type="module"', '<meta name="robots" content="noindex">\n<script type="module" src="../nep.js"></script>\n$&')))
-  for (const naam of ['homey.js', 'huis.js', 'test/nephomey.js']) uit.set(naam.split('/').at(-1), lees(naam))
+  for (const naam of ['homey.js', 'huis.js', 'apparaten.js', 'lucht.js', 'test/nephomey.js']) uit.set(naam.split('/').at(-1), lees(naam))
   return uit
 }
 
