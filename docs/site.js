@@ -11,6 +11,9 @@ if (kolom >= 0) {
   }
   for (const b of document.querySelectorAll('.dok button')) b.lastChild.data = t(b.lastChild.data)
 }
+// Elke taal heeft zijn eigen schermbeelden; op het nachtscherm staan alleen cijfers.
+const beeld = naam => `beeld/${kolom >= 0 && naam !== 'nacht' ? `${taal}/` : ''}${naam}.webp`
+if (kolom >= 0) for (const i of document.querySelectorAll('img.scherm')) i.src = beeld(i.getAttribute('src').match(/(\w+)\.webp/)[1])
 document.documentElement.classList.add('klaar')
 kies.value = taal
 kies.addEventListener('change', () => {
@@ -43,5 +46,5 @@ tik(); setInterval(tik, 1000)
 for (const dok of document.querySelectorAll('.dok')) for (const b of dok.children) b.addEventListener('click', () => {
   const scherm = dok.previousElementSibling, uitleg = dok.nextElementSibling
   for (const x of dok.children) x.setAttribute('aria-pressed', x === b)
-  scherm.src = `beeld/${b.dataset.beeld}.webp`; scherm.alt = b.dataset.alt; uitleg.textContent = b.dataset.uitleg
+  scherm.src = beeld(b.dataset.beeld); scherm.alt = b.dataset.alt; uitleg.textContent = b.dataset.uitleg
 })
