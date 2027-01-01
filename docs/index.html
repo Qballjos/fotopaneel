@@ -62,20 +62,38 @@
   <div class="binnen">
     <div class="tekst">
       <h2>Kom je thuis, dan is alles één tik weg</h2>
-      <p>De eerste tik opent alleen het menu en schakelt niets. Daarna veeg je omhoog voor meer licht of volume en opzij voor het volgende scherm. Na dertig seconden komt je foto terug.</p>
+      <p>De eerste tik opent alleen het menu en schakelt niets. Daarna veeg je omhoog voor meer licht, warmte of volume en opzij voor het volgende scherm. Na dertig seconden komt je foto terug.</p>
     </div>
-    <img id="scherm" class="scherm groot" src="beeld/thuis.webp" width="1600" height="1000" loading="lazy" alt="Beginscherm met lampen, thermostaat, camera en muziek">
+    <img class="scherm groot" src="beeld/thuis.webp" width="1600" height="1000" loading="lazy" alt="Beginscherm met lampen, thermostaat, camera en muziek">
     <div class="dok">
       <button type="button" class="thuis" aria-pressed="true" data-beeld="thuis" data-alt="Beginscherm met lampen, thermostaat, camera en muziek" data-uitleg="Thuis laat zien wat je het vaakst gebruikt. Wat er staat, kies je zelf."><i><img src="beeld/huis.svg" alt=""></i>Thuis</button>
       <button type="button" class="lamp" aria-pressed="false" data-beeld="lampen" data-alt="Lampen van de keuken als hoge schuiven" data-uitleg="Kies een kamer en veeg per lamp, of zet de hele kamer in één keer aan of uit."><i><img src="beeld/lamp.svg" alt=""></i>Lampen</button>
       <button type="button" class="speaker" aria-pressed="false" data-beeld="muziek" data-alt="Muziekscherm met grote hoes, knoppen en volumebalk" data-uitleg="Muziek krijgt de kleur van de hoes. Het volume staat altijd klaar."><i><img src="beeld/speaker.svg" alt=""></i>Muziek</button>
       <button type="button" class="stroom" aria-pressed="false" data-beeld="energie" data-alt="Grafiek met stroom van het net en teruglevering per uur" data-uitleg="Met een slimme meter in Homey zie je verbruik, teruglevering en je zonnepanelen."><i><img src="beeld/stroom.svg" alt=""></i>Energie</button>
     </div>
-    <p id="uitleg" aria-live="polite">Thuis laat zien wat je het vaakst gebruikt. Wat er staat, kies je zelf.</p>
+    <p class="uitleg" aria-live="polite">Thuis laat zien wat je het vaakst gebruikt. Wat er staat, kies je zelf.</p>
   </div>
 </section>
 
 <section class="moment rechts">
+  <img class="waas" src="beeld/meer-waas.webp" alt="" loading="lazy">
+  <div class="binnen">
+    <div class="tekst">
+      <h2>Kies het uiterlijk dat bij je kamer past</h2>
+      <p>Er zijn drie thema's, en elk scherm in huis kan zijn eigen thema hebben. Ook de taal kies je per scherm: Nederlands, Engels, Duits, Frans of Spaans.</p>
+    </div>
+    <img class="scherm groot" src="beeld/thuis.webp" width="1600" height="1000" loading="lazy" alt="Het thema HomeyView: doorzichtige kaarten over een vervaagde foto">
+    <div class="dok">
+      <button type="button" class="homeyview" aria-pressed="true" data-beeld="thuis" data-alt="Het thema HomeyView: doorzichtige kaarten over een vervaagde foto" data-uitleg="HomeyView legt doorzichtige kaarten over je foto, in donker of licht."><i></i>HomeyView</button>
+      <button type="button" class="amethist" aria-pressed="false" data-beeld="amethist" data-alt="Het thema Amethist: donker, met paars licht en een grote draaiknop voor de thermostaat" data-uitleg="Amethist is altijd donker, met verlichte knoppen en een grote draaiknop voor de thermostaat."><i></i>Amethist</button>
+      <button type="button" class="porselein" aria-pressed="false" data-beeld="porselein" data-alt="Het thema Porselein in licht: zacht reliëf in blauw" data-uitleg="Porselein is zacht reliëf in blauw. Met de schuif met de zon en de maan maak je het donker."><i></i>Porselein</button>
+      <button type="button" class="porselein-donker" aria-pressed="false" data-beeld="porselein-donker" data-alt="Het thema Porselein in donker: zacht reliëf in nachtblauw" data-uitleg="Zo ziet Porselein er 's avonds uit."><i></i>Porselein, donker</button>
+    </div>
+    <p class="uitleg" aria-live="polite">HomeyView legt doorzichtige kaarten over je foto, in donker of licht.</p>
+  </div>
+</section>
+
+<section class="moment">
   <img class="waas" src="beeld/avond-waas.webp" alt="" loading="lazy">
   <div class="binnen">
     <div class="tekst">
@@ -100,7 +118,7 @@
   <div class="binnen lijstje">
     <div>
       <h2>Het scherm dat wij gebruiken</h2>
-      <p>Bij ons wordt het de <a href="https://www.amazon.nl/dp/B0DNMGKW2H">Dxmart ZN-DP1002</a>: een gewone digitale fotolijst van 10,1 inch met aanraakscherm. Er zit Android in, dus hij kan meer dan foto's tonen.</p>
+      <p>Bij ons is het de <a href="https://www.amazon.nl/dp/B0DNMGKW2H">Dxmart ZN-DP1002</a>: een gewone digitale fotolijst van 10,1 inch met aanraakscherm. Er zit Android in, dus hij kan meer dan foto's tonen.</p>
       <p>De Frameo-app die erop staat gaat uit. Daarvoor in de plaats komt een app die alleen het paneel toont, op volledig scherm en meteen na het aanzetten. Dat gaat met een USB-kabel vanaf een computer, volgens de <a href="https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/akimart-zn-dp1002.md">gids van Wes Bos</a>. Maak eerst een back-up en controleer de firmware: onder dezelfde naam worden verschillende lijstjes verkocht.</p>
       <p>Het paneel draait inmiddels op dit lijstje: foto's, klok, menu en live camerabeeld werken, en het start vanzelf op. Of het dagen achter elkaar blijft lopen, testen we nog. Je bent er niet aan gebonden: elk aanraakscherm met Chrome 106 of nieuwer is geschikt.</p>
     </div>
@@ -149,7 +167,7 @@
       <div>
         <h3>Alleen op je eigen netwerk</h3>
         <p>Alleen apparaten die jij toestaat krijgen antwoord. Sleutels gaan nooit naar het scherm, en sloten, garagedeuren en alarmsystemen kun je er niet mee bedienen. Zet de server niet open naar internet.</p>
-        <p>Dit is een hobbyproject in ontwikkeling, getest met één Homey Pro. De container wordt bij elke wijziging getest, maar heeft nog niet op een Unraid-server gedraaid.</p>
+        <p>Dit is een hobbyproject in ontwikkeling, getest met één Homey Pro. De container wordt bij elke wijziging getest en draait bij ons op een Unraid-server.</p>
       </div>
     </div>
     <a class="knop eerst" href="https://github.com/Qballjos/homeyview#readme">Lees de hele handleiding</a>

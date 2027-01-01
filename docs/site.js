@@ -20,8 +20,8 @@ function tik() {
 }
 tik(); setInterval(tik, 1000)
 
-const scherm = document.getElementById('scherm'), uitleg = document.getElementById('uitleg')
-for (const b of document.querySelectorAll('.dok button')) b.addEventListener('click', () => {
-  for (const x of document.querySelectorAll('.dok button')) x.setAttribute('aria-pressed', x === b)
+for (const dok of document.querySelectorAll('.dok')) for (const b of dok.children) b.addEventListener('click', () => {
+  const scherm = dok.previousElementSibling, uitleg = dok.nextElementSibling
+  for (const x of dok.children) x.setAttribute('aria-pressed', x === b)
   scherm.src = `beeld/${b.dataset.beeld}.webp`; scherm.alt = b.dataset.alt; uitleg.textContent = b.dataset.uitleg
 })
