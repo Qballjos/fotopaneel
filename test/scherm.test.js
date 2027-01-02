@@ -230,6 +230,16 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
   await tot("document.querySelector('#over .belt') && document.querySelector('#over .titel').textContent.startsWith('Deurbel')", 'De deurbel')
   await vraag("document.querySelector('#over [aria-label=Sluiten]').click()")
   await tot("document.querySelector('#over').hidden", 'De deurbel is weg')
+  // Uitgezet op dit scherm: wel binnengekomen, niets te zien.
+  await open(`${basis}/instellingen?scherm`)
+  await tot("[...document.querySelectorAll('#beweging label')].some(l => l.textContent.startsWith('Deurbel in beeld'))", 'De schakelaar')
+  await vraag("[...document.querySelectorAll('#beweging label')].find(l => l.textContent.startsWith('Deurbel in beeld')).querySelector('input').click()")
+  assert.equal(await vraag("localStorage.getItem('deurbel')"), 'uit')
+  await open(basis)
+  await tot("document.body?.classList.contains('met-foto')", 'Weer de foto')
+  assert.equal(await vraag("fetch('/api/bel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(r => r.json()).then(({ link }) => fetch(new URL(link).pathname + 'cam-webrtc', { method: 'POST' })).then(r => r.status)"), 200)
+  await new Promise(r => setTimeout(r, 1000))
+  assert.equal(await vraag("document.querySelector('#over').hidden"), true, 'de deurbel staat hier uit')
   assert.deepEqual(fouten, [])
 })
 

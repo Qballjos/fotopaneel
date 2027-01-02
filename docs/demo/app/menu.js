@@ -1,4 +1,4 @@
-import { alsDeel, anderStil, apparaatZin, berichten, cameraZiet, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, laatAfgaan, lampDeel, langOpen, leesWekkers, maandrooster, metAchtergrond, metBeweging, metMensen, naastElkaarLive, opWiel, pasMensen, prijsdelen, restTijd, samenZien, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, werktZichBij, zetCamera, zetStilKeuze } from './regels.js'
+import { alsDeel, anderStil, apparaatZin, berichten, cameraZiet, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, laatAfgaan, lampDeel, langOpen, leesWekkers, maandrooster, metAchtergrond, metBeweging, metDeurbel, metMensen, naastElkaarLive, opWiel, pasMensen, prijsdelen, restTijd, samenZien, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, werktZichBij, zetCamera, zetStilKeuze } from './regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from './piep.js'
 import { draai, opRand, schuif, schuiftZelf } from './schuif.js'
 import { klokTekst, notatie, nu as regio, t, warmte } from './taal.js'
@@ -1359,7 +1359,9 @@ let belNr = 0, belEinde = null
 function belt() {
   const bel = beeld.bel, d = bel && (beeld.dingen.find(x => x.id === bel.id) ?? bel.ding) // de deurbel hoeft niet in het menu te staan
   if (!d || bel.nr === belNr) return
-  belNr = bel.nr; belFilm = true
+  belNr = bel.nr
+  if (!metDeurbel()) return
+  belFilm = true
   if (!stilNu()) speel('bel')
   if (film?.id !== d.id) overNu = '' // ook als er al een andere camera open stond
   film = d

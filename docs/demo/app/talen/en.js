@@ -345,7 +345,7 @@ export default {
   "Deur of raam open": "Door or window open",
   "Kies bij Als de sensor, en daar dat hij opengaat of al een tijd open staat. Laat bij Dan een speaker klinken.": "Under When, choose the sensor and that it opens or has been open for a while. Under Then, let a speaker play.",
   "De flows voor deurbel, alarmen en deuren hoef je hier niet aan te vinken. Homey start ze zelf, ook als het scherm uit staat.": "You don't need to tick the flows for the doorbell, alarms and doors here. Homey starts them itself, even when the screen is off.",
-  "Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart \"Maak een HTTP-verzoek\" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. De camera hoeft hierboven niet aan te staan: laat het vinkje uit als je hem niet in het menu wilt. Hoe je de bel ook hoort, staat bij Geluid.": "Let a camera appear by itself when someone rings. Create a flow in Homey: under When, choose your doorbell ringing, and under Then the card \"Make an HTTP request\" with POST and the link below. With this link Homey can only open the picture, nothing else. The camera doesn't have to be turned on above: leave it unticked if you don't want it in the menu. How to hear the bell too is explained under Sound.",
+  "Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart \"Maak een HTTP-verzoek\" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. De camera hoeft hierboven niet aan te staan: laat het vinkje uit als je hem niet in het menu wilt. Wil je de deurbel op een scherm niet zien, zet hem daar dan uit bij Startscherm. Hoe je de bel ook hoort, staat bij Geluid.": "Let a camera appear by itself when someone rings. Create a flow in Homey: under When, choose your doorbell ringing, and under Then the card \"Make an HTTP request\" with POST and the link below. With this link Homey can only open the picture, nothing else. The camera doesn't have to be turned on above: leave it unticked if you don't want it in the menu. If you don't want to see the doorbell on a screen, turn it off there under Start screen. How to hear the bell too is explained under Sound.",
   "Toon de links": "Show the links",
   "Plek": "Place",
   "Zoeken": "Search",
@@ -645,4 +645,6 @@ export default {
   'Nieuwe app voor dit scherm': 'New app for this screen',
   'Versie {versie}': 'Version {versie}',
   'Installeren': 'Install',
+  "Deurbel in beeld": "Show the doorbell",
+  "Uit: dit scherm laat niets zien of horen als er wordt gebeld.": "Off: this screen shows and plays nothing when someone rings.",
 }
