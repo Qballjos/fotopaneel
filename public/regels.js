@@ -377,6 +377,8 @@ export function anderStil(s, tijd, nu) {
 }
 
 /** Elk scherm kiest zelf of het zich bijwerkt; standaard wel. */
+/** Komt de deurbel op dit scherm in beeld? */
+export const metDeurbel = () => localStorage.getItem('deurbel') !== 'uit'
 export const werktZichBij = () => localStorage.getItem('bijwerken') !== 'nee'
 
 /** Wat elk scherm zelf onthoudt. Wat het nog niet koos, komt van de server. */

@@ -345,7 +345,7 @@ export default {
   "Deur of raam open": "Puerta o ventana abierta",
   "Kies bij Als de sensor, en daar dat hij opengaat of al een tijd open staat. Laat bij Dan een speaker klinken.": "En Cuando, elige el sensor y que se abra o lleve un rato abierto. En Entonces, haz sonar un altavoz.",
   "De flows voor deurbel, alarmen en deuren hoef je hier niet aan te vinken. Homey start ze zelf, ook als het scherm uit staat.": "No hace falta marcar aquí los Flows del timbre, las alarmas y las puertas. Homey los inicia solo, aunque la pantalla esté apagada.",
-  "Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart \"Maak een HTTP-verzoek\" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. De camera hoeft hierboven niet aan te staan: laat het vinkje uit als je hem niet in het menu wilt. Hoe je de bel ook hoort, staat bij Geluid.": "Haz que una cámara aparezca sola cuando llaman. Crea un Flow en Homey: en Cuando, que suene el timbre; en Entonces, la tarjeta «Hacer una petición HTTP» con POST y el enlace de abajo. Con este enlace solo se puede abrir la imagen, nada más. La cámara no tiene que estar activada arriba: deja la casilla sin marcar si no la quieres en el menú. Cómo oír también el timbre está en Sonido.",
+  "Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart \"Maak een HTTP-verzoek\" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. De camera hoeft hierboven niet aan te staan: laat het vinkje uit als je hem niet in het menu wilt. Wil je de deurbel op een scherm niet zien, zet hem daar dan uit bij Startscherm. Hoe je de bel ook hoort, staat bij Geluid.": "Haz que una cámara aparezca sola cuando llaman. Crea un Flow en Homey: en Cuando, que suene el timbre; en Entonces, la tarjeta «Hacer una petición HTTP» con POST y el enlace de abajo. Con este enlace solo se puede abrir la imagen, nada más. La cámara no tiene que estar activada arriba: deja la casilla sin marcar si no la quieres en el menú. Si no quieres ver el timbre en una pantalla, desactívalo allí en Pantalla inicial. Cómo oír también el timbre está en Sonido.",
   "Toon de links": "Mostrar los enlaces",
   "Plek": "Lugar",
   "Zoeken": "Buscar",
@@ -645,4 +645,6 @@ export default {
   'Nieuwe app voor dit scherm': 'Nueva app para esta pantalla',
   'Versie {versie}': 'Versión {versie}',
   'Installeren': 'Instalar',
+  "Deurbel in beeld": "Mostrar el timbre",
+  "Uit: dit scherm laat niets zien of horen als er wordt gebeld.": "Desactivado: esta pantalla no muestra ni suena nada cuando llaman.",
 }

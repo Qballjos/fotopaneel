@@ -345,7 +345,7 @@ export default {
   "Deur of raam open": "Porte ou fenêtre ouverte",
   "Kies bij Als de sensor, en daar dat hij opengaat of al een tijd open staat. Laat bij Dan een speaker klinken.": "Dans Quand, choisissez le capteur, puis qu'il s'ouvre ou reste ouvert un moment. Dans Alors, faites sonner une enceinte.",
   "De flows voor deurbel, alarmen en deuren hoef je hier niet aan te vinken. Homey start ze zelf, ook als het scherm uit staat.": "Inutile de cocher ici les Flows pour la sonnette, les alarmes et les portes. Homey les lance lui-même, même si l'écran est éteint.",
-  "Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart \"Maak een HTTP-verzoek\" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. De camera hoeft hierboven niet aan te staan: laat het vinkje uit als je hem niet in het menu wilt. Hoe je de bel ook hoort, staat bij Geluid.": "Faites apparaître une caméra toute seule quand on sonne. Créez un Flow dans Homey : dans Quand, l'appui sur la sonnette ; dans Alors, la carte « Faire une requête HTTP » avec POST et le lien ci-dessous. Ce lien ne permet que d'ouvrir l'image, rien d'autre. La caméra n'a pas besoin d'être activée ci-dessus : laissez la case décochée si vous ne la voulez pas dans le menu. Pour aussi entendre la sonnette, voyez Son.",
+  "Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart \"Maak een HTTP-verzoek\" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. De camera hoeft hierboven niet aan te staan: laat het vinkje uit als je hem niet in het menu wilt. Wil je de deurbel op een scherm niet zien, zet hem daar dan uit bij Startscherm. Hoe je de bel ook hoort, staat bij Geluid.": "Faites apparaître une caméra toute seule quand on sonne. Créez un Flow dans Homey : dans Quand, l'appui sur la sonnette ; dans Alors, la carte « Faire une requête HTTP » avec POST et le lien ci-dessous. Ce lien ne permet que d'ouvrir l'image, rien d'autre. La caméra n'a pas besoin d'être activée ci-dessus : laissez la case décochée si vous ne la voulez pas dans le menu. Si vous ne voulez pas voir la sonnette sur un écran, désactivez-la là-bas dans Écran d'accueil. Pour aussi entendre la sonnette, voyez Son.",
   "Toon de links": "Afficher les liens",
   "Plek": "Lieu",
   "Zoeken": "Rechercher",
@@ -645,4 +645,6 @@ export default {
   'Nieuwe app voor dit scherm': 'Nouvelle app pour cet écran',
   'Versie {versie}': 'Version {versie}',
   'Installeren': 'Installer',
+  "Deurbel in beeld": "Afficher la sonnette",
+  "Uit: dit scherm laat niets zien of horen als er wordt gebeld.": "Désactivé : cet écran n’affiche et ne joue rien quand on sonne.",
 }

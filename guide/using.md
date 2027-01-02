@@ -199,6 +199,10 @@ Without a flow, the screen beeps itself. A browser only makes sound after a tap:
 
 ## When something goes down
 
+### Doorbell
+
+With a flow in Homey, the doorbell camera appears by itself when someone rings. The explanation and the link are under Settings, Cameras and doors. The camera doesn't have to be in the menu for this. Don't want this on a screen? Turn off "Show the doorbell" there, under Settings, Start screen, Security.
+
 ### Outage
 
 If Immich, Homey or the server goes down, the clock and night mode keep running and the last photo stays. Everything then recovers by itself.

@@ -345,7 +345,7 @@ export default {
   "Deur of raam open": "Tür oder Fenster offen",
   "Kies bij Als de sensor, en daar dat hij opengaat of al een tijd open staat. Laat bij Dan een speaker klinken.": "Wähle bei Wenn den Sensor und dort, dass er aufgeht oder schon eine Weile offen ist. Lass bei Dann einen Lautsprecher klingen.",
   "De flows voor deurbel, alarmen en deuren hoef je hier niet aan te vinken. Homey start ze zelf, ook als het scherm uit staat.": "Die Flows für Türklingel, Alarme und Türen musst du hier nicht anhaken. Homey startet sie selbst, auch wenn der Bildschirm aus ist.",
-  "Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart \"Maak een HTTP-verzoek\" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. De camera hoeft hierboven niet aan te staan: laat het vinkje uit als je hem niet in het menu wilt. Hoe je de bel ook hoort, staat bij Geluid.": "Lass eine Kamera von selbst erscheinen, wenn es klingelt. Erstelle dafür in Homey einen Flow: Wähle bei Wenn das Klingeln deiner Türklingel und bei Dann die Karte „HTTP-Anfrage senden“ mit POST und dem Link unten. Mit diesem Link lässt sich nur das Bild öffnen, sonst nichts. Die Kamera muss oben nicht eingeschaltet sein: Lass das Häkchen weg, wenn du sie nicht im Menü möchtest. Wie du die Klingel auch hörst, steht unter Ton.",
+  "Laat een camera vanzelf in beeld komen als er wordt aangebeld. Maak daarvoor in Homey een flow: kies bij Als het aanbellen van je deurbel, en bij Dan de kaart \"Maak een HTTP-verzoek\" met POST en de link hieronder. Met deze link kan alleen Homey het beeld openen, verder niets. De camera hoeft hierboven niet aan te staan: laat het vinkje uit als je hem niet in het menu wilt. Wil je de deurbel op een scherm niet zien, zet hem daar dan uit bij Startscherm. Hoe je de bel ook hoort, staat bij Geluid.": "Lass eine Kamera von selbst erscheinen, wenn es klingelt. Erstelle dafür in Homey einen Flow: Wähle bei Wenn das Klingeln deiner Türklingel und bei Dann die Karte „HTTP-Anfrage senden“ mit POST und dem Link unten. Mit diesem Link lässt sich nur das Bild öffnen, sonst nichts. Die Kamera muss oben nicht eingeschaltet sein: Lass das Häkchen weg, wenn du sie nicht im Menü möchtest. Möchtest du die Klingel auf einem Bildschirm nicht sehen, schalte sie dort unter Startbildschirm aus. Wie du die Klingel auch hörst, steht unter Ton.",
   "Toon de links": "Links anzeigen",
   "Plek": "Ort",
   "Zoeken": "Suchen",
@@ -645,4 +645,6 @@ export default {
   'Nieuwe app voor dit scherm': 'Neue App für diesen Bildschirm',
   'Versie {versie}': 'Version {versie}',
   'Installeren': 'Installieren',
+  "Deurbel in beeld": "Türklingel anzeigen",
+  "Uit: dit scherm laat niets zien of horen als er wordt gebeld.": "Aus: Dieser Bildschirm zeigt und spielt nichts, wenn es klingelt.",
 }

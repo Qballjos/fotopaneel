@@ -1,4 +1,4 @@
-import { dimKeuze, duister, fotosAdres, fotosBijKlok, inRust, kleurPagina, metAchtergrond, metBeweging, metMensen, naastElkaarLive, rustUit, stilKeuze, vanScherm, VAN_SCHERM, werktZichBij, zetCamera, zetDimKeuze, zetStilKeuze, zetVanScherm } from '/regels.js'
+import { dimKeuze, duister, fotosAdres, fotosBijKlok, inRust, kleurPagina, metAchtergrond, metBeweging, metDeurbel, metMensen, naastElkaarLive, rustUit, stilKeuze, vanScherm, VAN_SCHERM, werktZichBij, zetCamera, zetDimKeuze, zetStilKeuze, zetVanScherm } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel, zetLuid } from '/piep.js'
@@ -290,6 +290,10 @@ function toon() {
   }))
   thuisCameras()
   const camsAan = alles.dingen.filter(d => d.soort === 'camera' && keuzes.huis.erbij.includes(d.id)).length
+  if (HIER && alles.dingen.some(d => d.soort === 'camera')) {
+    $('bewegingdeel').hidden = false
+    $('beweging').append(vink(t('Deurbel in beeld'), t('Uit: dit scherm laat niets zien of horen als er wordt gebeld.'), metDeurbel(), ja => localStorage.setItem('deurbel', ja ? 'aan' : 'uit')))
+  }
   if (HIER && camsAan > 1) {
     $('bewegingdeel').hidden = false
     $('beweging').append(vink(t('Camera\'s naast elkaar live'), t('Anders zie je een foto die zichzelf ververst, en live beeld na een tik. Hoogstens drie tegelijk; hapert het beeld, zet dit dan uit.'), naastElkaarLive(), ja => localStorage.setItem('live', ja ? 'aan' : 'uit')))

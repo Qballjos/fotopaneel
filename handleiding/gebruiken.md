@@ -192,6 +192,10 @@ Zonder flow piept het scherm zelf. Een browser geeft pas geluid na een tik: is h
 
 ## Als er iets wegvalt
 
+### Deurbel
+
+Met een flow in Homey komt de camera van de deurbel vanzelf in beeld als er wordt gebeld. De uitleg en de link staan bij Instellingen, Camera's en deuren. De camera hoeft daarvoor niet in het menu te staan. Wil je dit op een scherm niet? Zet daar "Deurbel in beeld" uit bij Instellingen, Startscherm, Beveiliging.
+
 ### Storing
 
 Valt Immich, Homey of de server weg, dan lopen klok en nachtstand door en blijft de laatste foto staan. Daarna herstelt alles vanzelf.
