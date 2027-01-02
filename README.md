@@ -36,7 +36,7 @@ The images show a fictional home.
 
 - A Homey Pro. Tested with one Homey Pro.
 - A computer that stays on, with Docker: a Raspberry Pi 4 or 5 with a 64-bit system, a mini PC, a NAS, a Mac or a Windows PC.
-- A touchscreen with Chrome 106 or newer, or a [digital photo frame with Frameo](guide/photo-frame.md).
+- A touchscreen with Chrome 106 or newer, a [digital photo frame with Frameo](guide/photo-frame.md), or a [Lenovo ThinkSmart View with LineageOS](guide/photo-frame.md#lenovo-thinksmart-view).
 - Immich is optional. Tested with version 3.4.3.
 
 ## Installation
