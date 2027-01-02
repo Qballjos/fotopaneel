@@ -14,6 +14,18 @@ Any other touchscreen with Chrome 106 or newer works too: open the address of yo
 - Tested on the frame itself with firmware `SSA_Frame_20260721`: photos, clock, menu and live camera video work, and the panel starts by itself after a restart. Running for days on end has not been tested yet.
 - If you use `TOEGESTANE_IPS`, give the frame a fixed address in your router and add it to that list.
 
+### Lenovo ThinkSmart View
+
+HomeyView also works on the Lenovo ThinkSmart View (CD-18781Y, 8 inch, 1280 × 800, 2 GB of memory) once you install LineageOS on it. Tested on our own device with LineageOS 15.1 (Android 8.1) and WebView 138. HomeyView sits there as a normal app among your other apps.
+
+1. **Install LineageOS** with [pgale's installation guide](https://github.com/pgale/lineage_15.1_Installation_TSV). Include the OpenGapps step: it gives you the Play Store.
+2. **Update Android System WebView** in the Play Store. HomeyView needs version 106 or newer, and LineageOS comes with an older one.
+3. **Install the app** by opening `http://<server>:<port>/homeyview.apk` in the browser on the screen, and enter the address of your server. See [Kiosk app](#kiosk-app).
+
+Please note: this LineageOS is unofficial, and Lenovo doesn't support it. You erase the device, need a computer with Windows or Linux, and do this at your own risk. The guide isn't ours; we haven't gone through the steps ourselves.
+
+Useful on this screen, under Settings: dimming with the built-in camera when nobody is there, and letting the alarm clock, timer and doorbell come through while another app is open. The app doesn't update itself silently here: a card appears on which you tap Install.
+
 ## Preparing the photo frame
 
 You do this once, with a computer and a USB-A to USB-C data cable. A USB-C to USB-C cable doesn't work on this frame. Make sure HomeyView is already running on your server, and replace `192.168.1.10:8090` with your own address.
