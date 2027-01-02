@@ -1,11 +1,14 @@
 diff --git a/dashboard/kiosk/AndroidManifest.xml b/dashboard/kiosk/AndroidManifest.xml
-index c2059df..b49e33d 100644
+index c2059df..16240cf 100644
 --- a/dashboard/kiosk/AndroidManifest.xml
 +++ b/dashboard/kiosk/AndroidManifest.xml
-@@ -10,8 +10,14 @@
+@@ -10,8 +10,17 @@
    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
  
++  <!-- Only used after the owner lets alarms come through over other apps (see AwakeService). -->
++  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
++  <uses-permission android:name="android.permission.WAKE_LOCK" />
 +  <!-- Optional: only to see whether someone is there, after the owner turned it on (see Watcher). -->
 +  <uses-permission android:name="android.permission.CAMERA" />
 +  <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -18,7 +21,11 @@ index c2059df..b49e33d 100644
        android:icon="@mipmap/ic_launcher"
        android:hardwareAccelerated="true"
        android:usesCleartextTraffic="true"
-@@ -30,7 +36,7 @@
+@@ -27,10 +36,11 @@
+       <meta-data android:name="android.accessibilityservice"
+           android:resource="@xml/navigation_service" />
+     </service>
++    <service android:name=".AwakeService" android:exported="false" />
      <activity
          android:name=".MainActivity"
          android:launchMode="singleTask"
@@ -27,7 +34,7 @@ index c2059df..b49e33d 100644
          android:configChanges="orientation|screenSize|keyboardHidden|keyboard">
        <intent-filter>
          <action android:name="android.intent.action.MAIN" />
-@@ -66,5 +72,11 @@
+@@ -66,5 +76,11 @@
          <action android:name="android.intent.action.BOOT_COMPLETED" />
        </intent-filter>
      </receiver>
@@ -40,7 +47,7 @@ index c2059df..b49e33d 100644
    </application>
  </manifest>
 diff --git a/dashboard/kiosk/build.sh b/dashboard/kiosk/build.sh
-index ffa8ea4..aaca49e 100755
+index ffa8ea4..ff229d4 100755
 --- a/dashboard/kiosk/build.sh
 +++ b/dashboard/kiosk/build.sh
 @@ -32,11 +32,13 @@ fi
@@ -48,7 +55,7 @@ index ffa8ea4..aaca49e 100755
  # launch. Targets of 30 and up need manifest changes (package visibility, exported), so stay at 28.
  "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml ${ASSETS[@]+"${ASSETS[@]}"} build/res.zip \
 -  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 3 --version-name 1.2
-+  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 9 --version-name 1.8
++  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 10 --version-name 1.9
  
  javac -nowarn -source 8 -target 8 -classpath "$JAR" -d build/classes \
    src/com/wesbos/homehq/*.java build/gen/com/wesbos/homehq/R.java
@@ -288,8 +295,55 @@ index 0ad5b7b..58b338d 100644
 +    <string name="navigation_label">HomeyView navigation</string>
 +    <string name="navigation_description">Shows floating Back and Dashboard buttons outside HomeyView, for frames without a navigation bar. Drag the dots to move the buttons. Does not read screen content.</string>
  </resources>
+diff --git a/dashboard/kiosk/src/com/wesbos/homehq/AwakeService.java b/dashboard/kiosk/src/com/wesbos/homehq/AwakeService.java
+new file mode 100644
+index 0000000..2c0f421
+--- /dev/null
++++ b/dashboard/kiosk/src/com/wesbos/homehq/AwakeService.java
+@@ -0,0 +1,41 @@
++package com.wesbos.homehq;
++
++import android.app.Notification;
++import android.app.NotificationChannel;
++import android.app.NotificationManager;
++import android.app.PendingIntent;
++import android.app.Service;
++import android.content.Context;
++import android.content.Intent;
++import android.os.Build;
++import android.os.IBinder;
++import android.os.PowerManager;
++
++/** Keeps the page running behind another app, so an alarm clock or the doorbell still comes through. */
++@SuppressWarnings("deprecation") // the builder without a channel is for Android 7 and older
++public class AwakeService extends Service {
++  private PowerManager.WakeLock lock;
++
++  @Override
++  public void onCreate() {
++    super.onCreate();
++    Notification.Builder b;
++    if (Build.VERSION.SDK_INT >= 26) {
++      getSystemService(NotificationManager.class).createNotificationChannel(
++          new NotificationChannel("awake", "HomeyView", NotificationManager.IMPORTANCE_LOW));
++      b = new Notification.Builder(this, "awake");
++    } else {
++      b = new Notification.Builder(this).setPriority(Notification.PRIORITY_LOW);
++    }
++    int flags = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
++    startForeground(1, b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("HomeyView")
++        .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), flags)).build());
++    lock = ((PowerManager) getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "homeyview:awake");
++    lock.acquire();
++  }
++
++  // Without the activity there is no page to keep running, so don't come back on your own.
++  @Override public int onStartCommand(Intent intent, int flags, int id) { return START_NOT_STICKY; }
++  @Override public void onDestroy() { lock.release(); super.onDestroy(); }
++  @Override public IBinder onBind(Intent intent) { return null; }
++}
 diff --git a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
-index eed40a9..5026208 100644
+index eed40a9..ff3b0f1 100644
 --- a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
 +++ b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
 @@ -1,5 +1,6 @@
@@ -299,7 +353,7 @@ index eed40a9..5026208 100644
  import android.app.Activity;
  import android.app.AlertDialog;
  import android.content.BroadcastReceiver;
-@@ -8,11 +9,18 @@ import android.content.ContentResolver;
+@@ -8,15 +9,23 @@ import android.content.ContentResolver;
  import android.content.Context;
  import android.content.Intent;
  import android.content.IntentFilter;
@@ -318,7 +372,12 @@ index eed40a9..5026208 100644
  import android.net.ConnectivityManager;
  import android.net.NetworkInfo;
  import android.net.Uri;
-@@ -29,6 +37,7 @@ import android.view.InputDevice;
+ import android.net.http.SslError;
++import android.os.Build;
+ import android.os.Bundle;
+ import android.os.Handler;
+ import android.os.Looper;
+@@ -29,6 +38,7 @@ import android.view.InputDevice;
  import android.view.MotionEvent;
  import android.view.View;
  import android.view.WindowManager;
@@ -326,7 +385,7 @@ index eed40a9..5026208 100644
  import android.webkit.SslErrorHandler;
  import android.webkit.WebResourceRequest;
  import android.webkit.WebResourceResponse;
-@@ -39,6 +48,8 @@ import android.widget.Button;
+@@ -39,6 +49,8 @@ import android.widget.Button;
  import android.widget.FrameLayout;
  import android.widget.LinearLayout;
  import android.widget.TextView;
@@ -335,7 +394,7 @@ index eed40a9..5026208 100644
  import java.io.IOException;
  import java.io.InputStream;
  import java.net.HttpURLConnection;
-@@ -46,12 +57,14 @@ import java.net.URL;
+@@ -46,12 +58,14 @@ import java.net.URL;
  import java.util.HashMap;
  import java.util.Locale;
  import java.util.Map;
@@ -353,7 +412,7 @@ index eed40a9..5026208 100644
   * - Offline: a failed page load shows a native screen instead of WebView's error page (which
   *   prints the full URL, including any token in it). With no Wi-Fi it offers Wi-Fi settings.
   * - Remote debugging is OFF unless launched with the debug extra (every app on this device
-@@ -77,13 +90,11 @@ public class MainActivity extends Activity {
+@@ -77,13 +91,11 @@ public class MainActivity extends Activity {
    static final String PREF_URL = "url";
    static final String PREF_MENU_BUTTON = "menu_button";
    static final String PREF_BOOTANIM_EXIT = "bootanim_exit";
@@ -367,7 +426,7 @@ index eed40a9..5026208 100644
    static final String LOCAL_HOST = "127.0.0.1";
    static final int LOCAL_PORT = 8765;
    static final String LOCAL_ASSETS = "site";
-@@ -100,12 +111,9 @@ public class MainActivity extends Activity {
+@@ -100,18 +112,19 @@ public class MainActivity extends Activity {
    private Button menuButton;
    private Thread bootanimThread;
    private final Handler handler = new Handler(Looper.getMainLooper());
@@ -381,7 +440,17 @@ index eed40a9..5026208 100644
    private String retryUrl;
    private String mainUrl;
    private boolean pageFailed;
-@@ -166,12 +174,10 @@ public class MainActivity extends Activity {
+   // A retry is queued: keep the offline screen up until it runs, even if the failed load "finishes".
+   private boolean retryPending;
+   private boolean resumed;
++  // stay: the page keeps running behind other apps. forward: it came forward by itself.
++  private boolean stay, forward;
++  private static final int WAKE_FLAGS = WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
++      | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED;
+   private LinearLayout offline;
+   private TextView offlineTitle, offlineText;
+   private Button signIn;
+@@ -166,12 +179,10 @@ public class MainActivity extends Activity {
    private final Runnable showControls = new Runnable() {
      @Override
      public void run() {
@@ -395,7 +464,18 @@ index eed40a9..5026208 100644
            .setItems(new String[] {"Open launcher", "Android settings", "Wi-Fi settings", "Reload dashboard"},
                (dialog, which) -> {
                  if (which == 0) openLauncher();
-@@ -198,6 +204,8 @@ public class MainActivity extends Activity {
+@@ -194,10 +205,18 @@ public class MainActivity extends Activity {
+     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+         | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+ 
+-    web = new WebView(this);
++    web = new WebView(this) {
++      // WebView freezes a page that has been hidden for five minutes, and then no alarm clock ever rings.
++      @Override
++      protected void onWindowVisibilityChanged(int visibility) {
++        super.onWindowVisibilityChanged(stay ? View.VISIBLE : visibility);
++      }
++    };
      WebSettings s = web.getSettings();
      s.setJavaScriptEnabled(true);
      s.setDomStorageEnabled(true);
@@ -404,7 +484,7 @@ index eed40a9..5026208 100644
      s.setUseWideViewPort(true);
      s.setMediaPlaybackRequiresUserGesture(false);
      // Keep navigation inside the kiosk. When the kiosk starts at boot before Wi-Fi is up, the
-@@ -339,6 +347,7 @@ public class MainActivity extends Activity {
+@@ -339,6 +358,7 @@ public class MainActivity extends Activity {
      resumed = true;
      web.resumeTimers();
      web.onResume();
@@ -412,18 +492,24 @@ index eed40a9..5026208 100644
      NavigationService.setDashboardVisible(true);
      if (portalMode) {
        handler.removeCallbacks(portalCheck);
-@@ -354,9 +363,9 @@ public class MainActivity extends Activity {
+@@ -354,10 +374,13 @@ public class MainActivity extends Activity {
    @Override
    protected void onPause() {
      resumed = false;
 -    cancelExit();
      // pauseTimers affects every WebView in this app process. Native retries need pausing too.
-     web.onPause();
+-    web.onPause();
+-    web.pauseTimers();
 +    hardware.watchIfVisible();
-     web.pauseTimers();
++    getWindow().clearFlags(WAKE_FLAGS);
++    if (!stay) {
++      web.onPause();
++      web.pauseTimers();
++    }
      handler.removeCallbacks(retry);
      handler.removeCallbacks(stall);
-@@ -429,6 +438,174 @@ public class MainActivity extends Activity {
+     handler.removeCallbacks(portalCheck);
+@@ -429,6 +452,213 @@ public class MainActivity extends Activity {
      web.loadUrl(url);
    }
  
@@ -477,6 +563,7 @@ index eed40a9..5026208 100644
 +    void stop() {
 +      ((SensorManager) getSystemService(SENSOR_SERVICE)).unregisterListener(this);
 +      watcher.quit();
++      stopService(new Intent(MainActivity.this, AwakeService.class));
 +      restore();
 +    }
 +
@@ -525,6 +612,44 @@ index eed40a9..5026208 100644
 +    void watchIfVisible() {
 +      if (watch && resumed && mayWatch() && heeftCamera()) watcher.start();
 +      else watcher.stop();
++    }
++
++    /** Keep the page running while another app is open. The page repeats this on every load. */
++    @JavascriptInterface public void blijf(boolean aan) {
++      runOnUiThread(() -> {
++        stay = aan;
++        Intent service = new Intent(MainActivity.this, AwakeService.class);
++        if (!aan) stopService(service);
++        else if (resumed) startService(service); // started while visible, so Android 8+ allows it
++      });
++    }
++
++    /** From Android 10 on, an app may only come forward by itself with this permission. */
++    @JavascriptInterface public boolean magNaarVoren() {
++      return Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(MainActivity.this);
++    }
++
++    @JavascriptInterface public void vraagNaarVoren() {
++      runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
++    }
++
++    /** An alarm or the doorbell: show this app over the one that is open. */
++    @JavascriptInterface public void naarVoren() {
++      runOnUiThread(() -> {
++        if (!stay || resumed) return;
++        forward = true;
++        getWindow().addFlags(WAKE_FLAGS);
++        // From the application: Android ignores this when it comes from an activity that is behind another app.
++        getApplicationContext().startActivity(new Intent(MainActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
++      });
++    }
++
++    /** It is over: back to the app that was open. Does nothing if this app was already in front. */
++    @JavascriptInterface public void terug() {
++      runOnUiThread(() -> {
++        if (forward && resumed) moveTaskToBack(true);
++        forward = false;
++      });
 +    }
 +
 +    @JavascriptInterface public String versie() {
@@ -598,7 +723,7 @@ index eed40a9..5026208 100644
    private String savedUrl() {
      return getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_URL, DEFAULT_URL);
    }
-@@ -808,6 +985,7 @@ public class MainActivity extends Activity {
+@@ -808,6 +1038,7 @@ public class MainActivity extends Activity {
    protected void onDestroy() {
      unregisterReceiver(networkChange);
      handler.removeCallbacksAndMessages(null);
@@ -606,7 +731,7 @@ index eed40a9..5026208 100644
      if (web != null) web.destroy();
      super.onDestroy();
    }
-@@ -916,58 +1094,13 @@ public class MainActivity extends Activity {
+@@ -916,58 +1147,13 @@ public class MainActivity extends Activity {
      Log.i(TAG, "Start after boot " + (boot ? "on" : "off"));
    }
  

@@ -1,4 +1,4 @@
-import { dimKeuze, duister, fotosAdres, fotosBijKlok, inRust, kleurPagina, metBeweging, metMensen, naastElkaarLive, rustUit, stilKeuze, vanScherm, VAN_SCHERM, werktZichBij, zetCamera, zetDimKeuze, zetStilKeuze, zetVanScherm } from '/regels.js'
+import { dimKeuze, duister, fotosAdres, fotosBijKlok, inRust, kleurPagina, metAchtergrond, metBeweging, metMensen, naastElkaarLive, rustUit, stilKeuze, vanScherm, VAN_SCHERM, werktZichBij, zetCamera, zetDimKeuze, zetStilKeuze, zetVanScherm } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel, zetLuid } from '/piep.js'
@@ -429,6 +429,10 @@ if (HIER) {
   if (globalThis.android) {
     $('zelfdraaien').hidden = true; $('androiddeel').hidden = $('vanAndroid').hidden = false
     $('naarAndroid').onclick = () => android.instellingen()
+    if (android.blijf) $('achter').append(vink(t('Ook als een andere app open is'), t('De wekker, de timer, de deurbel en een alarm komen dan toch in beeld. HomeyView blijft op de achtergrond werken; dat kost wat stroom.'), metAchtergrond(), ja => {
+      localStorage.setItem('achtergrond-app', ja ? 'aan' : 'uit'); android.blijf(ja)
+      if (ja && !android.magNaarVoren()) android.vraagNaarVoren() // Android 10 en nieuwer vraagt hier apart toestemming voor
+    }))
   }
   const gedraaid = Number(localStorage.getItem('draai')) || 0, breed = top.innerWidth > top.innerHeight
   $('hangt').append(...[[0, ''], [90, ''], [270, ' andersom'], [180, ' andersom']].map(([slag, om]) => {

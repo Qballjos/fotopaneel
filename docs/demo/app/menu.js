@@ -1,4 +1,4 @@
-import { alsDeel, anderStil, apparaatZin, berichten, cameraZiet, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, laatAfgaan, lampDeel, langOpen, leesWekkers, maandrooster, metBeweging, metMensen, naastElkaarLive, opWiel, pasMensen, prijsdelen, restTijd, samenZien, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, zetCamera, zetStilKeuze } from './regels.js'
+import { alsDeel, anderStil, apparaatZin, berichten, cameraZiet, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, laatAfgaan, lampDeel, langOpen, leesWekkers, maandrooster, metAchtergrond, metBeweging, metMensen, naastElkaarLive, opWiel, pasMensen, prijsdelen, restTijd, samenZien, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, zetCamera, zetStilKeuze } from './regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from './piep.js'
 import { draai, opRand, schuif, schuiftZelf } from './schuif.js'
 import { klokTekst, notatie, nu as regio, t, warmte } from './taal.js'
@@ -1374,6 +1374,9 @@ function over() {
   const wat = nieuw.length ? `alarm ${nieuw.map(a => a.id)}` : gaatAf || (film ? `film ${film.id}${belFilm ? ' bel' : ''}` : '')
   if (wat === overNu) return
   overNu = wat
+  // Een camera die iemand zelf opende staat al in beeld. Is het voorbij, dan gaat de andere app weer open.
+  if (!wat) globalThis.android?.terug?.()
+  else if (!film || belFilm) globalThis.android?.naarVoren?.()
   if (film) { ruimOp(); opbouw = '' } // niet twee keer beeld van dezelfde camera ophalen
   stopFilm?.(); stopFilm = null
   if (piep) stilte()
@@ -1624,7 +1627,7 @@ function lichtWissel(klaar) {
 }
 
 export function startMenu(maakAchtergrond, volgendeFoto, wissel) {
-  zetCamera()
+  zetCamera(); globalThis.android?.blijf?.(metAchtergrond())
   achtergrond = maakAchtergrond
   vegen(volgendeFoto)
   schuiftZelf($('vel'))

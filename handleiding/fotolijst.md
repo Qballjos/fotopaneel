@@ -184,6 +184,7 @@ In de kiosk-app regelt Android de hardware, en HomeyView bedient Android. Er zit
 | Lichtsensor | Die van Android, als het scherm er een heeft | Alleen als de browser hem doorgeeft |
 | Camera voorop | Ziet of er iemand is, als je dat aanzet | Niet |
 | Draaien | Android, ook het toetsenbord | Zelf kiezen bij Instellingen, Dit apparaat |
+| Wekker, timer, deurbel en alarm als een andere app open is | Komen in beeld, als je dat aanzet bij Dit apparaat | Niet |
 | Android-instellingen | Knop bij Instellingen, Dit apparaat | Niet |
 
 Het menu dat de kiosk-app zelf heeft (twee vingers stilhouden) zit er in deze versie niet in: dat ging om de pincode heen. Zonder verbinding toont de app nog wel een knop voor de wifi.

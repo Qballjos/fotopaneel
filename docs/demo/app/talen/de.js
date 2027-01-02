@@ -206,6 +206,8 @@ export default {
   "Wat open staat": "Was offen ist",
   "Lege batterijen": "Leere Batterien",
   "Ook in het menu": "Auch im Menü",
+  "Ook als een andere app open is": "Auch wenn eine andere App offen ist",
+  "De wekker, de timer, de deurbel en een alarm komen dan toch in beeld. HomeyView blijft op de achtergrond werken; dat kost wat stroom.": "Der Wecker, der Timer, die Türklingel und ein Alarm erscheinen dann trotzdem. HomeyView arbeitet im Hintergrund weiter; das kostet etwas Strom.",
   "Dit scherm werkt zichzelf bij": "Dieser Bildschirm aktualisiert sich selbst",
   "Als niemand het gebruikt": "Wenn ihn niemand benutzt",
   "Deurbel": "Türklingel",
