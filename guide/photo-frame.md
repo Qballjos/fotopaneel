@@ -193,9 +193,13 @@ In the kiosk app, Android controls the hardware and HomeyView controls Android. 
 | Alarm clock, timer, doorbell and alarm while another app is open | Come up, if you turn that on under This device | Not available |
 | Android settings | Button under Settings, This device | Not available |
 
-The kiosk app's own menu (holding two fingers still) is not in this version, because it bypassed the PIN. Without a connection, the app still shows a button for the Wi-Fi.
+The kiosk app's own menu (holding two fingers still) is not in this version, because it bypassed the PIN. Without a connection, the app still shows buttons for the Wi-Fi and the address.
 
 The app is available as [public/homeyview.apk](../public/homeyview.apk) and comes with the container: `http://<server>:<port>/homeyview.apk`. How to put it on the screen: [Preparing the photo frame](#preparing-the-photo-frame).
+
+**Without a computer, on a tablet or another screen with a browser.** Open that address in the browser on the screen, install the app and start it. Android first asks whether the browser may install apps. The app then asks where HomeyView runs: enter the address of your server, such as `192.168.1.10:8090`. Without a port it uses 8090; an address that starts with `https://` doesn't need one.
+
+If your server has moved, the app says it can't reach the dashboard. Tap **Change address** there. If you ended up on a wrong page, clear the app's data in the Android settings; it then asks for the address again.
 
 If a kiosk app with a different key is already installed, Android refuses this one. You have to remove the old app first, and you then lose the settings of that screen.
 

@@ -47,20 +47,21 @@ index c2059df..16240cf 100644
    </application>
  </manifest>
 diff --git a/dashboard/kiosk/build.sh b/dashboard/kiosk/build.sh
-index ffa8ea4..ff229d4 100755
+index ffa8ea4..8c341c5 100755
 --- a/dashboard/kiosk/build.sh
 +++ b/dashboard/kiosk/build.sh
-@@ -32,11 +32,13 @@ fi
+@@ -32,11 +32,14 @@ fi
  # Target 28: Android 15 refuses to install below 24, and Android 14+ warns below 28 on the first
  # launch. Targets of 30 and up need manifest changes (package visibility, exported), so stay at 28.
  "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml ${ASSETS[@]+"${ASSETS[@]}"} build/res.zip \
 -  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 3 --version-name 1.2
-+  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 10 --version-name 1.9
++  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 11 --version-name 1.10
  
  javac -nowarn -source 8 -target 8 -classpath "$JAR" -d build/classes \
    src/com/wesbos/homehq/*.java build/gen/com/wesbos/homehq/R.java
  
 +java -cp build/classes com.wesbos.homehq.Motion # checks itself
++java -cp build/classes com.wesbos.homehq.Address
 +
  "$BT/d8" --min-api 23 --lib "$JAR" --output build $(find build/classes -name '*.class')
  (cd build && zip -qj base.apk classes.dex)
@@ -284,17 +285,125 @@ zTvpX^CxjoUYbHNTC(DGN3<z^l;KBk9YzSc#MM!#46p^O)%N<5eg$4#D4iMo1^UH-4
 z2Oi(+%mNOF84XRMfQ~%N-f}U(YA-`(2L1#CN@qY7pmc_jsQ!NCcC?!LOXu<zUtoG>
 N@O1TaS?83{1ORyy_^<!~
 
+diff --git a/dashboard/kiosk/res/values-de/strings.xml b/dashboard/kiosk/res/values-de/strings.xml
+new file mode 100644
+index 0000000..51cd183
+--- /dev/null
++++ b/dashboard/kiosk/res/values-de/strings.xml
+@@ -0,0 +1,7 @@
++<resources>
++    <string name="address_title">Wo läuft HomeyView?</string>
++    <string name="address_text">Gib die Adresse ein, die du auch im Browser verwendest.</string>
++    <string name="address_open">Öffnen</string>
++    <string name="address_wrong">Diese Adresse stimmt nicht.</string>
++    <string name="address_change">Adresse ändern</string>
++</resources>
+diff --git a/dashboard/kiosk/res/values-es/strings.xml b/dashboard/kiosk/res/values-es/strings.xml
+new file mode 100644
+index 0000000..0894857
+--- /dev/null
++++ b/dashboard/kiosk/res/values-es/strings.xml
+@@ -0,0 +1,7 @@
++<resources>
++    <string name="address_title">¿Dónde funciona HomeyView?</string>
++    <string name="address_text">Escribe la dirección que también usas en el navegador.</string>
++    <string name="address_open">Abrir</string>
++    <string name="address_wrong">Esta dirección no es válida.</string>
++    <string name="address_change">Cambiar dirección</string>
++</resources>
+diff --git a/dashboard/kiosk/res/values-fr/strings.xml b/dashboard/kiosk/res/values-fr/strings.xml
+new file mode 100644
+index 0000000..a55a80d
+--- /dev/null
++++ b/dashboard/kiosk/res/values-fr/strings.xml
+@@ -0,0 +1,7 @@
++<resources>
++    <string name="address_title">Où tourne HomeyView ?</string>
++    <string name="address_text">Saisissez l’adresse que vous utilisez aussi dans votre navigateur.</string>
++    <string name="address_open">Ouvrir</string>
++    <string name="address_wrong">Cette adresse n’est pas valide.</string>
++    <string name="address_change">Modifier l’adresse</string>
++</resources>
+diff --git a/dashboard/kiosk/res/values-nl/strings.xml b/dashboard/kiosk/res/values-nl/strings.xml
+new file mode 100644
+index 0000000..da5e9a4
+--- /dev/null
++++ b/dashboard/kiosk/res/values-nl/strings.xml
+@@ -0,0 +1,7 @@
++<resources>
++    <string name="address_title">Waar draait HomeyView?</string>
++    <string name="address_text">Vul het adres in dat je ook in je browser gebruikt.</string>
++    <string name="address_open">Openen</string>
++    <string name="address_wrong">Dit adres klopt niet.</string>
++    <string name="address_change">Adres wijzigen</string>
++</resources>
 diff --git a/dashboard/kiosk/res/values/strings.xml b/dashboard/kiosk/res/values/strings.xml
-index 0ad5b7b..58b338d 100644
+index 0ad5b7b..5f62d23 100644
 --- a/dashboard/kiosk/res/values/strings.xml
 +++ b/dashboard/kiosk/res/values/strings.xml
-@@ -1,4 +1,4 @@
+@@ -1,4 +1,9 @@
  <resources>
 -    <string name="navigation_label">Home HQ navigation</string>
 -    <string name="navigation_description">Shows floating Back and Dashboard buttons outside Home HQ, for frames without a navigation bar. Drag the dots to move the buttons. Does not read screen content.</string>
 +    <string name="navigation_label">HomeyView navigation</string>
 +    <string name="navigation_description">Shows floating Back and Dashboard buttons outside HomeyView, for frames without a navigation bar. Drag the dots to move the buttons. Does not read screen content.</string>
++    <string name="address_title">Where does HomeyView run?</string>
++    <string name="address_text">Enter the address you also use in your browser.</string>
++    <string name="address_open">Open</string>
++    <string name="address_wrong">This is not a valid address.</string>
++    <string name="address_change">Change address</string>
  </resources>
+diff --git a/dashboard/kiosk/src/com/wesbos/homehq/Address.java b/dashboard/kiosk/src/com/wesbos/homehq/Address.java
+new file mode 100644
+index 0000000..b303ea4
+--- /dev/null
++++ b/dashboard/kiosk/src/com/wesbos/homehq/Address.java
+@@ -0,0 +1,45 @@
++package com.wesbos.homehq;
++
++import java.net.URI;
++import java.net.URISyntaxException;
++
++/** Turns what someone types on the screen into the address of their HomeyView server. */
++final class Address {
++  static final int PORT = 8090; // what HomeyView listens on unless someone chose another port
++
++  /** Null if it isn't a web address. Without "https://" it is http, on HomeyView's own port unless one is given. */
++  static String clean(String typed) {
++    String s = typed.trim();
++    boolean bare = !s.contains("://");
++    try {
++      URI u = new URI(bare ? "http://" + s : s);
++      String scheme = u.getScheme().toLowerCase(java.util.Locale.ROOT);
++      if (u.getHost() == null || u.getPort() > 65535 || !scheme.equals("http") && !scheme.equals("https")) return null;
++      int port = u.getPort() == -1 && bare ? PORT : u.getPort();
++      String path = u.getRawPath() == null || u.getRawPath().isEmpty() ? "/" : u.getRawPath();
++      return scheme + "://" + u.getHost() + (port == -1 ? "" : ":" + port) + path;
++    } catch (URISyntaxException e) {
++      return null;
++    }
++  }
++
++  private static void check(String typed, String wanted) {
++    String got = clean(typed);
++    if (wanted == null ? got != null : !wanted.equals(got)) throw new AssertionError(typed + " gave " + got);
++  }
++
++  public static void main(String[] args) {
++    check(" 192.168.1.10 ", "http://192.168.1.10:8090/");
++    check("192.168.1.10:8091", "http://192.168.1.10:8091/");
++    check("homeyview.local/", "http://homeyview.local:8090/");
++    check("http://192.168.1.10", "http://192.168.1.10/");
++    check("HTTPS://thuis.example.com", "https://thuis.example.com/");
++    check("", null);
++    check("http://", null);
++    check("mijn server", null);
++    check("192.168.1.10:99999", null);
++    check("file:///etc/hosts", null);
++    check("javascript:alert(1)", null);
++    System.out.println("Address OK");
++  }
++}
 diff --git a/dashboard/kiosk/src/com/wesbos/homehq/AwakeService.java b/dashboard/kiosk/src/com/wesbos/homehq/AwakeService.java
 new file mode 100644
 index 0000000..2c0f421
@@ -343,7 +452,7 @@ index 0000000..2c0f421
 +  @Override public IBinder onBind(Intent intent) { return null; }
 +}
 diff --git a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
-index eed40a9..ff3b0f1 100644
+index eed40a9..a0271e9 100644
 --- a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
 +++ b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
 @@ -1,5 +1,6 @@
@@ -353,7 +462,7 @@ index eed40a9..ff3b0f1 100644
  import android.app.Activity;
  import android.app.AlertDialog;
  import android.content.BroadcastReceiver;
-@@ -8,15 +9,23 @@ import android.content.ContentResolver;
+@@ -8,20 +9,29 @@ import android.content.ContentResolver;
  import android.content.Context;
  import android.content.Intent;
  import android.content.IntentFilter;
@@ -377,15 +486,26 @@ index eed40a9..ff3b0f1 100644
  import android.os.Bundle;
  import android.os.Handler;
  import android.os.Looper;
-@@ -29,6 +38,7 @@ import android.view.InputDevice;
+ import android.os.SystemClock;
+ import android.provider.Settings;
++import android.text.InputType;
+ import android.util.Log;
+ import android.util.TypedValue;
+ import android.view.Gravity;
+@@ -29,6 +39,8 @@ import android.view.InputDevice;
  import android.view.MotionEvent;
  import android.view.View;
  import android.view.WindowManager;
++import android.view.inputmethod.EditorInfo;
 +import android.webkit.JavascriptInterface;
  import android.webkit.SslErrorHandler;
  import android.webkit.WebResourceRequest;
  import android.webkit.WebResourceResponse;
-@@ -39,6 +49,8 @@ import android.widget.Button;
+@@ -36,9 +48,12 @@ import android.webkit.WebSettings;
+ import android.webkit.WebView;
+ import android.webkit.WebViewClient;
+ import android.widget.Button;
++import android.widget.EditText;
  import android.widget.FrameLayout;
  import android.widget.LinearLayout;
  import android.widget.TextView;
@@ -394,7 +514,7 @@ index eed40a9..ff3b0f1 100644
  import java.io.IOException;
  import java.io.InputStream;
  import java.net.HttpURLConnection;
-@@ -46,12 +58,14 @@ import java.net.URL;
+@@ -46,12 +61,14 @@ import java.net.URL;
  import java.util.HashMap;
  import java.util.Locale;
  import java.util.Map;
@@ -412,7 +532,12 @@ index eed40a9..ff3b0f1 100644
   * - Offline: a failed page load shows a native screen instead of WebView's error page (which
   *   prints the full URL, including any token in it). With no Wi-Fi it offers Wi-Fi settings.
   * - Remote debugging is OFF unless launched with the debug extra (every app on this device
-@@ -77,13 +91,11 @@ public class MainActivity extends Activity {
+@@ -72,18 +89,15 @@ import java.util.Map;
+  */
+ public class MainActivity extends Activity {
+   static final String TAG = "HomeHQ";
+-  static final String DEFAULT_URL = "https://home-dashboard.wesbos.workers.dev/";
+   static final String PREFS = "kiosk";
    static final String PREF_URL = "url";
    static final String PREF_MENU_BUTTON = "menu_button";
    static final String PREF_BOOTANIM_EXIT = "bootanim_exit";
@@ -426,7 +551,7 @@ index eed40a9..ff3b0f1 100644
    static final String LOCAL_HOST = "127.0.0.1";
    static final int LOCAL_PORT = 8765;
    static final String LOCAL_ASSETS = "site";
-@@ -100,18 +112,19 @@ public class MainActivity extends Activity {
+@@ -100,18 +114,20 @@ public class MainActivity extends Activity {
    private Button menuButton;
    private Thread bootanimThread;
    private final Handler handler = new Handler(Looper.getMainLooper());
@@ -439,6 +564,7 @@ index eed40a9..ff3b0f1 100644
 -  private boolean exitArmed;
    private String retryUrl;
    private String mainUrl;
++  private AlertDialog addressDialog;
    private boolean pageFailed;
    // A retry is queued: keep the offline screen up until it runs, even if the failed load "finishes".
    private boolean retryPending;
@@ -450,7 +576,7 @@ index eed40a9..ff3b0f1 100644
    private LinearLayout offline;
    private TextView offlineTitle, offlineText;
    private Button signIn;
-@@ -166,12 +179,10 @@ public class MainActivity extends Activity {
+@@ -166,12 +182,10 @@ public class MainActivity extends Activity {
    private final Runnable showControls = new Runnable() {
      @Override
      public void run() {
@@ -464,7 +590,7 @@ index eed40a9..ff3b0f1 100644
            .setItems(new String[] {"Open launcher", "Android settings", "Wi-Fi settings", "Reload dashboard"},
                (dialog, which) -> {
                  if (which == 0) openLauncher();
-@@ -194,10 +205,18 @@ public class MainActivity extends Activity {
+@@ -194,10 +208,18 @@ public class MainActivity extends Activity {
      getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
          | WindowManager.LayoutParams.FLAG_FULLSCREEN);
  
@@ -484,7 +610,18 @@ index eed40a9..ff3b0f1 100644
      s.setUseWideViewPort(true);
      s.setMediaPlaybackRequiresUserGesture(false);
      // Keep navigation inside the kiosk. When the kiosk starts at boot before Wi-Fi is up, the
-@@ -339,6 +358,7 @@ public class MainActivity extends Activity {
+@@ -326,7 +348,9 @@ public class MainActivity extends Activity {
+     setContentView(root);
+ 
+     String url = urlFrom(getIntent());
+-    load(url != null ? url : savedUrl());
++    if (url == null) url = savedUrl();
++    if (url != null) load(url);
++    else askAddress();
+     @SuppressWarnings("deprecation")
+     IntentFilter connectivity = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
+     connectivity.addAction(Intent.ACTION_TIME_CHANGED); // network time arrived after a power cut
+@@ -339,6 +363,7 @@ public class MainActivity extends Activity {
      resumed = true;
      web.resumeTimers();
      web.onResume();
@@ -492,7 +629,7 @@ index eed40a9..ff3b0f1 100644
      NavigationService.setDashboardVisible(true);
      if (portalMode) {
        handler.removeCallbacks(portalCheck);
-@@ -354,10 +374,13 @@ public class MainActivity extends Activity {
+@@ -354,10 +379,13 @@ public class MainActivity extends Activity {
    @Override
    protected void onPause() {
      resumed = false;
@@ -509,7 +646,67 @@ index eed40a9..ff3b0f1 100644
      handler.removeCallbacks(retry);
      handler.removeCallbacks(stall);
      handler.removeCallbacks(portalCheck);
-@@ -429,6 +452,213 @@ public class MainActivity extends Activity {
+@@ -375,14 +403,51 @@ public class MainActivity extends Activity {
+     applyMenuButtonFlag(intent);
+     applyBootanimFlag(intent);
+     String url = urlFrom(intent);
+-    if (url != null) {
+-      closePortal();
+-      handler.removeCallbacks(retry);
+-      handler.removeCallbacks(stall);
+-      retryPending = false;
+-      retryUrl = url;
+-      load(url);
+-    }
++    if (url != null) open(url);
++  }
++
++  private void open(String url) {
++    closePortal();
++    handler.removeCallbacks(retry);
++    handler.removeCallbacks(stall);
++    retryPending = false;
++    retryUrl = url;
++    load(url);
++  }
++
++  /** Asks where HomeyView runs: on the first start, and from the offline screen. */
++  private void askAddress() {
++    if (addressDialog != null && addressDialog.isShowing()) return;
++    String saved = savedUrl();
++    EditText field = new EditText(this);
++    field.setSingleLine();
++    field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
++    field.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
++    field.setHint("192.168.1.10:" + Address.PORT);
++    if (saved != null) field.append(saved); // append leaves the cursor at the end
++    AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
++        .setTitle(R.string.address_title)
++        .setMessage(R.string.address_text)
++        .setView(field)
++        .setCancelable(saved != null)
++        .setPositiveButton(R.string.address_open, null);
++    if (saved != null) builder.setNegativeButton(android.R.string.cancel, null);
++    addressDialog = builder.create();
++    addressDialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
++    addressDialog.show();
++    // Set after show(), so a wrong address keeps the dialog open.
++    Button ok = addressDialog.getButton(AlertDialog.BUTTON_POSITIVE);
++    ok.setOnClickListener(v -> {
++      String url = Address.clean(field.getText().toString());
++      if (url == null) {
++        field.setError(getString(R.string.address_wrong));
++        return;
++      }
++      getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(PREF_URL, url).apply();
++      addressDialog.dismiss();
++      open(url);
++    });
++    field.setOnEditorActionListener((v, action, event) -> ok.performClick());
+   }
+ 
+   /** A "url" extra is saved for later launches. A VIEW link from another app is shown, not saved. */
+@@ -429,8 +494,216 @@ public class MainActivity extends Activity {
      web.loadUrl(url);
    }
  
@@ -720,18 +917,37 @@ index eed40a9..ff3b0f1 100644
 +    }
 +  }
 +
++  /** Null until someone fills in the address. */
    private String savedUrl() {
-     return getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_URL, DEFAULT_URL);
+-    return getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_URL, DEFAULT_URL);
++    return getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_URL, null);
    }
-@@ -808,6 +1038,7 @@ public class MainActivity extends Activity {
+ 
+   /**
+@@ -517,6 +790,13 @@ public class MainActivity extends Activity {
+         LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+     lp.topMargin = dp(16);
+     offline.addView(signIn, lp);
++
++    Button address = new Button(this);
++    address.setText(R.string.address_change);
++    address.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
++    address.setPadding(dp(32), dp(16), dp(32), dp(16));
++    address.setOnClickListener(v -> askAddress());
++    offline.addView(address, lp);
+     return offline;
+   }
+ 
+@@ -808,6 +1088,8 @@ public class MainActivity extends Activity {
    protected void onDestroy() {
      unregisterReceiver(networkChange);
      handler.removeCallbacksAndMessages(null);
 +    hardware.stop();
++    if (addressDialog != null) addressDialog.dismiss();
      if (web != null) web.destroy();
      super.onDestroy();
    }
-@@ -916,58 +1147,13 @@ public class MainActivity extends Activity {
+@@ -916,58 +1198,13 @@ public class MainActivity extends Activity {
      Log.i(TAG, "Start after boot " + (boot ? "on" : "off"));
    }
  
