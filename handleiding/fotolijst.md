@@ -12,6 +12,18 @@ Wij gebruiken de [**Dxmart ZN-DP1002**](https://www.amazon.nl/dp/B0DNMGKW2H), ee
 - Getest op het lijstje zelf met firmware `SSA_Frame_20260721`: foto's, klok, menu en live camerabeeld werken, en het paneel start vanzelf na een herstart. Dagenlang achter elkaar draaien is nog niet getest.
 - Gebruik je `TOEGESTANE_IPS`, geef het lijstje dan een vast adres in je router en zet het in die lijst.
 
+### Lenovo ThinkSmart View
+
+HomeyView werkt ook op de Lenovo ThinkSmart View (CD-18781Y, 8 inch, 1280 × 800, 2 GB geheugen) als je er LineageOS op zet. Getest op een eigen exemplaar met LineageOS 15.1 (Android 8.1) en WebView 138. HomeyView staat daar als gewone app tussen je andere apps.
+
+1. **Zet LineageOS erop** met de [installatiegids van pgale](https://github.com/pgale/lineage_15.1_Installation_TSV) (in het Engels). Neem ook de stap met OpenGapps mee: daarmee krijg je de Play Store.
+2. **Werk Android System WebView bij** in de Play Store. HomeyView heeft versie 106 of nieuwer nodig, en LineageOS komt met een oudere.
+3. **Installeer de app** door `http://<server>:<poort>/homeyview.apk` te openen in de browser van het scherm, en vul het adres van je server in. Zie [Kiosk-app](#kiosk-app).
+
+Let op: deze LineageOS is onofficieel, en Lenovo helpt je er niet mee. Je wist het apparaat, hebt een computer met Windows of Linux nodig en doet het op eigen risico. De gids is niet van ons; wij hebben de stappen niet zelf nagelopen.
+
+Handig op dit scherm, bij Instellingen: dimmen met de ingebouwde camera als er niemand is, en de wekker, timer en deurbel laten doorkomen als er een andere app open is. De app werkt zich hier niet stil bij: er komt een kaart waarop je op Installeren tikt.
+
 ## De fotolijst klaarmaken
 
 Dit doe je één keer, met een computer en een datakabel van USB-A naar USB-C. Een kabel van USB-C naar USB-C werkt op dit lijstje niet. Zorg dat HomeyView al op je server draait en vervang `192.168.1.10:8090` door jouw adres. De stappen zijn gebaseerd op de [gids van Wes Bos](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/akimart-zn-dp1002.md) en gebruikt op ons eigen lijstje.
