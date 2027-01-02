@@ -155,9 +155,15 @@ export function vertrekdelen(dingen) {
 }
 
 /** Dimt dit scherm als er niemand is? `na` is het aantal minuten, 0 is uit. */
-export const dimKeuze = () => ({ na: 0, sensoren: [], ...JSON.parse(localStorage.getItem('verlaten')) })
+export const dimKeuze = () => ({ na: 0, sensoren: [], camera: false, ...JSON.parse(localStorage.getItem('verlaten')) })
 export const zetDimKeuze = nieuw => localStorage.setItem('verlaten', JSON.stringify({ ...dimKeuze(), ...nieuw }))
-/** Is er al `na` minuten niemand? `iemand` komt van de server; weet die het niet, dan blijft het scherm aan. */
+/** De camera van dit scherm kijkt alleen als hij gekozen is en er iets te dimmen valt. `vraag`: Android mag om toestemming vragen. */
+export const zetCamera = (vraag = false) => globalThis.android?.kijk?.(dimKeuze().camera && dimKeuze().na > 0, vraag)
+/** Wat de camera van dit scherm zag. Negatief: hij kijkt niet of ziet alleen zwart, dus weten we het niet. */
+export const cameraZiet = nu => { const ms = globalThis.android?.gezien?.() ?? -1; return ms < 0 ? null : { nu: false, op: nu - ms } }
+/** Alle gekozen bronnen samen. Weet er één het niet, dan weten we het niet. */
+export const samenZien = l => l.length && l.every(Boolean) ? { nu: l.some(b => b.nu), op: Math.max(...l.map(b => b.op)) } : null
+/** Is er al `na` minuten niemand? `iemand` is null als we het niet weten; dan blijft het scherm aan. */
 export const isVerlaten = (na, iemand, aangeraakt, nu) => Boolean(na > 0 && iemand && !iemand.nu && nu - Math.max(iemand.op, aangeraakt) >= na * 60_000)
 
 const UUR = 3600_000

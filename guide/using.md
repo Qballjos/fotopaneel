@@ -87,7 +87,9 @@ Household members from Homey (home, away or asleep) are only shown on screens wh
 
 ### Dimming when nobody is there
 
-A screen can dim when nobody is there. This is off by default; under Settings, Brightness and night, choose after how many minutes, and which motion sensors to use. In the kiosk app the backlight dims, in a regular browser the image gets darker. If Homey is down or a chosen sensor is silent, the screen stays on.
+A screen can dim when nobody is there. This is off by default; under Settings, Brightness and night, choose after how many minutes, and what watches: motion sensors from Homey or, in the kiosk app, the screen's own camera. In the kiosk app the backlight dims, in a regular browser the image gets darker. If Homey is down, a chosen sensor is silent or the camera only sees black, the screen stays on.
+
+The camera sees movement, not people: anyone who sits still for long counts as gone. It sees little in the dark; tap the screen then. The image stays in the app and is not saved. When you open another app, the camera turns off.
 
 ## Home and devices
 

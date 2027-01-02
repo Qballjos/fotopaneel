@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { vervaag, laatAfgaan, leesWekkers, sensordelen, isBleek, kleurVan, opWiel, schermkleur, vanWiel, anderStil, isStil, fotosAdres, fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
+import { cameraZiet, isVerlaten, samenZien, vervaag, laatAfgaan, leesWekkers, sensordelen, isBleek, kleurVan, opWiel, schermkleur, vanWiel, anderStil, isStil, fotosAdres, fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
 
 test('stil: met de knop, elke dag, en allebei door elkaar', () => {
   const om = t => Date.parse(`2026-12-31T${t}:00Z`), s = { elke: false, van: '22:00', tot: '07:00', hand: null }, uur = 3_600_000
@@ -230,4 +230,17 @@ test('vervagen: een effen vlak blijft gelijk, een harde rand wordt een verloop',
   const rij = [...vervaag(beeld(x => x < 20 ? 0 : 255), 40, 9, 3)].filter((_, i) => i % 4 === 0).slice(0, 40)
   assert.equal(rij[0], 0); assert.equal(rij[39], 255)
   assert.ok(rij.every((w, i) => !i || (w >= rij[i - 1] && w - rij[i - 1] < 60)), rij.join())
+})
+
+test('dimmen als er niemand is: elke gekozen bron telt mee, en een zwijgende bron houdt het scherm aan', t => {
+  t.after(() => { delete globalThis.android })
+  const nu = 10 * 60_000, ziet = ms => { globalThis.android = { gezien: () => ms }; return cameraZiet(nu) }
+  assert.deepEqual([ziet(-1), ziet(-2), ziet(-3)], [null, null, null])
+  delete globalThis.android
+  assert.equal(cameraZiet(nu), null)
+  assert.deepEqual(ziet(1000), { nu: false, op: nu - 1000 })
+  assert.deepEqual([samenZien([]), samenZien([ziet(0), null]), samenZien([undefined])], [null, null, null])
+  assert.deepEqual(samenZien([{ nu: true, op: 5 }, { nu: false, op: 9 }]), { nu: true, op: 9 })
+  const leeg = (ms, aangeraakt = 0) => isVerlaten(5, samenZien([ziet(ms)]), aangeraakt, nu)
+  assert.deepEqual([leeg(5 * 60_000), leeg(4 * 60_000), leeg(-3), leeg(6 * 60_000, nu - 1000)], [true, false, false, false])
 })

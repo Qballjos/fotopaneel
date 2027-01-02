@@ -12,6 +12,7 @@ Hoe HomeyView je huis en je sleutels beschermt, en wat je zelf moet doen.
 - De deurbellink werkt alleen met de juiste sleutel en alleen vanuit het eigen netwerk. Vul je `TOEGESTANE_IPS` in en staat Homey er met een IP-adres, dan werkt hij alleen vanaf dat adres. De link kan alleen een aangevinkte camera tonen, niets schakelen.
 - De link voor berichten heeft een eigen sleutel en werkt op dezelfde manier. Hij kan alleen een korte tekst tonen, niets schakelen. Openen in een browser in het eigen netwerk toont de link om te kopiëren.
 - Waar beweging is gaat alleen naar een scherm dat dat toont.
+- De camera van een scherm staat uit tot je hem kiest en Android toestemming geeft. De app vergelijkt grove helderheden in het geheugen, bewaart en verstuurt geen beeld, en vertelt de pagina alleen hoe lang geleden er iets bewoog.
 - Koppelen gaat over `http`, zonder versleuteling. Wie je netwerk kan afluisteren, kan een sleutel dan lezen.
 - De server geeft alleen foto's uit de ingestelde albums en je eigen toegevoegde foto's door, en wijzigt niets in Immich.
 - Het paneel bedient alleen wat op de gekozen plek staat, met een geldige waarde. Sloten, garagedeuren en alarmen bestaan niet voor het paneel. Wie een toegestaan scherm kan aanraken, kan wel elke plek kiezen.

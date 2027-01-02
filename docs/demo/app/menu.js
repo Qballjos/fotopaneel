@@ -1,4 +1,4 @@
-import { alsDeel, anderStil, apparaatZin, berichten, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, laatAfgaan, lampDeel, langOpen, leesWekkers, maandrooster, metBeweging, metMensen, naastElkaarLive, opWiel, pasMensen, prijsdelen, restTijd, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, zetStilKeuze } from './regels.js'
+import { alsDeel, anderStil, apparaatZin, berichten, cameraZiet, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, laatAfgaan, lampDeel, langOpen, leesWekkers, maandrooster, metBeweging, metMensen, naastElkaarLive, opWiel, pasMensen, prijsdelen, restTijd, samenZien, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, zetCamera, zetStilKeuze } from './regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from './piep.js'
 import { draai, opRand, schuif, schuiftZelf } from './schuif.js'
 import { klokTekst, notatie, nu as regio, t, warmte } from './taal.js'
@@ -1582,7 +1582,11 @@ function vegen(volgendeFoto) {
 
 /** Is er al een tijd niemand bij dit scherm? Zonder verbinding weten we dat niet, en blijft het aan. */
 let aangeraakt = Date.now()
-export const niemandHier = () => Boolean(verbonden && beeld?.bereikt && !open && !overNu) && isVerlaten(dimKeuze().na, beeld.iemand && { ...beeld.iemand, op: beeld.iemand.op + verschil }, aangeraakt, Date.now())
+export function niemandHier() {
+  if (!verbonden || !beeld?.bereikt || open || overNu) return false
+  const { na, sensoren, camera } = dimKeuze(), nu = Date.now()
+  return isVerlaten(na, samenZien([...(sensoren.length ? [beeld.iemand && { ...beeld.iemand, op: beeld.iemand.op + verschil }] : []), ...(camera ? [cameraZiet(nu)] : [])]), aangeraakt, nu)
+}
 
 let bron = null, verbonden = false, hart = null, verschil = 0
 
@@ -1620,6 +1624,7 @@ function lichtWissel(klaar) {
 }
 
 export function startMenu(maakAchtergrond, volgendeFoto, wissel) {
+  zetCamera()
   achtergrond = maakAchtergrond
   vegen(volgendeFoto)
   schuiftZelf($('vel'))

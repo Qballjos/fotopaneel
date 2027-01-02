@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 // In de browser staan de bestanden in de hoofdmap.
 registerHooks({ resolve: (pad, c, verder) => verder(pad === '/regels.js' ? new URL('../public/regels.js', import.meta.url).href : pad, c) })
-const { dimkleur, lampstand, restlicht, schemer } = await import('../public/dimmer.js')
+const { bijgesteld, dimkleur, lampstand, restlicht, schemer } = await import('../public/dimmer.js')
 
 test('de lichtsensor gaat voor de zon, en de zon voor de klok', () => {
   const nu = new Date(2026, 5, 1, 13).getTime(), zon = { op: nu - 6e7 / 3, onder: nu + 6e7 / 3 }
@@ -12,6 +12,11 @@ test('de lichtsensor gaat voor de zon, en de zon voor de klok', () => {
   assert.equal(schemer(null, zon, nu), 0)
   assert.equal(schemer(null, { op: nu - 9e7, onder: nu - 5e7 }, nu), 1)
   assert.deepEqual([13, 21, 3].map(u => schemer(null, null, new Date(2026, 5, 1, u).getTime())), [0, 1, 1])
+})
+
+test('een lichtsensor die te weinig ziet is bij te stellen; zonder bijstelling verandert er niets', () => {
+  assert.deepEqual([bijgesteld(7, 0), bijgesteld(null, 1), bijgesteld(5, 1)], [7, null, 200])
+  assert.equal(schemer(bijgesteld(5, 1), null, 0), 0)
 })
 
 test('dimmen maakt nooit helemaal zwart, en warmte haalt vooral blauw weg', () => {

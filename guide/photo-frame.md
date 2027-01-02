@@ -188,6 +188,7 @@ In the kiosk app, Android controls the hardware and HomeyView controls Android. 
 | Volume | Android's media volume | Its own level, below that of the screen |
 | Brightness | The screen's backlight | A dark layer over the image |
 | Light sensor | Android's, if the screen has one | Only if the browser provides it |
+| Front camera | Sees whether someone is there, if you turn that on | Not available |
 | Rotation | Android, including the keyboard | Choose it yourself under Settings, This device |
 | Android settings | Button under Settings, This device | Not available |
 

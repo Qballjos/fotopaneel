@@ -40,7 +40,7 @@ A photo frame doesn't need to be as bright as a monitor. On the screen itself, u
 
 A safety alarm is always shown at full brightness. A new touchscreen starts at 53% in the daytime, 23% in the evening and 24% warm; a computer with a mouse starts at full brightness.
 
-With the modified [kiosk app](photo-frame.md#kiosk-app), this controls the backlight of the screen itself, and a light sensor chooses between daytime and evening. A regular browser can't reach the backlight and darkens the image instead. If black is still too bright then, also lower the brightness of the screen itself.
+With the modified [kiosk app](photo-frame.md#kiosk-app), this controls the backlight of the screen itself, and a light sensor chooses between daytime and evening. If it stays too dark in the daytime, swipe the Light sensor bar up. A regular browser can't reach the backlight and darkens the image instead. If black is still too bright then, also lower the brightness of the screen itself.
 
 A browser only provides the light sensor over https, and in Chrome it has to be turned on separately. Warm colors are always a layer over the image.
 

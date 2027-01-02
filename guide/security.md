@@ -8,6 +8,7 @@ How HomeyView protects your home and your keys, and what you need to do yourself
 
 - For your home network only. Don't expose the server to the internet, and don't put it behind a tunnel or proxy: HomeyView can then no longer tell who comes from outside.
 - If `TOEGESTANE_IPS` is filled in, only the addresses on that list get in.
+- A screen's camera stays off until you choose it and Android gives permission. The app compares coarse brightness values in memory, saves and sends no image, and only tells the page how long ago something moved.
 - Connecting uses `http`, without encryption. Anyone who can eavesdrop on your network can read a key at that moment.
 
 ## Who gets in

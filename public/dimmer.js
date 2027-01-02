@@ -3,7 +3,7 @@
 import { duister } from '/regels.js'
 
 // Een scherm met een muis is een computer: gedimd is die niet te lezen.
-const BEGIN = globalThis.matchMedia?.('(pointer: fine)').matches ? { dag: 1, avond: 1, warmte: 0 } : { dag: .53, avond: .23, warmte: .24 }
+const BEGIN = globalThis.matchMedia?.('(pointer: fine)').matches ? { dag: 1, avond: 1, warmte: 0, sensor: 0 } : { dag: .53, avond: .23, warmte: .24, sensor: 0 }
 /** Van 0 tot 1. Elk scherm onthoudt zijn eigen stand. */
 export const stand = soort => Number(localStorage.getItem(`beeld-${soort}`) ?? BEGIN[soort])
 export const zetStand = (soort, w) => localStorage.setItem(`beeld-${soort}`, w)
@@ -15,6 +15,8 @@ export function schemer(lux, zon, nu) {
   const uur = new Date(nu).getHours()
   return +(uur < 8 || uur >= 20)
 }
+/** Een sensor achter donker glas geeft overdag soms maar 5 lux. Met deze stand telt dat toch als dag. */
+export const bijgesteld = (lux, stand) => lux === null ? null : lux * 40 ** stand
 /** De kleur waar het beeld mee vermenigvuldigd wordt. Ook helemaal omlaag blijft het scherm te bedienen. */
 export const dimkleur = (licht, warmte) => [1, 1 - .2 * warmte, 1 - .5 * warmte].map(k => Math.round(255 * k * (.2 + .8 * licht)))
 
@@ -37,7 +39,7 @@ try {
 export const metSensor = () => lux !== null
 
 /** `n`: hoe donker het om het scherm is; laat weg voor nu. `verlaten`: er is niemand, dus zo donker als het kan. */
-export function dim(zon, n = schemer(lux, zon, Date.now()), verlaten = false) {
+export function dim(zon, n = schemer(bijgesteld(lux, stand('sensor')), zon, Date.now()), verlaten = false) {
   if (!laag) { laag = document.createElement('div'); laag.id = 'dimmer'; document.body.append(laag) }
   let licht = verlaten ? 0 : stand('dag') * (1 - n) + stand('avond') * n
   if (globalThis.android) {

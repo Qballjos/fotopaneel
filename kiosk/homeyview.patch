@@ -1,8 +1,24 @@
 diff --git a/dashboard/kiosk/AndroidManifest.xml b/dashboard/kiosk/AndroidManifest.xml
-index c2059df..3406729 100644
+index c2059df..b49e33d 100644
 --- a/dashboard/kiosk/AndroidManifest.xml
 +++ b/dashboard/kiosk/AndroidManifest.xml
-@@ -30,7 +30,7 @@
+@@ -10,8 +10,14 @@
+   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+ 
++  <!-- Optional: only to see whether someone is there, after the owner turned it on (see Watcher). -->
++  <uses-permission android:name="android.permission.CAMERA" />
++  <uses-feature android:name="android.hardware.camera" android:required="false" />
++  <uses-feature android:name="android.hardware.camera.front" android:required="false" />
++  <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
++
+   <application
+-      android:label="Home HQ"
++      android:label="HomeyView"
+       android:icon="@mipmap/ic_launcher"
+       android:hardwareAccelerated="true"
+       android:usesCleartextTraffic="true"
+@@ -30,7 +36,7 @@
      <activity
          android:name=".MainActivity"
          android:launchMode="singleTask"
@@ -11,7 +27,7 @@ index c2059df..3406729 100644
          android:configChanges="orientation|screenSize|keyboardHidden|keyboard">
        <intent-filter>
          <action android:name="android.intent.action.MAIN" />
-@@ -66,5 +66,11 @@
+@@ -66,5 +72,11 @@
          <action android:name="android.intent.action.BOOT_COMPLETED" />
        </intent-filter>
      </receiver>
@@ -24,23 +40,266 @@ index c2059df..3406729 100644
    </application>
  </manifest>
 diff --git a/dashboard/kiosk/build.sh b/dashboard/kiosk/build.sh
-index ffa8ea4..8f059ba 100755
+index ffa8ea4..aaca49e 100755
 --- a/dashboard/kiosk/build.sh
 +++ b/dashboard/kiosk/build.sh
-@@ -32,7 +32,7 @@ fi
+@@ -32,11 +32,13 @@ fi
  # Target 28: Android 15 refuses to install below 24, and Android 14+ warns below 28 on the first
  # launch. Targets of 30 and up need manifest changes (package visibility, exported), so stay at 28.
  "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml ${ASSETS[@]+"${ASSETS[@]}"} build/res.zip \
 -  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 3 --version-name 1.2
-+  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 7 --version-name 1.6
++  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 9 --version-name 1.8
  
  javac -nowarn -source 8 -target 8 -classpath "$JAR" -d build/classes \
    src/com/wesbos/homehq/*.java build/gen/com/wesbos/homehq/R.java
+ 
++java -cp build/classes com.wesbos.homehq.Motion # checks itself
++
+ "$BT/d8" --min-api 23 --lib "$JAR" --output build $(find build/classes -name '*.class')
+ (cd build && zip -qj base.apk classes.dex)
+ "$BT/zipalign" -f 4 build/base.apk build/aligned.apk
+diff --git a/dashboard/kiosk/res/mipmap/ic_launcher.png b/dashboard/kiosk/res/mipmap/ic_launcher.png
+index 7bb17daf90618f6236091d38170f5f7e87c03c03..e9352c2ae3767ba939908016a1bf357c94e8576c 100644
+GIT binary patch
+literal 10345
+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
+Hu0mjfVha&F
+
+literal 758
+zcmeAS@N?(olHy`uVBq!ia0vp^2SAvE2}s`E_d9@rfoZR&i(^Q|t+#hK<}x`7v|U_z
+zw2}FH{A6eLkOvng317I&X#C&irFO&I+5+x53-avmUwU|ogJlAPkOPwklLrH*0;39}
+zN&`?}5?F}A6D$N2z^-Q3<?GLn??1z`pt;0=>4lUn4`WFfzca(!Ma_Z^*Iy)ZEZAHn
+z5ykt$Mz-f0)2^`dY0j=d*{v5gUk+FZRI&HV8l#Xe1}p*AR@D-sw&maFE$nSrcek{y
+zjIruio$(f?3&H-neJ&3h;x_N*NoA^fy3a_2^@VP@*!0Z;4)5=}wspyEU!u!;CH=XX
+zv{w7PEA1>7_ALMH1hPb%fp?eNnq70Iip%v|%3QcJ_eR2s7axBZGaj9zvZ>$YY3uQ>
+zOAJfTSrx@T-IUs>*zm2UY|@rXM!~OT`7@qhpCGwfFP-W1e6AC3YZ!|)f|D~O6t*u`
+z?_Fwhb&p6dql^E&DW_s2Uh$n+s9uqgD!}uV^@;nwN6W+iUgr;Z&KUOpDD#!dwyX6|
+z8A|1p9T*r{1YpFITpNeS_mA0c`Z0U|&3$|qnwii4RQYwFfx*i7{2cw@^E@02nCo9Z
+zTvpX^CxjoUYbHNTC(DGN3<z^l;KBk9YzSc#MM!#46p^O)%N<5eg$4#D4iMo1^UH-4
+z2Oi(+%mNOF84XRMfQ~%N-f}U(YA-`(2L1#CN@qY7pmc_jsQ!NCcC?!LOXu<zUtoG>
+N@O1TaS?83{1ORyy_^<!~
+
+diff --git a/dashboard/kiosk/res/values/strings.xml b/dashboard/kiosk/res/values/strings.xml
+index 0ad5b7b..58b338d 100644
+--- a/dashboard/kiosk/res/values/strings.xml
++++ b/dashboard/kiosk/res/values/strings.xml
+@@ -1,4 +1,4 @@
+ <resources>
+-    <string name="navigation_label">Home HQ navigation</string>
+-    <string name="navigation_description">Shows floating Back and Dashboard buttons outside Home HQ, for frames without a navigation bar. Drag the dots to move the buttons. Does not read screen content.</string>
++    <string name="navigation_label">HomeyView navigation</string>
++    <string name="navigation_description">Shows floating Back and Dashboard buttons outside HomeyView, for frames without a navigation bar. Drag the dots to move the buttons. Does not read screen content.</string>
+ </resources>
 diff --git a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
-index eed40a9..a79b745 100644
+index eed40a9..5026208 100644
 --- a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
 +++ b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
-@@ -8,11 +8,18 @@ import android.content.ContentResolver;
+@@ -1,5 +1,6 @@
+ package com.wesbos.homehq;
+ 
++import android.Manifest;
+ import android.app.Activity;
+ import android.app.AlertDialog;
+ import android.content.BroadcastReceiver;
+@@ -8,11 +9,18 @@ import android.content.ContentResolver;
  import android.content.Context;
  import android.content.Intent;
  import android.content.IntentFilter;
@@ -59,7 +318,7 @@ index eed40a9..a79b745 100644
  import android.net.ConnectivityManager;
  import android.net.NetworkInfo;
  import android.net.Uri;
-@@ -29,6 +36,7 @@ import android.view.InputDevice;
+@@ -29,6 +37,7 @@ import android.view.InputDevice;
  import android.view.MotionEvent;
  import android.view.View;
  import android.view.WindowManager;
@@ -67,7 +326,7 @@ index eed40a9..a79b745 100644
  import android.webkit.SslErrorHandler;
  import android.webkit.WebResourceRequest;
  import android.webkit.WebResourceResponse;
-@@ -39,6 +47,8 @@ import android.widget.Button;
+@@ -39,6 +48,8 @@ import android.widget.Button;
  import android.widget.FrameLayout;
  import android.widget.LinearLayout;
  import android.widget.TextView;
@@ -76,7 +335,7 @@ index eed40a9..a79b745 100644
  import java.io.IOException;
  import java.io.InputStream;
  import java.net.HttpURLConnection;
-@@ -46,12 +56,14 @@ import java.net.URL;
+@@ -46,12 +57,14 @@ import java.net.URL;
  import java.util.HashMap;
  import java.util.Locale;
  import java.util.Map;
@@ -84,7 +343,8 @@ index eed40a9..a79b745 100644
 +import java.util.concurrent.atomic.AtomicBoolean;
  
  /**
-  * Full-screen kiosk WebView for the Home HQ wall tablet.
+- * Full-screen kiosk WebView for the Home HQ wall tablet.
++ * Full-screen kiosk WebView for the HomeyView wall tablet.
   * - Immersive mode hides the status + navigation bars (true 1280x800).
 - * - Controls: hold two fingers still on the screen for 1.5s for launcher/settings/Wi-Fi/reload.
 - *   Optional single-tap Menu button: launch with --ez menu_button true (false removes it).
@@ -93,7 +353,7 @@ index eed40a9..a79b745 100644
   * - Offline: a failed page load shows a native screen instead of WebView's error page (which
   *   prints the full URL, including any token in it). With no Wi-Fi it offers Wi-Fi settings.
   * - Remote debugging is OFF unless launched with the debug extra (every app on this device
-@@ -77,13 +89,11 @@ public class MainActivity extends Activity {
+@@ -77,13 +90,11 @@ public class MainActivity extends Activity {
    static final String PREF_URL = "url";
    static final String PREF_MENU_BUTTON = "menu_button";
    static final String PREF_BOOTANIM_EXIT = "bootanim_exit";
@@ -107,7 +367,7 @@ index eed40a9..a79b745 100644
    static final String LOCAL_HOST = "127.0.0.1";
    static final int LOCAL_PORT = 8765;
    static final String LOCAL_ASSETS = "site";
-@@ -100,12 +110,9 @@ public class MainActivity extends Activity {
+@@ -100,12 +111,9 @@ public class MainActivity extends Activity {
    private Button menuButton;
    private Thread bootanimThread;
    private final Handler handler = new Handler(Looper.getMainLooper());
@@ -121,7 +381,7 @@ index eed40a9..a79b745 100644
    private String retryUrl;
    private String mainUrl;
    private boolean pageFailed;
-@@ -166,8 +173,6 @@ public class MainActivity extends Activity {
+@@ -166,12 +174,10 @@ public class MainActivity extends Activity {
    private final Runnable showControls = new Runnable() {
      @Override
      public void run() {
@@ -130,7 +390,12 @@ index eed40a9..a79b745 100644
        Log.i(TAG, "Opening kiosk controls");
        cancelPageTouches();
        new AlertDialog.Builder(MainActivity.this)
-@@ -198,6 +203,8 @@ public class MainActivity extends Activity {
+-          .setTitle("Home HQ")
++          .setTitle("HomeyView")
+           .setItems(new String[] {"Open launcher", "Android settings", "Wi-Fi settings", "Reload dashboard"},
+               (dialog, which) -> {
+                 if (which == 0) openLauncher();
+@@ -198,6 +204,8 @@ public class MainActivity extends Activity {
      WebSettings s = web.getSettings();
      s.setJavaScriptEnabled(true);
      s.setDomStorageEnabled(true);
@@ -139,19 +404,31 @@ index eed40a9..a79b745 100644
      s.setUseWideViewPort(true);
      s.setMediaPlaybackRequiresUserGesture(false);
      // Keep navigation inside the kiosk. When the kiosk starts at boot before Wi-Fi is up, the
-@@ -354,7 +361,6 @@ public class MainActivity extends Activity {
+@@ -339,6 +347,7 @@ public class MainActivity extends Activity {
+     resumed = true;
+     web.resumeTimers();
+     web.onResume();
++    hardware.watchIfVisible();
+     NavigationService.setDashboardVisible(true);
+     if (portalMode) {
+       handler.removeCallbacks(portalCheck);
+@@ -354,9 +363,9 @@ public class MainActivity extends Activity {
    @Override
    protected void onPause() {
      resumed = false;
 -    cancelExit();
      // pauseTimers affects every WebView in this app process. Native retries need pausing too.
      web.onPause();
++    hardware.watchIfVisible();
      web.pauseTimers();
-@@ -429,6 +435,142 @@ public class MainActivity extends Activity {
+     handler.removeCallbacks(retry);
+     handler.removeCallbacks(stall);
+@@ -429,6 +438,174 @@ public class MainActivity extends Activity {
      web.loadUrl(url);
    }
  
-+  /** What the page may do with the hardware, as window.android. Nothing here reads personal data. */
++  /** What the page may do with the hardware, as window.android. The camera only tells how long ago
++   * something moved: a Wi-Fi sign-in page in this WebView could call all of this too. */
 +  private final class Hardware implements SensorEventListener {
 +    private final AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
 +    private final int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
@@ -159,6 +436,9 @@ index eed40a9..a79b745 100644
 +    private volatile float lux = -1;
 +    private int before = -1;
 +    private final AtomicBoolean updating = new AtomicBoolean();
++    private final Watcher watcher = new Watcher();
++    private volatile boolean watch;
++    private float lamp = -1;
 +
 +    Hardware() {
 +      SensorManager sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
@@ -196,6 +476,7 @@ index eed40a9..a79b745 100644
 +
 +    void stop() {
 +      ((SensorManager) getSystemService(SENSOR_SERVICE)).unregisterListener(this);
++      watcher.quit();
 +      restore();
 +    }
 +
@@ -209,6 +490,8 @@ index eed40a9..a79b745 100644
 +      runOnUiThread(() -> {
 +        WindowManager.LayoutParams p = getWindow().getAttributes();
 +        p.screenBrightness = Math.max(0.01f, Math.min(1, v));
++        if (p.screenBrightness != lamp) watcher.settle();
++        lamp = p.screenBrightness;
 +        getWindow().setAttributes(p);
 +      });
 +    }
@@ -217,6 +500,31 @@ index eed40a9..a79b745 100644
 +    @JavascriptInterface public float laagsteLamp() {
 +      int id = getResources().getIdentifier("config_screenBrightnessSettingMinimum", "integer", "android");
 +      return Math.max(1, id == 0 ? 1 : getResources().getInteger(id)) / 255f;
++    }
++
++    @JavascriptInterface public boolean heeftCamera() { return Watcher.frontCamera() >= 0; }
++
++    /** Watch for movement. `vraag`: ask for permission if needed; only after a tap, or it would ask on every load. */
++    @JavascriptInterface public void kijk(boolean aan, boolean vraag) {
++      runOnUiThread(() -> {
++        watch = aan;
++        if (aan && vraag && !mayWatch()) requestPermissions(new String[] {Manifest.permission.CAMERA}, 0);
++        watchIfVisible(); // after the question, onResume does this
++      });
++    }
++
++    /** Milliseconds since something moved; -1 camera off or in use, -2 no permission, -3 only black. */
++    @JavascriptInterface public double gezien() {
++      return watch && !mayWatch() ? -2 : watcher.sinceMovement();
++    }
++
++    private boolean mayWatch() {
++      return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
++    }
++
++    void watchIfVisible() {
++      if (watch && resumed && mayWatch() && heeftCamera()) watcher.start();
++      else watcher.stop();
 +    }
 +
 +    @JavascriptInterface public String versie() {
@@ -290,7 +598,7 @@ index eed40a9..a79b745 100644
    private String savedUrl() {
      return getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_URL, DEFAULT_URL);
    }
-@@ -808,6 +950,7 @@ public class MainActivity extends Activity {
+@@ -808,6 +985,7 @@ public class MainActivity extends Activity {
    protected void onDestroy() {
      unregisterReceiver(networkChange);
      handler.removeCallbacksAndMessages(null);
@@ -298,7 +606,7 @@ index eed40a9..a79b745 100644
      if (web != null) web.destroy();
      super.onDestroy();
    }
-@@ -916,58 +1059,13 @@ public class MainActivity extends Activity {
+@@ -916,58 +1094,13 @@ public class MainActivity extends Activity {
      Log.i(TAG, "Start after boot " + (boot ? "on" : "off"));
    }
  
@@ -359,6 +667,91 @@ index eed40a9..a79b745 100644
    /**
     * Ends any touch the page thinks is still down. On a PF1007L (2026-10-16) the WebView sometimes
     * kept one touch "down" for good after the two-finger controls opened (not every time), while
+diff --git a/dashboard/kiosk/src/com/wesbos/homehq/Motion.java b/dashboard/kiosk/src/com/wesbos/homehq/Motion.java
+new file mode 100644
+index 0000000..700ad3a
+--- /dev/null
++++ b/dashboard/kiosk/src/com/wesbos/homehq/Motion.java
+@@ -0,0 +1,66 @@
++package com.wesbos.homehq;
++
++/** Finds movement in two coarse pictures. No Android in here, so build.sh can check it on the computer. */
++final class Motion {
++  static final int COLS = 16, ROWS = 12, CELLS = COLS * ROWS;
++  private static final int STEP = 10, FEWEST = 3, MOST = CELLS * 6 / 10;
++
++  private Motion() {}
++
++  /** Average brightness per block, from the first width x height bytes of an NV21 frame. */
++  static int[] blocks(byte[] nv21, int width, int height) {
++    int[] sum = new int[CELLS], count = new int[CELLS];
++    for (int y = 0; y < height; y += 2) {
++      for (int x = 0; x < width; x += 2) {
++        int cell = y * ROWS / height * COLS + x * COLS / width;
++        sum[cell] += nv21[y * width + x] & 255;
++        count[cell]++;
++      }
++    }
++    for (int i = 0; i < CELLS; i++) sum[i] /= Math.max(1, count[i]);
++    return sum;
++  }
++
++  /** Some blocks changed but not nearly all: a lamp, the camera's exposure or our own screen changes everything at once. */
++  static boolean moved(int[] before, int[] now) {
++    float gain = Math.max(1, mean(now)) / Math.max(1, mean(before));
++    int changed = 0;
++    for (int i = 0; i < CELLS; i++) if (Math.abs(now[i] - before[i] * gain) > STEP) changed++;
++    return changed >= FEWEST && changed <= MOST;
++  }
++
++  /** The same dark value everywhere: a closed shutter, or no light at all. */
++  static boolean black(int[] blocks) {
++    int low = 255, high = 0;
++    for (int b : blocks) { low = Math.min(low, b); high = Math.max(high, b); }
++    return high < 32 && high - low <= 3;
++  }
++
++  private static float mean(int[] blocks) {
++    float sum = 0;
++    for (int b : blocks) sum += b;
++    return sum / CELLS;
++  }
++
++  /** Run by build.sh: java -cp build/classes com.wesbos.homehq.Motion */
++  public static void main(String[] args) {
++    int[] room = new int[CELLS], noise = new int[CELLS], brighter = new int[CELLS], person = new int[CELLS];
++    for (int i = 0; i < CELLS; i++) {
++      room[i] = 40 + i % 90;
++      noise[i] = room[i] + i % 7 - 3;
++      brighter[i] = room[i] * 3 / 2;
++      person[i] = i % COLS > 3 && i % COLS < 7 && i / COLS > 2 ? 20 : room[i];
++    }
++    check(!moved(room, room) && !moved(room, noise), "noise is not movement");
++    check(!moved(room, brighter) && !moved(brighter, room), "a light switching on is not movement");
++    check(moved(room, person) && moved(person, room), "a person is movement");
++    check(black(new int[CELLS]) && !black(room), "a closed shutter is black, a room is not");
++    byte[] frame = new byte[176 * 144 * 3 / 2];
++    java.util.Arrays.fill(frame, 0, 176 * 144, (byte) 200);
++    for (int b : blocks(frame, 176, 144)) check(b == 200, "blocks reads brightness as unsigned");
++  }
++
++  private static void check(boolean ok, String what) {
++    if (!ok) throw new AssertionError(what);
++  }
++}
+diff --git a/dashboard/kiosk/src/com/wesbos/homehq/NavigationService.java b/dashboard/kiosk/src/com/wesbos/homehq/NavigationService.java
+index 8bc1bf9..69f57ac 100644
+--- a/dashboard/kiosk/src/com/wesbos/homehq/NavigationService.java
++++ b/dashboard/kiosk/src/com/wesbos/homehq/NavigationService.java
+@@ -53,7 +53,7 @@ public class NavigationService extends AccessibilityService {
+     position.gravity = Gravity.BOTTOM | Gravity.RIGHT;
+     position.x = getSharedPreferences("kiosk", 0).getInt("nav_x", dp(12));
+     position.y = getSharedPreferences("kiosk", 0).getInt("nav_y", dp(12));
+-    position.setTitle("Home HQ navigation");
++    position.setTitle("HomeyView navigation");
+ 
+     TextView handle = new TextView(this);
+     handle.setText("\u22ee");
 diff --git a/dashboard/kiosk/src/com/wesbos/homehq/UpdatedReceiver.java b/dashboard/kiosk/src/com/wesbos/homehq/UpdatedReceiver.java
 new file mode 100644
 index 0000000..9c730a9
@@ -377,5 +770,128 @@ index 0000000..9c730a9
 +  public void onReceive(Context context, Intent intent) {
 +    if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) return;
 +    context.startActivity(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
++  }
++}
+diff --git a/dashboard/kiosk/src/com/wesbos/homehq/Watcher.java b/dashboard/kiosk/src/com/wesbos/homehq/Watcher.java
+new file mode 100644
+index 0000000..09beb95
+--- /dev/null
++++ b/dashboard/kiosk/src/com/wesbos/homehq/Watcher.java
+@@ -0,0 +1,117 @@
++package com.wesbos.homehq;
++
++import android.graphics.ImageFormat;
++import android.graphics.SurfaceTexture;
++import android.hardware.Camera;
++import android.os.Handler;
++import android.os.HandlerThread;
++import android.os.SystemClock;
++import android.util.Log;
++import java.io.IOException;
++
++/**
++ * Watches for movement with the front camera. A frame becomes 192 brightness values, which replace
++ * the previous ones; nothing is stored, sent or given to the page.
++ */
++@SuppressWarnings("deprecation") // Camera2 needs several times the code for the same small frames
++final class Watcher {
++  static final int OFF = -1, BLACK = -3;
++  private static final long EVERY_MS = 500, SETTLE_MS = 3000, RETRY_MS = 10_000;
++
++  private final Handler handler;
++  private final HandlerThread thread = new HandlerThread("camera");
++  private volatile long seen, ignoreUntil;
++  private volatile int state = OFF;
++  private final Runnable retry = this::open;
++  private Camera camera;
++  private SurfaceTexture texture;
++  private int[] before;
++  private boolean wanted, movedBefore;
++
++  Watcher() {
++    thread.start();
++    handler = new Handler(thread.getLooper());
++  }
++
++  static int frontCamera() {
++    Camera.CameraInfo info = new Camera.CameraInfo();
++    for (int i = 0; i < Camera.getNumberOfCameras(); i++) {
++      Camera.getCameraInfo(i, info);
++      if (info.facing == Camera.CameraInfo.CAMERA_FACING_FRONT) return i;
++    }
++    return -1;
++  }
++
++  void start() { handler.post(() -> { wanted = true; open(); }); }
++  void stop() { handler.post(() -> { wanted = false; close(); }); }
++  void quit() { stop(); thread.quitSafely(); }
++
++  /** Our own screen just changed the light in the room. */
++  void settle() { ignoreUntil = SystemClock.elapsedRealtime() + SETTLE_MS; }
++
++  /** Milliseconds since the last movement, or OFF or BLACK. */
++  long sinceMovement() { return state < 0 ? state : SystemClock.elapsedRealtime() - seen; }
++
++  private void open() {
++    if (!wanted || camera != null) return;
++    try {
++      camera = Camera.open(frontCamera());
++      Camera.Parameters p = camera.getParameters();
++      Camera.Size small = null;
++      for (Camera.Size s : p.getSupportedPreviewSizes()) {
++        if (s.width >= 160 && (small == null || s.width * s.height < small.width * small.height)) small = s;
++      }
++      if (small == null) throw new IOException("No preview size");
++      final int width = small.width, height = small.height;
++      p.setPreviewSize(width, height);
++      p.setPreviewFormat(ImageFormat.NV21);
++      int[] slow = null; // two looks a second are enough; full speed keeps a processor core busy
++      for (int[] r : p.getSupportedPreviewFpsRange()) if (slow == null || r[1] < slow[1]) slow = r;
++      if (slow != null) p.setPreviewFpsRange(slow[0], slow[1]);
++      camera.setParameters(p);
++      camera.setErrorCallback((error, c) -> { Log.w(MainActivity.TAG, "Camera error " + error); again(); });
++      texture = new SurfaceTexture(0);
++      camera.setPreviewTexture(texture);
++      camera.setPreviewCallbackWithBuffer((data, c) -> {
++        look(Motion.blocks(data, width, height));
++        handler.postDelayed(() -> { if (camera == c) c.addCallbackBuffer(data); }, EVERY_MS);
++      });
++      camera.addCallbackBuffer(new byte[width * height * 3 / 2]);
++      before = null;
++      movedBefore = false;
++      seen = SystemClock.elapsedRealtime();
++      settle();
++      camera.startPreview();
++      Log.i(MainActivity.TAG, "Camera watches for movement at " + width + "x" + height + ", at most " + (slow == null ? "?" : slow[1] / 1000) + " fps");
++    } catch (IOException | RuntimeException e) { // in use by another app, or gone
++      Log.w(MainActivity.TAG, "Camera unavailable: " + e);
++      again();
++    }
++  }
++
++  private void look(int[] now) {
++    long time = SystemClock.elapsedRealtime();
++    boolean moved = before != null && time > ignoreUntil && Motion.moved(before, now);
++    before = now;
++    if (moved && movedBefore) seen = time; // twice in a row, so one flash doesn't count
++    movedBefore = moved;
++    state = Motion.black(now) ? BLACK : 0;
++  }
++
++  private void again() {
++    close();
++    handler.removeCallbacks(retry);
++    if (wanted) handler.postDelayed(retry, RETRY_MS);
++  }
++
++  private void close() {
++    state = OFF;
++    if (camera != null) {
++      camera.setPreviewCallbackWithBuffer(null);
++      camera.release();
++      camera = null;
++    }
++    if (texture != null) texture.release();
++    texture = null;
 +  }
 +}

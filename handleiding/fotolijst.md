@@ -182,6 +182,7 @@ In de kiosk-app regelt Android de hardware, en HomeyView bedient Android. Er zit
 | Volume | Het mediavolume van Android | Een eigen stand onder die van het scherm |
 | Helderheid | De lamp van het scherm | Een donkere laag over het beeld |
 | Lichtsensor | Die van Android, als het scherm er een heeft | Alleen als de browser hem doorgeeft |
+| Camera voorop | Ziet of er iemand is, als je dat aanzet | Niet |
 | Draaien | Android, ook het toetsenbord | Zelf kiezen bij Instellingen, Dit apparaat |
 | Android-instellingen | Knop bij Instellingen, Dit apparaat | Niet |
 

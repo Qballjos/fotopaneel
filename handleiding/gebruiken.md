@@ -82,7 +82,9 @@ Huisgenoten uit Homey (thuis, weg of slaapt) staan alleen op schermen waar je ze
 
 ### Dimmen als er niemand is
 
-Een scherm kan dimmen als er niemand is. Dat staat standaard uit; kies bij Instellingen, Helderheid en nacht na hoeveel minuten, en welke bewegingssensoren erbij horen. In de kiosk-app gaat de lamp van het scherm omlaag, in een gewone browser wordt het beeld donkerder. Is Homey weg of zwijgt een gekozen sensor, dan blijft het scherm aan.
+Een scherm kan dimmen als er niemand is. Dat staat standaard uit; kies bij Instellingen, Helderheid en nacht na hoeveel minuten, en wat er kijkt: bewegingssensoren uit Homey, of in de kiosk-app de camera van het scherm zelf. In de kiosk-app gaat de lamp van het scherm omlaag, in een gewone browser wordt het beeld donkerder. Is Homey weg, zwijgt een gekozen sensor of ziet de camera alleen zwart, dan blijft het scherm aan.
+
+De camera ziet beweging, geen personen: wie lang stilzit, telt als weg. In het donker ziet hij weinig; tik dan op het scherm. Het beeld blijft in de app en wordt niet bewaard. Open je een andere app, dan gaat de camera uit.
 
 ## Thuis en apparaten
 

@@ -1,4 +1,4 @@
-import { dimKeuze, duister, fotosAdres, fotosBijKlok, inRust, kleurPagina, metBeweging, metMensen, naastElkaarLive, rustUit, stilKeuze, vanScherm, VAN_SCHERM, werktZichBij, zetDimKeuze, zetStilKeuze, zetVanScherm } from '/regels.js'
+import { dimKeuze, duister, fotosAdres, fotosBijKlok, inRust, kleurPagina, metBeweging, metMensen, naastElkaarLive, rustUit, stilKeuze, vanScherm, VAN_SCHERM, werktZichBij, zetCamera, zetDimKeuze, zetStilKeuze, zetVanScherm } from '/regels.js'
 import { cijferklok, hoekvoorbeeld, wijzervoorbeeld } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
 import { GELUIDEN, KEUZES, gekozen, kies, luid, metLuidspreker, speel, zetLuid } from '/piep.js'
@@ -299,10 +299,22 @@ function toon() {
     $('beweging').append(vink(t('Beweging tonen'), t('In het menu, bij Beveiliging. Bezoek ziet dan ook in welke kamer iemand loopt.'), metBeweging(), ja => localStorage.setItem('beweging', ja ? 'aan' : 'uit')))
   }
   const bewegers = alles.dingen.filter(d => d.soort === 'beweging').sort((a, b) => a.waar.localeCompare(b.waar) || a.naam.localeCompare(b.naam))
-  if (HIER && bewegers.length) {
+  const metCamera = HIER && globalThis.android?.heeftCamera?.()
+  if (HIER && (bewegers.length || metCamera)) {
     const na = $('verlatenNa'), toon = () => { $('verlatenBij').hidden = na.value === '0' }
     $('verlatendeel').hidden = false; na.value = dimKeuze().na; toon()
-    na.onchange = () => { zetDimKeuze({ na: Number(na.value) }); toon() }
+    na.onchange = () => { zetDimKeuze({ na: Number(na.value) }); toon(); zetCamera(true) }
+    if (metCamera) {
+      const stand = document.createElement('p'), vak = vink(t('Camera van dit scherm'), t('Ziet beweging, geen gezichten. Het beeld blijft in dit scherm en wordt niet bewaard.'), dimKeuze().camera, ja => { zetDimKeuze({ camera: ja }); zetCamera(true); laatZien() }, '/iconen/camera.svg')
+      const laatZien = () => {
+        const ms = android.gezien()
+        stand.hidden = !dimKeuze().camera
+        stand.textContent = ms === -2 ? t('De camera heeft geen toestemming. Geef die bij de Android-instellingen, Apps, HomeyView.') : ms === -3 ? t('De camera ziet alleen zwart. Is het schuifje dicht? Zolang dat zo is, dimt dit scherm niet.')
+          : ms < 0 ? t('De camera start, of is in gebruik door een andere app.') : t('Laatste beweging: {n} seconde geleden|Laatste beweging: {n} seconden geleden', { n: Math.round(ms / 1000) })
+      }
+      $('verlatenBij').lastElementChild.append(vak); $('verlatenBij').append(stand)
+      zetCamera(); laatZien(); setInterval(laatZien, 1000)
+    }
     $('verlatenBij').lastElementChild.append(...bewegers.map(d => vink(d.naam, d.waar, dimKeuze().sensoren.includes(d.id), ja => zetDimKeuze({ sensoren: dimKeuze().sensoren.filter(x => x !== d.id).concat(ja ? d.id : []) }), d.icoon)))
   }
   $('apparaatuitleg').hidden = !alles.apparaten.length
@@ -400,7 +412,7 @@ if (HIER) {
   let terug
   const nuDim = () => dim(alles?.zon)
   $('beeld').hidden = false
-  $('beeld').firstElementChild.append(...[['dag', t('Overdag'), 0], ['avond', t("'s Avonds"), 1], ['warmte', t('Warme kleuren')]].map(([soort, naam, n]) => {
+  $('beeld').firstElementChild.append(...[['dag', t('Overdag'), 0], ['avond', t("'s Avonds"), 1], ['warmte', t('Warme kleuren')], ...(metSensor() ? [['sensor', t('Lichtsensor')]] : [])].map(([soort, naam, n]) => {
     const vak = document.createElement('div'), balk = document.createElement('div'), vul = document.createElement('i'), t = document.createElement('b')
     balk.className = 'balk'; balk.tabIndex = 0; t.append(naam)
     for (const [k, w] of Object.entries({ role: 'slider', 'aria-orientation': 'vertical', 'aria-label': naam, 'aria-valuemin': 0, 'aria-valuemax': 100 })) balk.setAttribute(k, w)
@@ -410,7 +422,7 @@ if (HIER) {
     laatZien(); balk.append(vul); vak.append(balk, t)
     return vak
   }))
-  $('beelduitleg').textContent = `${globalThis.android ? t("Overdag en 's Avonds regelen via Android de lamp van dit scherm. Warme kleuren legt HomeyView over het beeld; het is meteen bewaard.") : t('Veeg omhoog of omlaag voor de helderheid en de kleur van dit scherm; het is meteen bewaard.')} ${metSensor() ? t('De lichtsensor van dit scherm kiest zelf tussen overdag en \'s avonds.') : t('Rond zonsondergang gaat het vloeiend over in \'s avonds.')}${globalThis.android ? '' : ' ' + t('Nog te fel? Zet dan ook de helderheid in de instellingen van het scherm zelf lager.')}`
+  $('beelduitleg').textContent = `${globalThis.android ? t("Overdag en 's Avonds regelen via Android de lamp van dit scherm. Warme kleuren legt HomeyView over het beeld; het is meteen bewaard.") : t('Veeg omhoog of omlaag voor de helderheid en de kleur van dit scherm; het is meteen bewaard.')} ${metSensor() ? t('De lichtsensor van dit scherm kiest zelf tussen overdag en \'s avonds. Is het overdag te donker, veeg dan Lichtsensor omhoog.') : t('Rond zonsondergang gaat het vloeiend over in \'s avonds.')}${globalThis.android ? '' : ' ' + t('Nog te fel? Zet dan ook de helderheid in de instellingen van het scherm zelf lager.')}`
   nuDim(); setInterval(nuDim, 60_000)
 
   $('naarApparaat').hidden = $('rustdeel').hidden = false
