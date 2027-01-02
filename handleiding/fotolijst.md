@@ -187,9 +187,13 @@ In de kiosk-app regelt Android de hardware, en HomeyView bedient Android. Er zit
 | Wekker, timer, deurbel en alarm als een andere app open is | Komen in beeld, als je dat aanzet bij Dit apparaat | Niet |
 | Android-instellingen | Knop bij Instellingen, Dit apparaat | Niet |
 
-Het menu dat de kiosk-app zelf heeft (twee vingers stilhouden) zit er in deze versie niet in: dat ging om de pincode heen. Zonder verbinding toont de app nog wel een knop voor de wifi.
+Het menu dat de kiosk-app zelf heeft (twee vingers stilhouden) zit er in deze versie niet in: dat ging om de pincode heen. Zonder verbinding toont de app nog wel knoppen voor de wifi en het adres.
 
 De app staat klaar als [public/homeyview.apk](../public/homeyview.apk) en komt met de container mee: `http://<server>:<poort>/homeyview.apk`. Zo zet je hem op het scherm: [De fotolijst klaarmaken](#de-fotolijst-klaarmaken).
+
+**Zonder computer, op een tablet of ander scherm met een browser.** Open dat adres in de browser van het scherm, installeer de app en start hem. Android vraagt eerst of de browser apps mag installeren. De app vraagt daarna waar HomeyView draait: vul het adres van je server in, zoals `192.168.1.10:8090`. Zonder poort neemt hij 8090; bij een adres dat met `https://` begint hoeft er geen poort bij.
+
+Is je server verhuisd, dan zegt de app dat hij het dashboard niet kan bereiken. Tik daar op **Adres wijzigen**. Kwam je op een verkeerde pagina uit, wis dan de gegevens van de app bij de Android-instellingen; hij vraagt het adres dan opnieuw.
 
 Staat er al een kiosk-app met een andere sleutel op, dan weigert Android dit. Je moet die eerst verwijderen, en dan ben je de instellingen van dat scherm kwijt.
 
