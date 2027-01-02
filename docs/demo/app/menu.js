@@ -1357,7 +1357,7 @@ function tips() {
 let belNr = 0, belEinde = null
 /** Er wordt aangebeld: de camera komt vanzelf in beeld en gaat vanzelf weer weg. */
 function belt() {
-  const bel = beeld.bel, d = bel && beeld.dingen.find(x => x.id === bel.id)
+  const bel = beeld.bel, d = bel && (beeld.dingen.find(x => x.id === bel.id) ?? bel.ding) // de deurbel hoeft niet in het menu te staan
   if (!d || bel.nr === belNr) return
   belNr = bel.nr; belFilm = true
   if (!stilNu()) speel('bel')

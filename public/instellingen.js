@@ -328,9 +328,9 @@ function toon() {
   }, d.icoon)))
   $('huis').addEventListener('change', () => { thuis(); thuisCameras() })
   $('bel').onclick = async () => {
-    const cameras = alles.dingen.filter(d => d.soort === 'camera' && keuzes.huis.erbij.includes(d.id)), p = document.createElement('p')
+    const cameras = alles.dingen.filter(d => d.soort === 'camera').sort((a, b) => a.naam.localeCompare(b.naam)), p = document.createElement('p')
     try {
-      if (!cameras.length) throw new Error(t('Zet eerst een camera aan en sla dat op.'))
+      if (!cameras.length) throw new Error(t('Homey kent nog geen camera met livebeeld.'))
       const r = await fetch('/api/bel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
       if (!r.ok) throw new Error(t(await r.text()))
       const { link } = await r.json()

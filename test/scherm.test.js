@@ -223,6 +223,13 @@ test('het paneel start in een echte browser, en elk scherm opent zonder fouten',
     await new Promise(r => setTimeout(r, 1000))
     assert.equal(await vraag('spelers'), aantal, `naast elkaar live ${live}`)
   }
+  // De deurbel komt in beeld, ook als zijn camera niet in het menu staat.
+  await vraag("fetch('/api/instellingen').then(r => r.json()).then(({ keuzes: k }) => { k.huis.erbij = k.huis.erbij.filter(x => x !== 'cam-webrtc'); return fetch('/api/instellingen', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(k) }) }).then(r => r.ok)")
+  await tot("document.querySelectorAll('.cams .camera').length < 2", 'Uit het menu')
+  assert.equal(await vraag("fetch('/api/bel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(r => r.json()).then(({ link }) => fetch(new URL(link).pathname + 'cam-webrtc', { method: 'POST' })).then(r => r.status)"), 200)
+  await tot("document.querySelector('#over .belt') && document.querySelector('#over .titel').textContent.startsWith('Deurbel')", 'De deurbel')
+  await vraag("document.querySelector('#over [aria-label=Sluiten]').click()")
+  await tot("document.querySelector('#over').hidden", 'De deurbel is weg')
   assert.deepEqual(fouten, [])
 })
 

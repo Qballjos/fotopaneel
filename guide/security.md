@@ -27,7 +27,7 @@ How HomeyView protects your home and your keys, and what you need to do yourself
 ## Keys and links
 
 - The keys stay on the server. Never put `.env` or the `gegevens` folder in git.
-- The doorbell link only works with the right key and only from your own network. If you fill in `TOEGESTANE_IPS` and Homey is listed there with an IP address, it only works from that address. The link can only show a camera you selected; it can't switch anything.
+- The doorbell link only works with the right key and only from your own network. If you fill in `TOEGESTANE_IPS` and Homey is listed there with an IP address, it only works from that address. The link can only show a camera; it can't switch anything. If you didn't select that camera, it can only be viewed while someone is ringing, for 2.5 minutes at most.
 - The link for messages has its own key and works the same way. It can only show a short text; it can't switch anything. Opening it in a browser on your own network shows the link so you can copy it.
 
 Found a vulnerability? Report it privately, see [SECURITY.md](../SECURITY.md).

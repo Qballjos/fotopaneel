@@ -9,7 +9,7 @@ Hoe HomeyView je huis en je sleutels beschermt, en wat je zelf moet doen.
 - Met `TOEGESTANE_IPS` ingevuld geldt alleen die lijst.
 - De sleutels blijven op de server. Zet `.env` en de map `gegevens` nooit in git.
 - Een telefoon die niet is toegelaten, komt er alleen in met een lopende koppelcode, alleen vanuit het eigen netwerk en alleen bij de koppelpagina, waar ook je eigen foto's staan. Een code werkt één keer en 5 minuten; de telefoon heeft daarna 15 minuten. Na 5 foute pincodes werkt de pincode een kwartier niet, ook niet voor de instellingen.
-- De deurbellink werkt alleen met de juiste sleutel en alleen vanuit het eigen netwerk. Vul je `TOEGESTANE_IPS` in en staat Homey er met een IP-adres, dan werkt hij alleen vanaf dat adres. De link kan alleen een aangevinkte camera tonen, niets schakelen.
+- De deurbellink werkt alleen met de juiste sleutel en alleen vanuit het eigen netwerk. Vul je `TOEGESTANE_IPS` in en staat Homey er met een IP-adres, dan werkt hij alleen vanaf dat adres. De link kan alleen een camera tonen, niets schakelen. Staat die camera niet aangevinkt, dan is hij alleen te bekijken zolang er wordt gebeld, hooguit 2,5 minuut.
 - De link voor berichten heeft een eigen sleutel en werkt op dezelfde manier. Hij kan alleen een korte tekst tonen, niets schakelen. Openen in een browser in het eigen netwerk toont de link om te kopiëren.
 - Waar beweging is gaat alleen naar een scherm dat dat toont.
 - De camera van een scherm staat uit tot je hem kiest en Android toestemming geeft. De app vergelijkt grove helderheden in het geheugen, bewaart en verstuurt geen beeld, en vertelt de pagina alleen hoe lang geleden er iets bewoog.
