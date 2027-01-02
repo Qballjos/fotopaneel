@@ -1,6 +1,6 @@
 # Geluid en berichten
 
-[← Terug naar de README](../README.md)
+[← Terug naar de README](../README.md) · [English](../guide/sound.md)
 
 Het scherm maakt zelf geluid, of laat een speaker in huis klinken via een flow in Homey. Een flow kan ook een tekst op je schermen zetten.
 

@@ -1,6 +1,6 @@
 # Installeren en bijwerken
 
-[← Terug naar de README](../README.md)
+[← Terug naar de README](../README.md) · [English](../guide/installation.md)
 
 De gewone installatie met Docker Compose staat in de [README](../README.md#installation). Hier vind je de andere manieren en het onderhoud.
 

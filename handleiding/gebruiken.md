@@ -1,6 +1,6 @@
 # Zo werkt het scherm
 
-[← Terug naar de README](../README.md)
+[← Terug naar de README](../README.md) · [English](../guide/using.md)
 
 Alles wat HomeyView laat zien en hoe je het bedient, per onderwerp.
 

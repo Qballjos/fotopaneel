@@ -13,6 +13,7 @@ if (kolom >= 0) {
 // Elke taal heeft zijn eigen schermbeelden; op het nachtscherm staan alleen cijfers.
 const beeld = naam => `beeld/${kolom >= 0 && naam !== 'nacht' ? `${taal}/` : ''}${naam}.webp`
 if (kolom >= 0) for (const i of document.querySelectorAll('img.scherm')) i.src = beeld(i.getAttribute('src').match(/([\w-]+)\.webp/)[1])
+if (kolom >= 0) for (const a of document.querySelectorAll('[data-en]')) a.href = a.dataset.en // de handleiding is er in het Nederlands en het Engels
 const video = document.getElementById('video')
 if (kolom >= 0) { video.src = `beeld/${taal}/installeren.mp4`; video.poster = `beeld/${taal}/installeren.webp` }
 document.documentElement.classList.add('klaar')

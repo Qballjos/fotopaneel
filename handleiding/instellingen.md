@@ -1,6 +1,6 @@
 # Instellingen, taal en thema
 
-[← Terug naar de README](../README.md)
+[← Terug naar de README](../README.md) · [English](../guide/settings.md)
 
 Bijna alles kies je op het scherm zelf. De namen in de tabel zijn alleen nodig als je iets op de server wilt vastleggen.
 

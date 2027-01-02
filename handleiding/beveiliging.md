@@ -1,6 +1,6 @@
 # Beveiliging
 
-[← Terug naar de README](../README.md)
+[← Terug naar de README](../README.md) · [English](../guide/security.md)
 
 Hoe HomeyView je huis en je sleutels beschermt, en wat je zelf moet doen.
 

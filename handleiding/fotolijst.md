@@ -1,6 +1,6 @@
 # Het scherm en de fotolijst
 
-[← Terug naar de README](../README.md)
+[← Terug naar de README](../README.md) · [English](../guide/photo-frame.md)
 
 Welk scherm wij gebruiken, hoe je een digitale fotolijst klaarmaakt en hoe schermen zich bijwerken.
 

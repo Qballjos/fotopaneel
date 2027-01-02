@@ -1,6 +1,6 @@
 # Ontwikkelen en testen
 
-[← Terug naar de README](../README.md)
+[← Terug naar de README](../README.md) · [English](../guide/development.md)
 
 Voor wie aan HomeyView zelf wil werken.
 

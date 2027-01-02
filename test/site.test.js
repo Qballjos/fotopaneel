@@ -41,6 +41,7 @@ test('de fotolijst klaarmaken: dezelfde opdrachten in dezelfde volgorde op de si
   const site = adb(lees('docs/index.html').split('id="fotolijst"')[1]), ai = adb(lees('docs/scherm.md').split('## Step 7')[0])
   assert.equal(site.length, 19)
   assert.deepEqual(adb(gids.split('## De fotolijst klaarmaken')[1].split('**Terugdraaien.**')[0]), site)
+  assert.deepEqual(adb(lees('guide/photo-frame.md').split('## Preparing the photo frame')[1].split('**Undoing it.**')[0]), site)
   assert.deepEqual([...ai].sort(), [...site].sort()) // de assistent haalt de app eerder op, om de server te controleren
   assert.ok(ai.findIndex(r => r.includes('setprop')) < ai.findIndex(r => r.includes('disable-user')), 'eerst adb vastzetten, dan pas Frameo uit')
 })
