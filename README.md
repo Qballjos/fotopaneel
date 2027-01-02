@@ -2,47 +2,47 @@
 
 # HomeyView
 
-Een fotolijst voor in huis waarmee je ook je Homey bedient. In rust zie je je foto's met een grote klok. Tik erop en het menu verschijnt.
+A photo frame for your home that also controls your Homey. When idle, it shows your photos with a large clock. Tap the screen and the menu appears.
 
-[![Container](https://github.com/Qballjos/homeyview/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/Qballjos/homeyview/actions/workflows/container.yml) [![Testen](https://github.com/Qballjos/homeyview/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Qballjos/homeyview/actions/workflows/test.yml)
+[![Container](https://github.com/Qballjos/homeyview/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/Qballjos/homeyview/actions/workflows/container.yml) [![Tests](https://github.com/Qballjos/homeyview/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Qballjos/homeyview/actions/workflows/test.yml)
 
-**[Probeer de demo](https://qballjos.github.io/homeyview/)** · **[Installeren](#installeren)** · **[Handleiding](#handleiding)**
+**[Try the demo](https://qballjos.github.io/homeyview/?taal=en)** · **[Installation](#installation)** · **[Guides](#guides)**
 
-![Het paneel in rust: de tijd in glazen cijfers achter een hond](docs/beeld/rust.webp)
-
-| | |
-|---|---|
-| ![Beginscherm met lampen, thermostaat, camera en muziek](docs/beeld/thuis.webp) | ![Grafiek met verbruik en teruglevering](docs/beeld/energie.webp) |
-| ![Muziek met grote hoes en volumebalk](docs/beeld/muziek.webp) | ![Agenda in het lichte thema](docs/beeld/agenda.webp) |
-| ![Twee staande foto's naast elkaar](docs/beeld/paar.webp) | ![Nachtstand met donkerrode cijfers](docs/beeld/nacht.webp) |
-| ![Het thema Amethist: donker, met een verlichte draaiknop](docs/beeld/amethist.webp) | ![Het thema Porselein: zacht reliëf in blauw](docs/beeld/porselein.webp) |
-
-De beelden tonen een verzonnen huis.
-
-## Wat kan het?
+![The idle screen: the time in glass digits behind a lighthouse](docs/beeld/en/avond.webp)
 
 | | |
 |---|---|
-| **Foto's en klok** | Foto's uit Immich of van je eigen telefoon of computer, met twaalf klokken. 's Nachts een donkerrode klok op zwart |
-| **Bedienen** | Lampen, zonwering, klimaat, muziek, moods, flows en schakelaars, per kamer |
-| **Beveiliging** | Camera's naast elkaar, deuren en ramen, beweging en de deurbel in beeld |
-| **Energie** | Verbruik, zonnepanelen en de stroomprijs van vandaag en morgen |
-| **Handig in huis** | Agenda, weer, wekker, timer, berichten, huisgenoten en "Ga je weg?" |
-| **Uiterlijk** | Drie thema's, licht en donker, liggend en staand |
-| **Talen** | Nederlands, Engels, Duits, Frans en Spaans |
+| ![Home screen with lights, thermostat, camera and music](docs/beeld/en/thuis.webp) | ![Chart of energy used and returned](docs/beeld/en/energie.webp) |
+| ![Music with large cover art and a volume bar](docs/beeld/en/muziek.webp) | ![Calendar in light colours](docs/beeld/en/agenda.webp) |
+| ![Two portrait photos side by side](docs/beeld/en/paar.webp) | ![Night mode with dark red digits](docs/beeld/nacht.webp) |
+| ![The Amethyst theme: dark, with an illuminated dial](docs/beeld/en/amethist.webp) | ![The Porcelain theme: soft blue relief](docs/beeld/en/porselein.webp) |
 
-**Wat heb je nodig?**
+The images show a fictional home.
 
-- Een Homey Pro. Getest met één Homey Pro.
-- Een computer die aan blijft, met Docker: een Raspberry Pi 4 of 5 met een 64-bits systeem, een mini-pc, een NAS, een Mac of een Windows-pc.
-- Een aanraakscherm met Chrome 106 of nieuwer, of een [digitale fotolijst met Frameo](handleiding/fotolijst.md).
-- Immich mag, maar hoeft niet. Getest met versie 3.4.3.
+## Features
 
-## Installeren
+| | |
+|---|---|
+| **Photos and clock** | Photos from Immich or from your own phone or computer, with twelve clocks. At night, a dark red clock on black |
+| **Controls** | Lights, blinds, climate, music, moods, flows and switches, per room |
+| **Security** | Cameras side by side, doors and windows, motion, and the doorbell on screen |
+| **Energy** | Usage, solar panels, and electricity prices for today and tomorrow |
+| **Around the house** | Calendar, weather, alarm clock, timer, messages, household members and "Heading out?" |
+| **Appearance** | Three themes, light and dark, landscape and portrait |
+| **Languages** | Dutch, English, German, French and Spanish |
 
-Liever kijken? [De site heeft een video](https://qballjos.github.io/homeyview/#zelf) van deze stappen. Heb je een Raspberry Pi, dan kun je ook een [kant-en-klaar image flashen](handleiding/installeren.md#raspberry-pi-flashen-en-aanzetten).
+**What do you need?**
 
-1. Zet [`compose.yaml`](compose.yaml) in een nieuwe map. Je hoeft er niets in te veranderen.
+- A Homey Pro. Tested with one Homey Pro.
+- A computer that stays on, with Docker: a Raspberry Pi 4 or 5 with a 64-bit system, a mini PC, a NAS, a Mac or a Windows PC.
+- A touchscreen with Chrome 106 or newer, or a [digital photo frame with Frameo](handleiding/fotolijst.md).
+- Immich is optional. Tested with version 3.4.3.
+
+## Installation
+
+Prefer to watch? [The website has a video](https://qballjos.github.io/homeyview/?taal=en#zelf) of these steps. If you have a Raspberry Pi, you can also [flash a ready-made image](handleiding/installeren.md#raspberry-pi-flashen-en-aanzetten).
+
+1. Put [`compose.yaml`](compose.yaml) in a new folder. You don't need to change anything in it.
 
    ```yaml
    services:
@@ -59,42 +59,44 @@ Liever kijken? [De site heeft een video](https://qballjos.github.io/homeyview/#z
      gegevens:
    ```
 
-2. Open een terminal in die map en start HomeyView:
+2. Open a terminal in that folder and start HomeyView:
 
    ```bash
    docker compose up -d
    ```
 
-3. Open op je scherm of computer `http://<IP-adres van deze computer>:8090`. Doe dat meteen: wie het eerst komt, kiest de pincode. Gebruik het IP-adres en niet `localhost`, anders klopt de QR-code voor je telefoon niet.
-4. Volg de stappen op het scherm: taal, pincode, Homey en foto's. Homey en foto's koppel je met je telefoon, via een QR-code. HomeyView zoekt het adres van je Homey zelf op in je netwerk.
+3. On your screen or computer, open `http://<IP address of this computer>:8090`. Do this right away: whoever gets there first chooses the PIN. Use the IP address, not `localhost`, otherwise the QR code for your phone won't work.
+4. Follow the steps on the screen: language, PIN, Homey and photos. You connect Homey and your photos with your phone, using a QR code. HomeyView finds the address of your Homey on your network by itself.
 
-Een volgend scherm open je met hetzelfde adres. Typ daar één keer de pincode; daarna onthoudt HomeyView het scherm.
+To add another screen, open the same address on it. Enter the PIN once; after that, HomeyView remembers the screen.
 
-**Bijwerken** doe je in dezelfde map met `docker compose pull` en daarna `docker compose up -d`. De schermen volgen vanzelf.
+**To update**, run `docker compose pull` and then `docker compose up -d` in the same folder. The screens follow automatically.
 
-## Handleiding
+## Guides
 
-| Pagina | Wat staat erin |
+The guides are in Dutch.
+
+| Page | What it covers |
 |---|---|
-| [Installeren en bijwerken](handleiding/installeren.md) | Raspberry Pi, Unraid, zonder Docker, bijwerken en pincode vergeten |
-| [Het scherm en de fotolijst](handleiding/fotolijst.md) | Een fotolijst klaarmaken, zelf of met Claude of ChatGPT, en de kiosk-app |
-| [Zo werkt het scherm](handleiding/gebruiken.md) | Alles wat je ziet en hoe je het bedient, per onderwerp |
-| [Instellingen, taal en thema](handleiding/instellingen.md) | Keuzes per scherm, thema's, helderheid en instellingen op de server |
-| [Geluid en berichten](handleiding/geluid.md) | Geluid bij wekker, deurbel en alarm, en berichten uit een flow |
-| [Beveiliging](handleiding/beveiliging.md) | Wie erin komt en waar je sleutels staan |
-| [Ontwikkelen en testen](handleiding/ontwikkelen.md) | Testen, de demo bijwerken en het image bouwen |
+| [Installing and updating](handleiding/installeren.md) | Raspberry Pi, Unraid, running without Docker, updating, and a forgotten PIN |
+| [The screen and the photo frame](handleiding/fotolijst.md) | Preparing a photo frame, yourself or with Claude or ChatGPT, and the kiosk app |
+| [How the screen works](handleiding/gebruiken.md) | Everything you see and how to control it, by topic |
+| [Settings, language and theme](handleiding/instellingen.md) | Choices per screen, themes, brightness and server settings |
+| [Sound and messages](handleiding/geluid.md) | Sounds for the alarm clock, doorbell and safety alarms, and messages from a flow |
+| [Security](handleiding/beveiliging.md) | Who gets in and where your keys are stored |
+| [Development and testing](handleiding/ontwikkelen.md) | Testing, updating the demo and building the image |
 
 > [!IMPORTANT]
-> HomeyView is alleen voor je eigen thuisnetwerk. Zet het niet open naar internet.
+> HomeyView is only for your own home network. Do not expose it to the internet.
 
-## Licentie en herkomst
+## License and credits
 
-De code valt onder de [MIT-licentie](LICENSE). Het lettertype en het model hieronder houden hun eigen licentie.
+The code is available under the [MIT License](LICENSE). The fonts and the model below keep their own licenses.
 
-Kleuren en de meeste iconen komen uit [huispaneel](https://github.com/Qballjos/huispaneel). Lettertypen: Inter en Montserrat, allebei onder de SIL Open Font License ([Inter](public/inter-licentie.txt), [Montserrat](public/montserrat-licentie.txt)).
+Colours and most icons come from [huispaneel](https://github.com/Qballjos/huispaneel). Fonts: Inter and Montserrat, both under the SIL Open Font License ([Inter](public/inter-licentie.txt), [Montserrat](public/montserrat-licentie.txt)).
 
-Het model dat personen en dieren losmaakt is u2netp van [U-2-Net](https://github.com/xuebinqin/U-2-Net), onder de [Apache License 2.0](model/licentie.txt).
+The model that separates people and animals from the background is u2netp from [U-2-Net](https://github.com/xuebinqin/U-2-Net), under the [Apache License 2.0](model/licentie.txt).
 
-De foto's in `docs/beeld` komen van Unsplash en vallen onder de [Unsplash-licentie](https://unsplash.com/license), niet onder MIT. Fotografen: [Jf Brou](https://unsplash.com/photos/915UJQaxtrk), [Andreas Conrad FrontRowSociety](https://unsplash.com/photos/106n31yd7uY), [William Bout](https://unsplash.com/photos/7cdFZmLlWOM), [Daniel J. Schwarz](https://unsplash.com/photos/XAfyShV-bAo), [Oscar Sutton](https://unsplash.com/photos/yihlaRCCvd4) en [Josh Lemmon](https://unsplash.com/photos/uzNUoanh8ok).
+The photos in `docs/beeld` come from Unsplash and are covered by the [Unsplash License](https://unsplash.com/license), not MIT. Photographers: [Jf Brou](https://unsplash.com/photos/915UJQaxtrk), [Andreas Conrad FrontRowSociety](https://unsplash.com/photos/106n31yd7uY), [William Bout](https://unsplash.com/photos/7cdFZmLlWOM), [Daniel J. Schwarz](https://unsplash.com/photos/XAfyShV-bAo), [Oscar Sutton](https://unsplash.com/photos/yihlaRCCvd4) and [Josh Lemmon](https://unsplash.com/photos/uzNUoanh8ok).
 
-Dit is een hobbyproject en geen product van Homey, Athom, Apple, Google of Immich.
+This is a hobby project and not a product of Homey, Athom, Apple, Google or Immich.
