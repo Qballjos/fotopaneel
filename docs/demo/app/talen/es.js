@@ -642,4 +642,7 @@ export default {
   "Timer op pauze, nog {tijd}": "Temporizador en pausa, quedan {tijd}",
   "Mood": "Mood",
   'Alle kamers': 'Todas las habitaciones', '{w} open': 'Abierta al {w}',
+  'Nieuwe app voor dit scherm': 'Nueva app para esta pantalla',
+  'Versie {versie}': 'Versión {versie}',
+  'Installeren': 'Instalar',
 }
