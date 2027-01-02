@@ -25,7 +25,7 @@ import { MAX_FOTOS, maakEigen } from './eigen.js'
 import { MAX_AGENDAS, maakKoppel, qrTekening, telefoonAdres, thuisadres, zoekHomey } from './koppel.js'
 import { HARDWARE, stuurVideo } from './video.js'
 
-const VERVERS = 10 * 60_000, OPNIEUW = 30_000, WEER_GELDIG = 2 * 60 * 60_000, WACHTTIJD = 10_000, MAX_ACCOUNTS = 10, BELTIJD = 30_000
+const VERVERS = 10 * 60_000, OPNIEUW = 30_000, WEER_GELDIG = 2 * 60 * 60_000, WACHTTIJD = 10_000, MAX_ACCOUNTS = 10, BELTIJD = 30_000, BELKIJKEN = 5 * BELTIJD
 
 // Eén aanmelding bij Google en Microsoft voor het hele product; leeg zolang die er niet is.
 const PRODUCT = JSON.parse(readFileSync(new URL('product.json', import.meta.url)))
@@ -438,7 +438,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       wacht = null
       const zones = plekNamen()
       const tekst = JSON.stringify({
-        gekoppeld: Boolean(inst.homeyUrl), bereikt: homey.bereikt, fouten: homey.fouten, leeg: homey.huis.leeg, bel, berichten: berichten.lijst, apparaten: loop.bezig(getoond()), lucht: luchtwacht.toon(lucht()), prijs: Boolean(prijsdelen(prijs.nu()?.uren ?? [], nu())),
+        gekoppeld: Boolean(inst.homeyUrl), bereikt: homey.bereikt, fouten: homey.fouten, leeg: homey.huis.leeg, bel: bel && { ...bel, ding: kaart(homey.huis.dingen.get(bel.id) ?? gebeld.ding, plek, zones) }, berichten: berichten.lijst, apparaten: loop.bezig(getoond()), lucht: luchtwacht.toon(lucht()), prijs: Boolean(prijsdelen(prijs.nu()?.uren ?? [], nu())),
         // Alleen of er iemand is, niet welke sensor het ziet.
         iemand: bij.length ? iemandBij(homey.huis, bij) : undefined,
         // Wie er thuis is gaat alleen naar een scherm dat het toont.
@@ -458,7 +458,9 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
   }
   const volgers = new Set(), vertel = () => { for (const straks of volgers) straks() }
 
-  let bel = null, belKlaar = null
+  let bel = null, belKlaar = null, gebeld = null
+  /** Deze camera, als een scherm hem mag bekijken: omdat hij aangevinkt is, of omdat er net bij wordt gebeld. */
+  const teBekijken = id => homey?.bereikt && (opPlek(homey.huis, null, keuzes).find(d => d.id === id) ?? (gebeld?.ding.id === id && nu() < gebeld.tot ? homey.huis.dingen.get(id) : undefined))
   /** Komt dit verzoek van Homey, met de sleutel uit de link? Zo niet, dan is het antwoord al gegeven. */
   function vanHomey(req, wat, goed, stop) {
     const ip = req.socket.remoteAddress ?? '', thuis = inst.homeyUrl && new URL(inst.homeyUrl).hostname
@@ -478,10 +480,12 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     vertel()
     return stop(200, 'Het bericht staat op de schermen')
   }
-  /** Een flow in Homey zegt dat er wordt aangebeld. Kan alleen een aangevinkte camera op de schermen tonen, verder niets. */
+  /** Een flow in Homey zegt dat er wordt aangebeld. Kan alleen een camera op de schermen tonen, verder niets. Die hoeft niet aangevinkt te zijn: dat gaat over het menu. */
   function aanbellen(req, sleutel, camera, stop) {
     if (!vanHomey(req, 'Aanbellen', Boolean(koppel.data.bel) && sleutel === koppel.data.bel, stop)) return
-    if (!opPlek(homey.huis, null, keuzes).some(d => d.id === camera && d.video)) return stop(404, 'Deze camera staat niet aan')
+    const ding = homey.huis.dingen.get(camera)
+    if (!ding?.video) { console.error('Aanbellen mislukt: Homey kent de camera uit de link niet'); return stop(404, 'Deze camera bestaat niet') }
+    gebeld = { ding, tot: nu() + BELKIJKEN }
     const zet = b => { bel = b; vertel() }
     clearTimeout(belKlaar)
     belKlaar = setTimeout(zet, BELTIJD, null).unref()
@@ -554,8 +558,8 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
         return json({ klaar: true })
       }
       if (pad === '/api/video') {
-        const ding = dingen.find(d => d.id === vraag.id && d.video?.type === 'webrtc')
-        if (!ding || typeof vraag.offer !== 'string') return stop(403, 'Deze camera staat niet aan')
+        const ding = teBekijken(vraag.id)
+        if (ding?.video?.type !== 'webrtc' || typeof vraag.offer !== 'string') return stop(403, 'Deze camera staat niet aan')
         return json({ antwoord: await homey.videoAntwoord(ding, vraag.offer) })
       }
     } catch (e) {
@@ -701,11 +705,11 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     const [, getekend] = pad.match(/^\/icoon\/([\w-]+)$/) ?? []
     if (getekend) return stuurIcoon((homey?.huis.dingen.get(getekend) ?? [...homey?.huis.apparaten ?? [], ...homey?.huis.lucht ?? []].find(a => a.id === getekend))?.icoon)
     const [, bekeken] = pad.match(/^\/camera\/([\w-]+)\/plaatje$/) ?? []
-    if (bekeken) return stuurPlaatje(homey?.bereikt && opPlek(homey.huis, null, keuzes).find(d => d.id === bekeken)?.plaatje, 'no-store')
+    if (bekeken) return stuurPlaatje(teBekijken(bekeken)?.plaatje, 'no-store')
     const [, camera] = pad.match(/^\/camera\/([\w-]+)$/) ?? []
     if (camera) {
-      const ding = homey?.bereikt && opPlek(homey.huis, null, keuzes).find(d => d.id === camera && d.video && d.video.type !== 'webrtc')
-      if (!ding) return stop(404, 'Deze camera staat niet aan')
+      const ding = teBekijken(camera)
+      if (!ding?.video || ding.video.type === 'webrtc') return stop(404, 'Deze camera staat niet aan')
       try {
         await stuurVideo(ding.id, await homey.videoAdres(ding), res, { programma: inst.ffmpeg, hardware: inst.videoHardware, stilte: inst.stilte })
       } catch (e) {

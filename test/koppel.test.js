@@ -279,27 +279,30 @@ test('bericht: alleen Homey met de juiste sleutel, schoon op het scherm, en Gezi
   assert.deepEqual([await soorten(''), await soorten('?beweging=')], [false, true])
 })
 
-test('deurbel: alleen Homey met de juiste sleutel, en alleen voor een aangevinkte camera', async t => {
+test('deurbel: alleen Homey met de juiste sleutel, ook voor een camera die niet in het menu staat', async t => {
   const s = await start(t, { env: VOL }), bel = pad => s.telefoon(pad, {}) // de "telefoon" staat op geen enkele lijst, net als Homey
   assert.equal((await bel('/aanbellen/x/cam-webrtc')).status, 403)
   assert.equal((await s.telefoon('/api/bel', {})).status, 403)
   const { link } = (await s.scherm('/api/bel', {})).json, pad = new URL(link).pathname
   assert.equal((await s.scherm('/api/bel', {})).json.link, link, 'de link blijft dezelfde')
-  assert.equal((await bel(pad + 'cam-webrtc')).status, 404, 'nog geen vinkje')
-  const keuzes = { ...(await s.scherm('/api/instellingen')).json.keuzes, huis: { erbij: ['cam-webrtc'], weg: [] } }
-  assert.equal((await s.scherm('/api/instellingen', keuzes)).status, 200)
+  const kijk = async () => (await s.scherm('/api/video', { id: 'cam-webrtc', offer: 'v=0' })).status
+  assert.equal(await kijk(), 403, 'zonder vinkje niet te bekijken')
   for (const fout of ['/aanbellen/x/cam-webrtc', '/aanbellen/undefined/cam-webrtc']) assert.equal((await bel(fout)).status, 403)
   assert.equal((await bel(pad + 'lamp-salon')).status, 404)
   assert.equal((await s.telefoon(pad + 'cam-webrtc')).status, 405, 'alleen openen in een browser doet niets')
   const beeld = async () => {
     const r = await fetch(new URL('/api/huis', link).href.replace(/\/\/[^:/]+/, '//127.0.0.1')), l = r.body.getReader(), x = JSON.parse(Buffer.from((await l.read()).value).toString().slice(6))
     await l.cancel()
+    assert.ok(!x.dingen.some(d => d.id === 'cam-webrtc'), 'niet tussen de camera\'s')
     return x.bel
   }
   assert.equal(await beeld(), null)
   assert.equal((await bel(pad + 'cam-webrtc')).status, 200)
   const een = await beeld()
-  assert.equal(een.id, 'cam-webrtc')
+  assert.deepEqual([een.id, een.ding.naam, een.ding.live], ['cam-webrtc', 'Deurbel', true])
+  assert.notEqual(await kijk(), 403, 'wel zolang er wordt gebeld')
+  s.tijd += 151_000
+  assert.equal(await kijk(), 403, 'en daarna niet meer')
   await bel(pad + 'cam-webrtc')
   assert.notEqual((await beeld()).nr, een.nr, 'nog een keer bellen telt opnieuw')
   assert.doesNotMatch(s.logs.join('\n'), new RegExp(link.split('/')[4]))
