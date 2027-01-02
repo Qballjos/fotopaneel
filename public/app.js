@@ -1,4 +1,4 @@
-import { fotoDatum, fotosAdres, fotosBijKlok, inRust, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, vanScherm, weergave, werktZichBij, wisselLicht } from '/regels.js'
+import { fotoDatum, fotosAdres, fotosBijKlok, inRust, isNacht, kiesFoto, kiesPaar, kleurPagina, straksTekst, vanScherm, vervaagDoek, weergave, werktZichBij, wisselLicht } from '/regels.js'
 import { niemandHier, rustig, startMenu, tikMenu } from '/menu.js'
 import { cijferklok, wijzerplaat, wijzerstand } from '/klok.js'
 import { GETEKEND, tekenKlok } from '/klokken.js'
@@ -109,15 +109,13 @@ async function laadPlaatje(src) {
 }
 
 /** Eén keer vervagen op klein formaat: een CSS-filter over het hele scherm is te zwaar voor het lijstje. */
-function vervaag(img, licht = .6) {
+function achterfoto(img, licht = .6) {
   const c = document.createElement('canvas'), g = c.getContext('2d')
   c.width = 160; c.height = 100
   const schaal = Math.max(c.width / img.naturalWidth, c.height / img.naturalHeight) * 1.2
   const b = img.naturalWidth * schaal, h = img.naturalHeight * schaal
-  g.filter = `blur(5px) brightness(${licht}) saturate(1.3)`
   g.drawImage(img, (c.width - b) / 2, (c.height - h) / 2, b, h)
-  g.getImageData(0, 0, 1, 1) // nu tekenen; anders stelt de browser het uit tot het beeld nodig is
-  return c
+  return vervaagDoek(c, 5, licht, 1.3)
 }
 
 async function maakBeeld(foto, tweede) {
@@ -131,7 +129,7 @@ async function maakBeeld(foto, tweede) {
   const [groot, klein] = await Promise.all([laadPlaatje(`/foto/${foto.id}`), pas && laadPlaatje(`/foto/${foto.id}/klein`)])
   groot.className = pas ? 'pas' : ''
   groot.alt = t('Foto')
-  return pas ? [vervaag(klein), groot] : [groot]
+  return pas ? [achterfoto(klein), groot] : [groot]
 }
 
 /** Is het deel achter de cijfers zo licht dat wit glas erop wegvalt? */
@@ -196,7 +194,7 @@ async function voorstelling() {
       continue
     }
     // Vooraf uitrekenen en klaarzetten: tijdens de overgang laat elk extra werk het beeld op een lijstje schokken.
-    const wordtLicht = [...achter.querySelectorAll('img')].some(isLicht), wordtZacht = vervaag(achter.querySelector('img'), 1)
+    const wordtLicht = [...achter.querySelectorAll('img')].some(isLicht), wordtZacht = achterfoto(achter.querySelector('img'), 1)
     achter.classList.add('klaar')
     while (zichtbaar && !uit() && !door && Date.now() - sinds < status.fotoSeconden * 1000) await wacht(100)
     if (uit()) { leeg(); continue }

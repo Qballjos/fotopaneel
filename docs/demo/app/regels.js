@@ -223,6 +223,33 @@ export const stijl = () => vanScherm().stijl ?? document.documentElement.dataset
 export const ACHTERGRONDEN = { steen: ['#80746b', '#342e2a'], blad: ['#3b6a5f', '#17332e'], golf: ['#4a5cab', '#0f1648'], boog: ['#a85a30', '#411509'] }
 /** Een van de vier, of `foto:` met het nummer van een eigen foto. */
 export const achtergrond = () => vanScherm().achtergrond ?? document.documentElement.dataset.achtergrond ?? 'steen'
+/** Vervaagt beeldpunten (rgba) op hun plaats, met eventueel minder licht en meer kleur: drie keer een lopend gemiddelde over de rijen en de kolommen. Het filter van canvas kent Safari niet. */
+export function vervaag(p, b, h, r, licht = 1, kleur = 1) {
+  const q = new Uint8Array(Math.max(b, h) + 2 * r + 1), deel = 2 * r + 1
+  const over = (n, stap, begin) => {
+    // De rij met aan beide kanten r keer de rand erbij: dan hoeft er onderweg niets begrensd te worden.
+    for (let i = 0; i < n; i++) q[i + r] = p[begin + i * stap]
+    q.fill(q[r], 0, r); q.fill(q[n + r - 1], n + r, n + deel)
+    let som = 0
+    for (let i = 0; i < deel; i++) som += q[i]
+    for (let i = 0, j = begin; i < n; i++, j += stap) { p[j] = som / deel; som += q[i + deel] - q[i] }
+  }
+  for (let keer = 0; keer < 3; keer++) for (let o = 0; o < 3; o++) {
+    for (let y = 0; y < h; y++) over(b, 4, y * b * 4 + o)
+    for (let x = 0; x < b; x++) over(h, b * 4, x * 4 + o)
+  }
+  if (licht !== 1 || kleur !== 1) for (let i = 0; i < p.length; i += 4) {
+    const grijs = p[i] * .213 + p[i + 1] * .715 + p[i + 2] * .072
+    for (let o = 0; o < 3; o++) p[i + o] = (grijs + (p[i + o] - grijs) * kleur) * licht
+  }
+  return p
+}
+/** Hetzelfde voor een heel canvas. */
+export function vervaagDoek(c, ...hoe) {
+  const g = c.getContext('2d'), beeld = g.getImageData(0, 0, c.width, c.height)
+  vervaag(beeld.data, c.width, c.height, ...hoe); g.putImageData(beeld, 0, 0)
+  return c
+}
 /** Zet de achtergrond van Appie klaar, met een vervaagde uitvoering voor de glazen tegels (--gl) en een nog zachtere achter het menu (--waas-achter).
  * Eén keer uitrekenen op klein formaat: echt vervagen tijdens het bedienen trekt een oud scherm niet. */
 async function zetAchtergrond(dag) {
@@ -240,23 +267,22 @@ async function zetAchtergrond(dag) {
   if (!img || grond !== vorm) return
   const maak = async (straal, deel) => {
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), [b, h] = [c.width, c.height] = maat.map(Math.round)
-    const schaal = Math.max(b / img.naturalWidth, h / img.naturalHeight), w = img.naturalWidth * schaal, l = img.naturalHeight * schaal, teken = () => g.drawImage(img, (b - w) / 2, (h - l) / 2, w, l)
-    teken()
-    let basis = (kleuren ?? ACHTERGRONDEN.steen)[dag ? 0 : 1], helder = 1
+    const schaal = Math.max(b / img.naturalWidth, h / img.naturalHeight), w = img.naturalWidth * schaal, l = img.naturalHeight * schaal
+    g.drawImage(img, (b - w) / 2, (h - l) / 2, w, l)
+        let basis = (kleuren ?? ACHTERGRONDEN.steen)[dag ? 0 : 1], helder = 1
     if (foto) {
       // Witte letters moeten op elke foto te lezen zijn: het lichtste stuk van de foto bepaalt hoe donker het glas wordt.
-      g.filter = 'blur(14px)'; teken()
-      const p = g.getImageData(0, 0, b, h).data, som = [0, 0, 0]
+      const p = vervaag(g.getImageData(0, 0, b, h).data, b, h, 14), som = [0, 0, 0]
       let licht = 1
       for (let i = 0; i < p.length; i += 4) { for (let o = 0; o < 3; o++) som[o] += p[i + o]; licht = Math.max(licht, p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) }
       const gem = som.map(x => x / (p.length / 4))
       helder = Math.min(1, (dag ? 130 : 66) / licht); basis = `rgb(${gem.map(x => Math.round(x * helder * .75))})`
     }
-    g.filter = `blur(${straal}px) brightness(${helder})`; teken()
-    g.filter = 'none'; g.globalAlpha = 1 - deel; g.fillStyle = basis; g.fillRect(0, 0, b, h)
+    vervaagDoek(c, straal, helder)
+    g.globalAlpha = 1 - deel; g.fillStyle = basis; g.fillRect(0, 0, b, h)
     return URL.createObjectURL(await new Promise(klaar => c.toBlob(klaar)))
   }
-  const [glas, waas] = await Promise.all([maak(2.3, .7), maak(10, .6)]), stijl = document.body.style
+  const [glas, waas] = await Promise.all([maak(2, .7), maak(10, .6)]), stijl = document.body.style
   if (grond !== vorm) return
   for (const k of ['--gl', '--waas-achter']) { const was = stijl.getPropertyValue(k).match(/blob:[^"')]+/)?.[0]; if (was) setTimeout(() => URL.revokeObjectURL(was), 2000) }
   stijl.setProperty('--bg', `url("${adres}")`); stijl.setProperty('--gl', `url("${glas}")`); stijl.setProperty('--waas-achter', `url("${waas}")`)

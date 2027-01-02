@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { get } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { maakHomey } from '../homey.js'
 import { nepAntwoorden, nepApi } from './nephomey.js'
 import { maakServer, leesInstellingen } from '../server.js'
@@ -76,9 +77,11 @@ test('toegestaan adres: alles werkt en geen antwoord bevat een sleutel of bestan
   }
 })
 
-test('elk plaatje en lettertype uit de stijlbladen staat op de lijst van de server', async t => {
-  const s = await start(t, {}), lees = f => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8')
-  for (const blad of ['stijl.css', 'menu.css', 'amethist.css', 'porselein.css', 'appie.css']) for (const [, pad] of lees(blad).matchAll(/url\(["']?(\/[^"')]+)/g)) assert.equal((await s.get(pad)).status, 200, `${blad}: ${pad}`)
+test('elk bestand in public staat op de lijst van de server', async t => {
+  const s = await start(t, {}), map = new URL('../public/', import.meta.url)
+  const paden = readdirSync(map, { recursive: true, withFileTypes: true }).filter(b => b.isFile() && !/\.html$|licentie|^\./.test(b.name)).map(b => '/' + relative(fileURLToPath(map), join(b.parentPath, b.name)))
+  assert.ok(paden.length > 100)
+  for (const pad of paden) assert.equal((await s.get(pad)).status, 200, pad)
 })
 
 test('fotolijst: alle pagina\'s, juiste filter, juiste velden', async t => {

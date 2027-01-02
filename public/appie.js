@@ -1,6 +1,6 @@
 // Het thema Appie: links het menu, rechts vierkante glazen tegels en één groot vierkant vlak. De onderdelen komen uit menu.js.
 import { AANUIT, agenda, agendaStuk, beeld, bewaarWekkers, bladerNaar, buiten, camerakaart, dag, dagnaam, deelVan, ding, DOET, donkerBuiten, duur, ECO, eigenIcoon, el, erbij, gaNaar, graden, hier, hoes, icoon, inWoorden, kaarten, kamer, kiesDag, kiesKamer, kiesSpeaker, kleurbare, kleurring, kleurscherm, klankvelden, knop, kortUur, LIVE, lampkolom, maand, meld, muziek, opnieuw, pauzeer, procent, rust, schakel, scherm, schermkolom, sensorvak, speaker, spelerknoppen, stand, standenVan, standknoppen, start, tekst, timerRest, vak, vanSoort, veegtGraden, wat, weer, weerplaat, wek, wekdagen, WEEK, wisWekker, zet, zetTimer, zetWekker } from '/menu.js'
-import { alsDeel, maandrooster, naastElkaarLive, restTijd, schuifDag, schuifMaand, vanDeel, wanneer } from '/regels.js'
+import { alsDeel, maandrooster, naastElkaarLive, restTijd, schuifDag, schuifMaand, vanDeel, vervaagDoek, wanneer } from '/regels.js'
 import { metLuidspreker } from '/piep.js'
 import { schuif } from '/schuif.js'
 import { klokTekst, t } from '/taal.js'
@@ -100,7 +100,7 @@ function klokblok() {
   const streep = [...Array(60).keys()].map(m => `<path d="M100 4V${m % 5 ? 8 : 10}" stroke-width="${m % 5 ? 1.1 : 2.2}" transform="rotate(${m * 6} 100 100)"/>`).join('')
     + [...Array(12).keys()].map(u => `<text x="${100 + 74 * Math.sin((u + 1) * Math.PI / 6)}" y="${108.5 - 74 * Math.cos((u + 1) * Math.PI / 6)}">${u + 1}</text>`).join('')
   const wijzer = punt => `<g><path d="M100 100V80" stroke-width="2.600"/><path d="M100 80V${punt}" stroke-width="8.400"/></g>`
-  const e = el('button', { class: 'glas-a klokblok', onclick: () => gaNaar('wekker') })
+  const e = el('button', { class: 'glas-a', onclick: () => gaNaar('wekker') })
   e.innerHTML = `<svg viewBox="0 0 200 200" aria-hidden="true">${streep}${wijzer(63)}${wijzer(42)}<g><path d="M100 114V14" stroke-width="1.600"/></g><circle cx="100" cy="100" r="4.600"/></svg>`
   const [uur, minuut, seconde] = e.querySelectorAll('g')
   const loop = () => {
@@ -109,7 +109,7 @@ function klokblok() {
     e.setAttribute('aria-label', `${klokTekst(hier.tijd || '10:09')}, ${t('Wekkers')}`)
   }
   const elke = setInterval(loop, 1000)
-  return { id: 'klok', el: e, bij: loop, stop: () => clearInterval(elke) }
+  return { id: 'klok', el: el('div', { class: 'klokblok' }, e), bij: loop, stop: () => clearInterval(elke) }
 }
 function buitenblok() {
   const graad = el('strong'), b = tegel(t('Buiten'), graad, { onclick: () => gaNaar('weer') })
@@ -301,8 +301,8 @@ function muziekscherm() {
   // Achter de hoes ligt dezelfde hoes, heel klein getekend en vervaagd.
   const kleur = () => {
     const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 48
-    g.filter = 'blur(5px) saturate(1.15) brightness(.62)'; g.drawImage(plaat, -12, -12, 72, 72)
-    vlak.replaceChildren(c)
+    g.drawImage(plaat, -12, -12, 72, 72)
+    vlak.replaceChildren(vervaagDoek(c, 5, .62, 1.15))
   }
   plaat.addEventListener('load', kleur)
   plaat.addEventListener('error', () => vlak.replaceChildren())

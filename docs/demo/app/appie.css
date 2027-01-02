@@ -5,6 +5,7 @@
   --wit: #fbf9f7; --zwart: #2b2522; --dof: #6f645d; --oranje: #f39a46; --menu: min(18rem, 100vw - 68.35rem); --naamrand: 5.9rem;
   --rand-a: inset 0 0 0 1px rgb(255 255 255 / .13), inset 0 1.5px 1px rgb(255 255 255 / .72), inset 0 -1.5px 1px rgb(255 255 255 / .55), inset 0 0 1.25rem rgb(255 255 255 / .24);
   --om: 0 0 0 1px rgb(44 34 28 / .36), 0 .7rem 1.5rem -.6rem rgb(30 22 18 / .4);
+  --randbeeld: url(./achtergronden/rand-licht.webp);
   --glasvlak: var(--gl) var(--plaats, 0 0) / 100vw 100vh;
   --icoon: none; --eigen: invert(1); --rustig: rgb(255 255 255 / .86); --vlak: var(--glasvlak); --knop: var(--glasvlak); --rand: var(--rand-a), var(--om); --bol: var(--rand-a), var(--om); --rim: 0 0 transparent; --portal: var(--wit); --nu: #fff; --ring: #fff;
 }
@@ -12,7 +13,9 @@
   --wit: #ece6e0;
   --rand-a: inset 0 0 0 1px rgb(255 255 255 / .07), inset 0 1.5px 1px rgb(255 255 255 / .36), inset 0 -1.5px 1px rgb(255 255 255 / .22), inset 0 0 1.25rem rgb(255 255 255 / .1);
   --om: 0 0 0 1px rgb(0 0 0 / .5), 0 .7rem 1.5rem -.6rem rgb(0 0 0 / .5);
+  --randbeeld: url(./achtergronden/rand-donker.webp);
 }
+@media (min-resolution: 1.5dppx) { .appie { --randbeeld: url(./achtergronden/rand-licht-groot.webp); --randsnee: 120 } .appie:not(.dag) { --randbeeld: url(./achtergronden/rand-donker-groot.webp) } }
 .appie #zacht { background: var(--bg, #80746b) center / cover }
 .appie #zacht canvas, .appie #zacht::after { display: none }
 .appie:not(.open) #zacht { opacity: .002 }
@@ -80,7 +83,7 @@
 
 /* Een tegel. Het licht op de rand ligt boven wat erin zit. */
 .appie :is(.glas-a, .kaart) { position: relative; min-width: 0; min-height: 0; border-radius: 2.875rem; overflow: hidden; background: var(--glasvlak); box-shadow: var(--om) }
-.appie :is(.glas-a, .kaart)::after { content: ""; position: absolute; z-index: 5; inset: 0; border-radius: inherit; box-shadow: var(--rand-a); background: none; pointer-events: none }
+.appie :is(.glas-a, .kaart)::after { content: ""; position: absolute; z-index: 5; inset: 0; border-radius: inherit; border: 3.75rem solid transparent; border-image: var(--randbeeld) var(--randsnee, 60) / 3.75rem; background: none; pointer-events: none } /* de schaduwen van --rand-a als plaatje: vier vage schaduwen per tegel tekenen kost een oud scherm te veel */
 .blok { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .5rem; padding: 3.1rem 1rem 1.75rem; text-align: center; color: inherit }
 .blok > img { width: 5.1rem; height: 5.1rem; max-height: 45%; object-fit: contain }
 #menu .blok > .eigen { width: 5.6rem }
@@ -93,7 +96,7 @@
 .blok sub { vertical-align: baseline; font-size: .5em; font-weight: 500; letter-spacing: 0 }
 .appie .blok:is(.wit, [aria-pressed=true], button:active) { background: var(--wit); color: var(--zwart); --icoon: brightness(0) opacity(.85); --eigen: opacity(.85) }
 .appie .blok:is(.wit, [aria-pressed=true], button:active) small { color: var(--dof) }
-.appie .blok[aria-current=true]::after { box-shadow: var(--rand-a), inset 0 0 0 .2rem #fff }
+.appie .blok[aria-current=true] { outline: .2rem solid #fff; outline-offset: -.2rem }
 .appie .weg { opacity: 1 }
 .appie .weg > * { opacity: .5 }
 /* Dimmen: de witte kopie schuift over de tegel */
@@ -102,7 +105,7 @@
 .licht { position: absolute; z-index: 2; inset: 0; overflow: hidden; background: var(--wit); color: var(--zwart); --icoon: brightness(0) opacity(.85); --eigen: opacity(.85); transition: transform .2s }
 .licht .blok { position: absolute; inset: 0; transition: transform .2s }
 .licht small { color: var(--dof) }
-.sleep :is(.licht, .licht .blok) { transition: none }
+.sleep :is(.licht, .licht .blok) { transition: none; will-change: transform }
 .appie .scherm .licht { background: repeating-linear-gradient(var(--wit) 0 1.5rem, #e4ddd6 1.5rem 1.6rem) }
 .blokvak { position: relative; min-width: 0; min-height: 0; display: grid }
 .appie .ring { left: auto; right: 1.1rem; top: 1.1rem; bottom: auto; width: 3.1rem; height: 3.1rem; margin: 0; z-index: 6; box-shadow: none; background: none }
@@ -129,7 +132,9 @@
 .warmte:not(.v2, .vlak) .naam b { font-size: 1.31rem }
 .warmte:not(.v2, .vlak) .naam small { font-size: 1.1rem }
 
-.appie .klokblok { align-self: center; justify-self: center; height: 100%; max-width: 100%; aspect-ratio: 1; border-radius: 50% }
+.klokblok { container-type: size; display: grid; place-items: center }
+.appie .klokblok button { width: 100cqmin; height: 100cqmin; border-radius: 50% }
+.appie .klokblok button::after { border: 0; box-shadow: var(--rand-a) }
 .klokblok svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: #fff; stroke-linecap: round; fill: #fff }
 .klokblok circle { stroke: none }
 .klokblok text { stroke: none; font-size: 24px; font-weight: 560; letter-spacing: -.04em; text-anchor: middle }
@@ -437,7 +442,7 @@ button.rondje::before { content: ""; position: absolute; inset: -1em -.5em -1em 
   .appie .naastvlak.veel { grid-auto-rows: 21rem }
   .appie .naastvlak > :nth-child(odd):last-child { grid-column: 1 / -1 }
   .appie .naastvlak > .h2 { grid-row: auto }
-  .appie .naastvlak > .h2 ~ .klokblok { width: 100%; height: auto }
+  .naastvlak > .h2 ~ .klokblok { aspect-ratio: 1 }
   .appie .energie { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) }
   .appie .tegels { grid-auto-rows: 11.5rem; grid-template-columns: 1fr 1fr }
   .appie .rij { grid-auto-rows: 12rem }
