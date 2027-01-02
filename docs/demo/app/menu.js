@@ -1,4 +1,4 @@
-import { alsDeel, anderStil, apparaatZin, berichten, cameraZiet, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, laatAfgaan, lampDeel, langOpen, leesWekkers, maandrooster, metAchtergrond, metBeweging, metMensen, naastElkaarLive, opWiel, pasMensen, prijsdelen, restTijd, samenZien, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, zetCamera, zetStilKeuze } from './regels.js'
+import { alsDeel, anderStil, apparaatZin, berichten, cameraZiet, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, laatAfgaan, lampDeel, langOpen, leesWekkers, maandrooster, metAchtergrond, metBeweging, metMensen, naastElkaarLive, opWiel, pasMensen, prijsdelen, restTijd, samenZien, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, werktZichBij, zetCamera, zetStilKeuze } from './regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from './piep.js'
 import { draai, opRand, schuif, schuiftZelf } from './schuif.js'
 import { klokTekst, notatie, nu as regio, t, warmte } from './taal.js'
@@ -1312,11 +1312,13 @@ function berichtGezien(b) {
   post('/api/gezien', { id: b.id }).catch(() => meld(t('{naam} lukte niet', { naam: t('Gezien') }))) // het volgende beeld van de server zet hem dan terug
 }
 /** Eén tegelijk, het nieuwste eerst: zo blijft de klok te lezen. */
-function berichtkaart(b, meer) {
-  const klik = e => { e.stopPropagation(); berichtGezien(b) } // anders gaat ook het menu open
-  return el('article', { class: 'bericht' }, el('i', {}, icoon(b.klaar ? 'apparaat' : 'bericht')), el('div', {}, el('b', {}, b.tekst), el('small', {}, el('span', {}, b.om), ...(meer ? [el('span', {}, t('nog {n} bericht|nog {n} berichten', { n: meer }))] : []))),
-    el('button', { onclick: klik, onkeydown: e => e.stopPropagation() }, t('Gezien')))
+function berichtkaart(b, meer, knop = t('Gezien'), doe = () => berichtGezien(b)) {
+  const klik = e => { e.stopPropagation(); doe() } // anders gaat ook het menu open
+  return el('article', { class: 'bericht' }, el('i', {}, icoon(b.icoon ?? (b.klaar ? 'apparaat' : 'bericht'))), el('div', {}, el('b', {}, b.tekst), el('small', {}, el('span', {}, b.om), ...(meer ? [el('span', {}, t('nog {n} bericht|nog {n} berichten', { n: meer }))] : []))),
+    el('button', { onclick: klik, onkeydown: e => e.stopPropagation() }, knop))
 }
+/** Een scherm zonder root kan de nieuwe app niet zelf installeren: daar moet iemand op tikken. */
+const appkaart = versie => berichtkaart({ icoon: 'omlaag', tekst: t('Nieuwe app voor dit scherm'), om: t('Versie {versie}', { versie }) }, 0, t('Installeren'), () => android.installeer())
 
 let gemeld = null
 /** Een nieuwe melding klinkt één keer. Niet voor wat er bij het openen al stond, en 's nachts niet. */
@@ -1344,11 +1346,12 @@ function tips() {
   if (wek.snooze) lijst.push(['los bel', t('De wekker gaat om {tijd} weer af', { tijd: klokTekst(wek.snooze.tijd) })])
   if ((metWekker() || wek.snooze) && !klank.wekker.flow && (!metLuidspreker() || !luid() || !magKlinken())) lijst.push(['los bel', !metLuidspreker() ? t('De wekker heeft geen geluid: kies er een flow bij') : luid() ? t('Tik op het scherm, anders heeft de wekker geen geluid') : t('Het volume staat op nul: de wekker geeft geen geluid')])
   const [brief, ...rest] = teLezen(), om = brief && hier.tijd && klokTekst(schuifTijd(hier.tijd, Math.floor(brief.op / 60_000) - Math.floor((Date.now() - verschil) / 60_000)))
-  const vorm = JSON.stringify([lijst, brief?.id, om, rest.length])
+  const app = !brief && werktZichBij() && globalThis.android?.nieuweApp?.()
+  const vorm = JSON.stringify([lijst, brief?.id, om, rest.length, app])
   if ($('tips').dataset.vorm === vorm) return
   $('tips').dataset.vorm = vorm
-  $('tips').classList.toggle('metbericht', Boolean(brief))
-  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', apparaat: 'apparaat', lucht: 'lucht', los: 'los', 'los bel': 'bel', 'los dempt': 'belstil', 'los tijd': 'timer' }[soort]), r)), ...(brief ? [berichtkaart({ ...brief, om: om || '' }, rest.length)] : []))
+  $('tips').classList.toggle('metbericht', Boolean(brief || app))
+  $('tips').replaceChildren(...lijst.map(([soort, r]) => el('p', { class: soort }, icoon({ deuren: 'deur', batterijen: 'batterij', apparaat: 'apparaat', lucht: 'lucht', los: 'los', 'los bel': 'bel', 'los dempt': 'belstil', 'los tijd': 'timer' }[soort]), r)), ...(brief ? [berichtkaart({ ...brief, om: om || '' }, rest.length)] : app ? [appkaart(app)] : []))
 }
 
 let belNr = 0, belEinde = null

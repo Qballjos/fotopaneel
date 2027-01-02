@@ -1,14 +1,16 @@
 diff --git a/dashboard/kiosk/AndroidManifest.xml b/dashboard/kiosk/AndroidManifest.xml
-index c2059df..16240cf 100644
+index c2059df..76e7bfc 100644
 --- a/dashboard/kiosk/AndroidManifest.xml
 +++ b/dashboard/kiosk/AndroidManifest.xml
-@@ -10,8 +10,17 @@
+@@ -10,8 +10,19 @@
    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
  
 +  <!-- Only used after the owner lets alarms come through over other apps (see AwakeService). -->
 +  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 +  <uses-permission android:name="android.permission.WAKE_LOCK" />
++  <!-- Updates itself from its own server; without root Android asks the owner first. -->
++  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 +  <!-- Optional: only to see whether someone is there, after the owner turned it on (see Watcher). -->
 +  <uses-permission android:name="android.permission.CAMERA" />
 +  <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -21,7 +23,7 @@ index c2059df..16240cf 100644
        android:icon="@mipmap/ic_launcher"
        android:hardwareAccelerated="true"
        android:usesCleartextTraffic="true"
-@@ -27,10 +36,11 @@
+@@ -27,10 +38,11 @@
        <meta-data android:name="android.accessibilityservice"
            android:resource="@xml/navigation_service" />
      </service>
@@ -34,7 +36,7 @@ index c2059df..16240cf 100644
          android:configChanges="orientation|screenSize|keyboardHidden|keyboard">
        <intent-filter>
          <action android:name="android.intent.action.MAIN" />
-@@ -66,5 +76,11 @@
+@@ -66,5 +78,11 @@
          <action android:name="android.intent.action.BOOT_COMPLETED" />
        </intent-filter>
      </receiver>
@@ -47,7 +49,7 @@ index c2059df..16240cf 100644
    </application>
  </manifest>
 diff --git a/dashboard/kiosk/build.sh b/dashboard/kiosk/build.sh
-index ffa8ea4..8c341c5 100755
+index ffa8ea4..f0311a4 100755
 --- a/dashboard/kiosk/build.sh
 +++ b/dashboard/kiosk/build.sh
 @@ -32,11 +32,14 @@ fi
@@ -55,7 +57,7 @@ index ffa8ea4..8c341c5 100755
  # launch. Targets of 30 and up need manifest changes (package visibility, exported), so stay at 28.
  "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml ${ASSETS[@]+"${ASSETS[@]}"} build/res.zip \
 -  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 3 --version-name 1.2
-+  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 11 --version-name 1.10
++  --java build/gen --min-sdk-version 23 --target-sdk-version 28 --version-code 12 --version-name 1.11
  
  javac -nowarn -source 8 -target 8 -classpath "$JAR" -d build/classes \
    src/com/wesbos/homehq/*.java build/gen/com/wesbos/homehq/R.java
@@ -452,22 +454,25 @@ index 0000000..2c0f421
 +  @Override public IBinder onBind(Intent intent) { return null; }
 +}
 diff --git a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
-index eed40a9..a0271e9 100644
+index eed40a9..8d53bc8 100644
 --- a/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
 +++ b/dashboard/kiosk/src/com/wesbos/homehq/MainActivity.java
-@@ -1,5 +1,6 @@
+@@ -1,27 +1,39 @@
  package com.wesbos.homehq;
  
 +import android.Manifest;
  import android.app.Activity;
  import android.app.AlertDialog;
++import android.app.PendingIntent;
  import android.content.BroadcastReceiver;
-@@ -8,20 +9,29 @@ import android.content.ContentResolver;
+ import android.content.ComponentName;
+ import android.content.ContentResolver;
  import android.content.Context;
  import android.content.Intent;
  import android.content.IntentFilter;
 +import android.content.SharedPreferences;
 +import android.content.pm.PackageInfo;
++import android.content.pm.PackageInstaller;
  import android.content.pm.PackageManager;
  import android.content.pm.ResolveInfo;
  import android.graphics.Bitmap;
@@ -492,7 +497,7 @@ index eed40a9..a0271e9 100644
  import android.util.Log;
  import android.util.TypedValue;
  import android.view.Gravity;
-@@ -29,6 +39,8 @@ import android.view.InputDevice;
+@@ -29,6 +41,8 @@ import android.view.InputDevice;
  import android.view.MotionEvent;
  import android.view.View;
  import android.view.WindowManager;
@@ -501,7 +506,7 @@ index eed40a9..a0271e9 100644
  import android.webkit.SslErrorHandler;
  import android.webkit.WebResourceRequest;
  import android.webkit.WebResourceResponse;
-@@ -36,9 +48,12 @@ import android.webkit.WebSettings;
+@@ -36,22 +50,29 @@ import android.webkit.WebSettings;
  import android.webkit.WebView;
  import android.webkit.WebViewClient;
  import android.widget.Button;
@@ -510,11 +515,13 @@ index eed40a9..a0271e9 100644
  import android.widget.LinearLayout;
  import android.widget.TextView;
 +import java.io.File;
++import java.io.FileInputStream;
 +import java.io.FileOutputStream;
  import java.io.IOException;
  import java.io.InputStream;
++import java.io.OutputStream;
  import java.net.HttpURLConnection;
-@@ -46,12 +61,14 @@ import java.net.URL;
+ import java.net.URL;
  import java.util.HashMap;
  import java.util.Locale;
  import java.util.Map;
@@ -532,7 +539,7 @@ index eed40a9..a0271e9 100644
   * - Offline: a failed page load shows a native screen instead of WebView's error page (which
   *   prints the full URL, including any token in it). With no Wi-Fi it offers Wi-Fi settings.
   * - Remote debugging is OFF unless launched with the debug extra (every app on this device
-@@ -72,18 +89,15 @@ import java.util.Map;
+@@ -72,18 +93,15 @@ import java.util.Map;
   */
  public class MainActivity extends Activity {
    static final String TAG = "HomeHQ";
@@ -551,7 +558,7 @@ index eed40a9..a0271e9 100644
    static final String LOCAL_HOST = "127.0.0.1";
    static final int LOCAL_PORT = 8765;
    static final String LOCAL_ASSETS = "site";
-@@ -100,18 +114,20 @@ public class MainActivity extends Activity {
+@@ -100,18 +118,20 @@ public class MainActivity extends Activity {
    private Button menuButton;
    private Thread bootanimThread;
    private final Handler handler = new Handler(Looper.getMainLooper());
@@ -576,7 +583,7 @@ index eed40a9..a0271e9 100644
    private LinearLayout offline;
    private TextView offlineTitle, offlineText;
    private Button signIn;
-@@ -166,12 +182,10 @@ public class MainActivity extends Activity {
+@@ -166,12 +186,10 @@ public class MainActivity extends Activity {
    private final Runnable showControls = new Runnable() {
      @Override
      public void run() {
@@ -590,7 +597,7 @@ index eed40a9..a0271e9 100644
            .setItems(new String[] {"Open launcher", "Android settings", "Wi-Fi settings", "Reload dashboard"},
                (dialog, which) -> {
                  if (which == 0) openLauncher();
-@@ -194,10 +208,18 @@ public class MainActivity extends Activity {
+@@ -194,10 +212,18 @@ public class MainActivity extends Activity {
      getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
          | WindowManager.LayoutParams.FLAG_FULLSCREEN);
  
@@ -610,7 +617,7 @@ index eed40a9..a0271e9 100644
      s.setUseWideViewPort(true);
      s.setMediaPlaybackRequiresUserGesture(false);
      // Keep navigation inside the kiosk. When the kiosk starts at boot before Wi-Fi is up, the
-@@ -326,7 +348,9 @@ public class MainActivity extends Activity {
+@@ -326,7 +352,9 @@ public class MainActivity extends Activity {
      setContentView(root);
  
      String url = urlFrom(getIntent());
@@ -621,7 +628,7 @@ index eed40a9..a0271e9 100644
      @SuppressWarnings("deprecation")
      IntentFilter connectivity = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
      connectivity.addAction(Intent.ACTION_TIME_CHANGED); // network time arrived after a power cut
-@@ -339,6 +363,7 @@ public class MainActivity extends Activity {
+@@ -339,6 +367,7 @@ public class MainActivity extends Activity {
      resumed = true;
      web.resumeTimers();
      web.onResume();
@@ -629,7 +636,7 @@ index eed40a9..a0271e9 100644
      NavigationService.setDashboardVisible(true);
      if (portalMode) {
        handler.removeCallbacks(portalCheck);
-@@ -354,10 +379,13 @@ public class MainActivity extends Activity {
+@@ -354,10 +383,13 @@ public class MainActivity extends Activity {
    @Override
    protected void onPause() {
      resumed = false;
@@ -646,7 +653,7 @@ index eed40a9..a0271e9 100644
      handler.removeCallbacks(retry);
      handler.removeCallbacks(stall);
      handler.removeCallbacks(portalCheck);
-@@ -375,14 +403,51 @@ public class MainActivity extends Activity {
+@@ -375,14 +407,51 @@ public class MainActivity extends Activity {
      applyMenuButtonFlag(intent);
      applyBootanimFlag(intent);
      String url = urlFrom(intent);
@@ -706,7 +713,7 @@ index eed40a9..a0271e9 100644
    }
  
    /** A "url" extra is saved for later launches. A VIEW link from another app is shown, not saved. */
-@@ -429,8 +494,216 @@ public class MainActivity extends Activity {
+@@ -429,8 +498,263 @@ public class MainActivity extends Activity {
      web.loadUrl(url);
    }
  
@@ -719,6 +726,7 @@ index eed40a9..a0271e9 100644
 +    private volatile float lux = -1;
 +    private int before = -1;
 +    private final AtomicBoolean updating = new AtomicBoolean();
++    private volatile String ready = "";
 +    private final Watcher watcher = new Watcher();
 +    private volatile boolean watch;
 +    private float lamp = -1;
@@ -898,11 +906,21 @@ index eed40a9..a0271e9 100644
 +      PackageInfo next = getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
 +      SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
 +      if (next == null || !getPackageName().equals(next.packageName)
-+          || next.versionCode <= getPackageManager().getPackageInfo(getPackageName(), 0).versionCode
-+          || next.versionCode == prefs.getInt("tried", 0)) return;
-+      prefs.edit().putInt("tried", next.versionCode).commit(); // one try per version, so a refused one never loops
-+      Log.i(TAG, "Updating to " + next.versionName);
-+      // shortcut: silent only with this style of su (Rockchip frames); add PackageInstaller for frames without root.
++          || next.versionCode <= getPackageManager().getPackageInfo(getPackageName(), 0).versionCode) return;
++      if (next.versionCode != prefs.getInt("tried", 0)) {
++        prefs.edit().putInt("tried", next.versionCode).commit(); // one try per version, so a refused one never loops
++        Log.i(TAG, "Updating to " + next.versionName);
++        try {
++          updateSilently(apk); // stops this app when it works
++        } catch (IOException e) {
++          Log.i(TAG, "No su: " + e.getMessage());
++        }
++      }
++      ready = next.versionName;
++    }
++
++    /** Works only with the su of Rockchip frames. Everywhere else someone has to tap, see installeer(). */
++    private void updateSilently(File apk) throws IOException, InterruptedException {
 +      String tmp = "/data/local/tmp/homeyview.apk";
 +      Process p = new ProcessBuilder("su", "0", "sh", "-c", "cp " + apk + " " + tmp + " && chmod 644 " + tmp
 +          + " && pm install -r " + tmp + "; rm -f " + tmp).redirectErrorStream(true).start();
@@ -910,6 +928,42 @@ index eed40a9..a0271e9 100644
 +        while (s.hasNextLine()) Log.i(TAG, "Update: " + s.nextLine());
 +      }
 +      p.waitFor();
++    }
++
++    /** The version that waits for someone to tap Install, or nothing. */
++    @JavascriptInterface public String nieuweApp() {
++      return ready;
++    }
++
++    /** Opens Android's own install screen for the update that werkBij() downloaded and checked. */
++    @JavascriptInterface public void installeer() {
++      if (ready.isEmpty() || !updating.compareAndSet(false, true)) return;
++      new Thread(() -> {
++        PackageInstaller installer = getPackageManager().getPackageInstaller();
++        PackageInstaller.SessionParams params =
++            new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
++        params.setAppPackageName(getPackageName()); // Android refuses anything else in this session
++        int id = -1;
++        try {
++          id = installer.createSession(params);
++          try (PackageInstaller.Session session = installer.openSession(id)) {
++            try (InputStream in = new FileInputStream(new File(getFilesDir(), "update.apk"));
++                OutputStream out = session.openWrite("homeyview", 0, -1)) {
++              byte[] buf = new byte[8192];
++              for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
++              session.fsync(out);
++            }
++            session.commit(PendingIntent.getBroadcast(MainActivity.this, id,
++                new Intent(MainActivity.this, UpdatedReceiver.class).setAction(UpdatedReceiver.INSTALL),
++                PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
++          }
++        } catch (IOException | RuntimeException e) {
++          Log.w(TAG, "Could not start the install: " + e);
++          if (id != -1) try { installer.abandonSession(id); } catch (RuntimeException gone) { /* already closed */ }
++        } finally {
++          updating.set(false);
++        }
++      }, "install").start();
 +    }
 +
 +    @JavascriptInterface public void instellingen() {
@@ -924,7 +978,7 @@ index eed40a9..a0271e9 100644
    }
  
    /**
-@@ -517,6 +790,13 @@ public class MainActivity extends Activity {
+@@ -517,6 +841,13 @@ public class MainActivity extends Activity {
          LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
      lp.topMargin = dp(16);
      offline.addView(signIn, lp);
@@ -938,7 +992,7 @@ index eed40a9..a0271e9 100644
      return offline;
    }
  
-@@ -808,6 +1088,8 @@ public class MainActivity extends Activity {
+@@ -808,6 +1139,8 @@ public class MainActivity extends Activity {
    protected void onDestroy() {
      unregisterReceiver(networkChange);
      handler.removeCallbacksAndMessages(null);
@@ -947,7 +1001,7 @@ index eed40a9..a0271e9 100644
      if (web != null) web.destroy();
      super.onDestroy();
    }
-@@ -916,58 +1198,13 @@ public class MainActivity extends Activity {
+@@ -916,58 +1249,13 @@ public class MainActivity extends Activity {
      Log.i(TAG, "Start after boot " + (boot ? "on" : "off"));
    }
  
@@ -1095,20 +1149,34 @@ index 8bc1bf9..69f57ac 100644
      handle.setText("\u22ee");
 diff --git a/dashboard/kiosk/src/com/wesbos/homehq/UpdatedReceiver.java b/dashboard/kiosk/src/com/wesbos/homehq/UpdatedReceiver.java
 new file mode 100644
-index 0000000..9c730a9
+index 0000000..a140cd0
 --- /dev/null
 +++ b/dashboard/kiosk/src/com/wesbos/homehq/UpdatedReceiver.java
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,28 @@
 +package com.wesbos.homehq;
 +
 +import android.content.BroadcastReceiver;
 +import android.content.Context;
 +import android.content.Intent;
++import android.content.pm.PackageInstaller;
++import android.util.Log;
 +
-+/** Opens the kiosk again after it was updated. */
++/** Shows Android's install screen for an update, and opens the kiosk again after it was updated. */
 +public class UpdatedReceiver extends BroadcastReceiver {
++  static final String INSTALL = "com.wesbos.homehq.INSTALL";
++
 +  @Override
 +  public void onReceive(Context context, Intent intent) {
++    if (INSTALL.equals(intent.getAction())) {
++      int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
++      Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
++      if (status == PackageInstaller.STATUS_PENDING_USER_ACTION && confirm != null) {
++        context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
++      } else {
++        Log.i("HomeHQ", "Install: " + status + " " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
++      }
++      return;
++    }
 +    if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) return;
 +    context.startActivity(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
 +  }

@@ -201,7 +201,11 @@ De app is gemaakt van [wesbos/photo-frame-dashboard](https://github.com/wesbos/p
 
 ## Schermen bijwerken
 
-Zet je een nieuwe versie van de container neer, dan werken de schermen zichzelf bij zodra niemand ze gebruikt: eerst de pagina, daarna de kiosk-app. Per scherm uitzetten kan bij Instellingen, Dit apparaat, Bijwerken. Uit betekent dat een scherm niet vanzelf herlaadt; na een herstart opent het wel de nieuwe pagina.
+Zet je een nieuwe versie van de container neer, dan werken de schermen zichzelf bij zodra niemand ze gebruikt: eerst de pagina, daarna de kiosk-app.
+
+De kiosk-app installeert zichzelf alleen op een geroot lijstje zoals het onze. Op andere Android-schermen komt er in rust een kaart in beeld: "Nieuwe app voor dit scherm". Tik op **Installeren** en bevestig het in Android. De eerste keer vraagt Android ook of HomeyView apps mag installeren.
+
+Per scherm uitzetten kan bij Instellingen, Dit apparaat, Bijwerken. Uit betekent dat een scherm niet vanzelf herlaadt; na een herstart opent het wel de nieuwe pagina.
 
 De kiosk-app haalt een update alleen van je eigen server, en installeert alleen een nieuwere versie van zichzelf met dezelfde sleutel. Zonder kabel kan dat alleen op schermen waar een app zelf mag installeren (root), zoals het lijstje hierboven. Op andere schermen zet je een nieuwe app met de kabel erop. Een zelf gebouwde app heeft een eigen sleutel en werkt zich niet bij met de onze.
 

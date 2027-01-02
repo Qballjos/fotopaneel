@@ -207,7 +207,11 @@ The app is made from [wesbos/photo-frame-dashboard](https://github.com/wesbos/ph
 
 ## Updating screens
 
-When you install a new version of the container, the screens update themselves as soon as nobody is using them: first the page, then the kiosk app. You can turn this off per screen under Settings, This device, Updates. Off means that a screen doesn't reload by itself; after a restart it does open the new page.
+When you install a new version of the container, the screens update themselves as soon as nobody is using them: first the page, then the kiosk app.
+
+The kiosk app only installs itself on a rooted frame like ours. Other Android screens show a card while at rest: "New app for this screen". Tap **Install** and confirm it in Android. The first time, Android also asks whether HomeyView may install apps.
+
+You can turn this off per screen under Settings, This device, Updates. Off means that a screen doesn't reload by itself; after a restart it does open the new page.
 
 The kiosk app only gets updates from your own server, and only installs a newer version of itself with the same key. Without a cable, this only works on screens where an app is allowed to install software itself (root), such as the frame above. On other screens, you install a new app with the cable. An app you built yourself has its own key and doesn't update to ours.
 
