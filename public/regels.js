@@ -157,6 +157,8 @@ export function vertrekdelen(dingen) {
 /** Dimt dit scherm als er niemand is? `na` is het aantal minuten, 0 is uit. */
 export const dimKeuze = () => ({ na: 0, sensoren: [], camera: false, ...JSON.parse(localStorage.getItem('verlaten')) })
 export const zetDimKeuze = nieuw => localStorage.setItem('verlaten', JSON.stringify({ ...dimKeuze(), ...nieuw }))
+/** Mogen wekker, timer, deurbel en alarm over een andere app heen komen? Alleen in de kiosk-app. */
+export const metAchtergrond = () => localStorage.getItem('achtergrond-app') === 'aan'
 /** De camera van dit scherm kijkt alleen als hij gekozen is en er iets te dimmen valt. `vraag`: Android mag om toestemming vragen. */
 export const zetCamera = (vraag = false) => globalThis.android?.kijk?.(dimKeuze().camera && dimKeuze().na > 0, vraag)
 /** Wat de camera van dit scherm zag. Negatief: hij kijkt niet of ziet alleen zwart, dus weten we het niet. */

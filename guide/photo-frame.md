@@ -190,6 +190,7 @@ In the kiosk app, Android controls the hardware and HomeyView controls Android. 
 | Light sensor | Android's, if the screen has one | Only if the browser provides it |
 | Front camera | Sees whether someone is there, if you turn that on | Not available |
 | Rotation | Android, including the keyboard | Choose it yourself under Settings, This device |
+| Alarm clock, timer, doorbell and alarm while another app is open | Come up, if you turn that on under This device | Not available |
 | Android settings | Button under Settings, This device | Not available |
 
 The kiosk app's own menu (holding two fingers still) is not in this version, because it bypassed the PIN. Without a connection, the app still shows a button for the Wi-Fi.
