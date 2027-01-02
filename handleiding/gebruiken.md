@@ -108,7 +108,7 @@ Een lamp met kleur of wittinten heeft onderin een ring. Een tik daarop opent hel
 
 ### Kleuren van het menu
 
-Kleuren van het menu in de thema's HomeyView en Porselein: donker, licht of automatisch. Automatisch glijdt rond zonsopkomst en zonsondergang in een uur over. De tijden rekent de server uit met de locatie uit Homey; die locatie gaat niet naar het scherm.
+Kleuren van het menu in de thema's HomeyView, Porselein en Appie: donker, licht of automatisch. Automatisch glijdt rond zonsopkomst en zonsondergang in een uur over. De tijden rekent de server uit met de locatie uit Homey; die locatie gaat niet naar het scherm.
 
 ## Klimaat
 
@@ -178,7 +178,13 @@ Tijd, datum en weer zijn elk een knop: wekker, agenda en weersvoorspelling (van 
 
 ### Wekker
 
-Eén wekker per scherm, eenmalig of op vaste dagen. Hij gaat hoogstens 10 minuten, ook als het scherm intussen herlaadt. Met "Nog 10 minuten" gaat hij later weer af (snooze); dat staat dan op het rustscherm en is op het wekkerscherm uit te zetten.
+Zoveel wekkers per scherm als je wilt, elk eenmalig of op vaste dagen. Met de plus maak je er een bij. In het thema Appie open je ze met een tik op de ronde klok bij Thuis, of via de timer. Een wekker gaat hoogstens 10 minuten, ook als het scherm intussen herlaadt. Met "Nog 10 minuten" gaat hij later weer af (snooze); dat staat dan op het rustscherm en is op het wekkerscherm uit te zetten.
+
+### Timer
+
+De timer zit links onder het kleine klokje. Je kunt hem op pauze zetten en er tijdens het lopen minuten bij doen.
+
+### Geluid
 
 Zonder flow piept het scherm zelf. Een browser geeft pas geluid na een tik: is het scherm opnieuw opgestart, dan vraagt het daar zelf om.
 

@@ -132,7 +132,7 @@ button:disabled { opacity: .45; cursor: default }
 .beeldkeuze :checked + .voorbeeld { box-shadow: 0 0 0 4px var(--naast), 0 0 0 7px var(--ring) }
 .beeldkeuze :focus-visible + .voorbeeld { outline: 3px solid rgb(var(--inkt)); outline-offset: 8px }
 
-/* Het thema kies je aan het echte menu: groot wat er nu is, eronder de drie thema's. */
+/* Het thema kies je aan het echte menu: groot wat er nu is, eronder de vier thema's. */
 .themakeuze { display: grid; grid-template-columns: minmax(0, min(600px, calc((100vh - 322px) * 1.6))) minmax(0, 1fr); gap: 28px; align-items: start }
 .themakeuze h3 { font-size: 28px; font-weight: 650; letter-spacing: -.03em; margin: 0 0 4px }
 .toestel { padding: 12px; border-radius: 26px; background: #08080a; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 14px 30px rgb(0 0 0 / .25) }
@@ -143,7 +143,13 @@ button:disabled { opacity: .45; cursor: default }
 #kleuren label:has(:focus-visible) { outline: 3px solid rgb(var(--inkt)) }
 #kleuren input { position: absolute; opacity: 0; pointer-events: none }
 #kleuren img { width: 24px; height: 24px; flex: none }
-#stijl { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 24px; max-width: 900px }
+#stijl { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 24px; max-width: 1000px }
+#grondvak { margin-top: 20px }
+#grondvak h3 { font-size: 20px; font-weight: 620; margin: 0 0 10px }
+#gronden { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 1000px }
+#grondfotos { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 14px; margin-top: 18px; max-width: 1000px; max-height: 260px; padding: 8px; overflow-y: auto }
+#grondvak .voorbeeld { border-radius: 14px }
+#grondfotos[hidden] { display: none }
 #themauitleg { margin-top: 14px }
 .staand .themakeuze { grid-template-columns: auto minmax(0, 1fr) }
 .staand .toestel { max-width: 340px }
@@ -176,7 +182,7 @@ button:disabled { opacity: .45; cursor: default }
   .groep { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .themakeuze { grid-template-columns: minmax(0, 1fr) }
   .staand .toestel { max-width: none }
-  .beeldkeuze:not(#stijl) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .beeldkeuze:not(#stijl, #gronden, #grondfotos) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   footer { position: sticky; bottom: 12px; background: var(--naast) }
 }
 #thuisSoorten ~ p { margin-top: 14px }
@@ -234,5 +240,15 @@ body.porselein.dag { --inkt: 63 105 174 !important; --glas: 223 232 244 !importa
 .porselein .balk i { background: var(--blauw) }
 .porselein #volume img { filter: drop-shadow(0 0 2px #27508f) }
 
-body:is(.amethist, .porselein) #waas { display: none }
+/* Het thema Appie: dezelfde achtergrond als het menu, met doorzichtige vlakken */
+body.appie { --inkt: 255 255 255 !important; --naast: #6b615a; --icoon: none; --aan: #63cf68; --ring: #fff; --rustig: rgb(255 255 255 / .85); --lijn: rgb(255 255 255 / .3); --vlak: rgb(255 255 255 / .13); --veld: rgb(0 0 0 / .24); --knop: rgb(255 255 255 / .2); --gekozen: #fbf9f7; --spoor: rgb(0 0 0 / .35);
+  --rim: inset 0 0 0 1px rgb(255 255 255 / .16), inset 0 1.5px 1px rgb(255 255 255 / .4); color: #fff; background: var(--waas-achter) center / cover fixed, #5d544e }
+body.appie:not(.dag) { --naast: #2b2522; --gekozen: #ece6e0; background: var(--waas-achter) center / cover fixed, #2b2522 }
+.appie :is(#kleuren label:has(:checked), #soorten [aria-pressed=true], #klanksoorten [aria-pressed=true], #knop) { color: #2b2522; background: var(--gekozen); --icoon: brightness(0) opacity(.85); --opkleur: brightness(0) opacity(.85) }
+.appie nav [aria-current=true] { color: #2b2522; background: var(--gekozen) }
+.appie nav [aria-current=true] small { color: #6f645d }
+.appie #kleuren :checked + img { filter: brightness(0) opacity(.85) }
+.appie option { background: #2b2522; color: #fff }
+
+body:is(.amethist, .porselein, .appie) #waas { display: none }
 #verlatenBij { margin-top: 18px }

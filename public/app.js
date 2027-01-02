@@ -9,7 +9,7 @@ const VERVERS = 10 * 60_000, STATUS = 60_000, OPNIEUW = 5000, WEER_GELDIG = 2 * 
 const $ = id => document.getElementById(id)
 const wacht = ms => new Promise(klaar => setTimeout(klaar, Math.max(0, ms)))
 
-let tijdzone, klok, datum, dag
+let tijdzone, klok, datum, kort, dag
 /** De tijdzone van de server geldt: een lijstje staat na uitpakken vaak op een andere. */
 function zetTijdzone(zone) {
   if (klok && zone === tijdzone) return
@@ -17,6 +17,7 @@ function zetTijdzone(zone) {
   klok = new Intl.DateTimeFormat('nl', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   dag = new Intl.DateTimeFormat('sv', { timeZone: zone }) // 2026-12-29
   datum = new Intl.DateTimeFormat(notatie(), { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' })
+  kort = new Intl.DateTimeFormat(notatie(), { timeZone: zone, weekday: 'short', day: 'numeric', month: 'long' }) // voor het smalle menu van Appie
 }
 zetTijdzone()
 
@@ -62,7 +63,8 @@ function tik() {
   kleurPagina(status.thema, status.zon, +nu); dim(status.zon, undefined, !nacht() && niemandHier()) // de nachtklok is al donker, en moet te lezen blijven
   const tijd = klok.format(nu)
   zet('klok', klokTekst(tijd, true))
-  zet('datum', datum.format(nu))
+  const lang = datum.format(nu)
+  zet('datum', lang); $('datum').dataset.kort = lang.length > 18 ? kort.format(nu) : lang
   const weer = nu - statusTijd < WEER_GELDIG ? status.weer : null
   stijl(tijd, nu, weer)
   // Een afspraak van uren geleden (de server is weg) hoort er niet meer te staan.
@@ -74,7 +76,7 @@ function tik() {
     if (titel.textContent !== straks.titel) titel.textContent = straks.titel
     if (wanneer.textContent !== zin) wanneer.textContent = zin
   }
-  if (statusTijd) tikMenu(dag.format(nu), tijd, weer) // eerder kan de tijdzone nog verkeerd zijn
+  if (statusTijd) tikMenu(dag.format(nu), tijd, weer, status.zon) // eerder kan de tijdzone nog verkeerd zijn
   $('weer').hidden = !weer
   if (!weer) return
   zet('graden', `${Math.round(warmte(weer.graden))}°`)
@@ -236,7 +238,7 @@ function bijgewerkt(s) {
   // Een nieuwe app verandert ook de versie, dus één keer kijken na elk herladen is genoeg.
   if (!appBekeken) { appBekeken = true; globalThis.android?.werkBij?.() }
 }
-ververs('/api/status', s => { bijgewerkt(s); if (statusTijd && s.fotos !== status.fotos) haal(fotosAdres()).then(neemFotos, () => {}); status = { ...s, ...vanScherm() }; document.documentElement.dataset.stijl = s.stijl; statusTijd = Date.now(); zetTijdzone(s.tijdzone); document.body.classList.toggle('met-agenda', Boolean(s.agenda)); tik(); eersteKeer(s) }, STATUS)
+ververs('/api/status', s => { bijgewerkt(s); if (statusTijd && s.fotos !== status.fotos) haal(fotosAdres()).then(neemFotos, () => {}); status = { ...s, ...vanScherm() }; Object.assign(document.documentElement.dataset, { stijl: s.stijl, achtergrond: s.achtergrond }); statusTijd = Date.now(); zetTijdzone(s.tijdzone); document.body.classList.toggle('met-agenda', Boolean(s.agenda)); tik(); eersteKeer(s) }, STATUS)
 setTimeout(() => { geprobeerd = true }, 5000)
 voorstelling()
 startMenu(() => zachteFoto, () => { door = true }, () => { wisselLicht(status.thema); status = { ...status, ...vanScherm() }; kleurPagina(status.thema, status.zon, Date.now()) })

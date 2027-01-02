@@ -30,6 +30,7 @@ Under Settings, Theme you choose the theme of the menu, with a preview of each. 
 - **HomeyView** is the default: translucent cards over your photo. The colors are dark, light or automatic.
 - **Amethyst** is always dark, with illuminated buttons and the thermostat as a dial. Lights and speakers have a bar that you slide sideways; swiping up and down over a light card works too.
 - **Porcelain** is soft blue relief: whatever is on looks pressed in. Lights and volume are upright capsules. The slider with the sun and the moon switches between light and dark. If the colors are set to automatic, your choice lasts until the sun catches up with it, or until the screen reloads.
+- **Appie** has large glass tiles and the menu on the left. White means on. Lights and blinds are grouped by room: tap the icon to switch something on or off, tap the name to get its large slider next to the list, and tap the circle on that slider for colors. Tap the name of a room to see only that room. The calendar shows a week with the events of one day; swipe sideways for another week, or tap the arrow for the whole month. Under Climate, the circle at the bottom right opens the thermostat modes. Below the preview you choose the background: Stone, Leaf, Wave, Arch or one of the photos on your screen. With a bright photo, the screen makes the glass darker so the text stays readable.
 
 In every theme, you change the temperature by swiping up or down over the thermostat. In Amethyst and Porcelain you can also turn the edge.
 

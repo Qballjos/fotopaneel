@@ -30,6 +30,7 @@ const W = ';TZID=W. Europe Standard Time:'
 test('een reeks houdt zijn tijd over de zomertijd heen, zonder de geschrapte keer', () => {
   const a = ics(`UID:1\nSUMMARY:Les\nDTSTART${W}20260320T100000\nDTEND${W}20260320T110000\nRRULE:FREQ=WEEKLY\nEXDATE${W}20260327T100000`)
   assert.deepEqual(kort(a, '2026-03-16', '2026-04-10'), [['Les', '2026-03-20', '10:00', '11:00'], ['Les', '2026-04-03', '10:00', '11:00'], ['Les', '2026-04-10', '10:00', '11:00']])
+  assert.equal(afspraken(a, '2026-04-10', '2026-04-10')[0].reeks, true) // het scherm zet er een herhaalteken bij
 })
 
 test('een verplaatste keer staat alleen op zijn nieuwe dag, ook als hij van buiten het rooster komt', () => {

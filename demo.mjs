@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 
 const HIER = new URL('.', import.meta.url), NIET = /\.apk$|^(instellingen|koppel|telefoon|begin)|^(themas|inter\.ttf)/
 /** Op de site staat alles in een submap: adressen die met / beginnen worden hier relatief. */
-const paden = s => s.replaceAll('/inter.ttf', '../../inter.ttf').replace(/(['"`]|url\()\/(?=(iconen|weer|talen|logo|montserrat)\b|[a-z]+\.(js|css)\b)/g, '$1./')
+const paden = s => s.replaceAll('/inter.ttf', '../../inter.ttf').replace(/(['"`]|url\()\/(?=(iconen|weer|achtergronden|talen|logo|montserrat)\b|[a-z]+\.(js|css)\b)/g, '$1./')
 
 /** Naam en inhoud van elk bestand van de demo. */
 export function demo() {

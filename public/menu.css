@@ -233,18 +233,22 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 .as span { white-space: nowrap; display: flex; justify-content: center }
 .timer, .wek { margin: auto 0 }
 .timer { display: grid; justify-items: center; gap: 2rem }
-.timer .portal[hidden] { display: block; visibility: hidden } /* houdt zijn plaats, zodat de cijfers niet verspringen */
+.timer .onder[hidden] { display: flex !important; visibility: hidden } /* houdt zijn plaats, zodat de cijfers niet verspringen */
 .timer strong { font-size: 9rem; font-weight: 500; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums }
 .timer div { display: flex; gap: 1rem }
 .timer .tijd { min-width: 6.4rem; height: 4.25rem; border-radius: 2.1rem; background: var(--knop); box-shadow: var(--bol); text-align: center; font-weight: 600; font-size: 1.25rem }
 
 /* Wekker */
-.wek { display: grid; justify-items: center; gap: 1.6rem }
-.cijfers { display: flex; align-items: center; gap: 1rem; font-size: 8.4rem; font-weight: 500; line-height: 1 }
+.wek { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .78rem }
+.cijfers { display: flex; align-items: center; gap: 1rem; font-size: 7.4rem; font-weight: 500; line-height: 1 }
 .cijfers b { font-weight: 500; padding-bottom: 1rem }
 .cijfers .dagdeel { font-size: 2.6rem; align-self: center }
 .cijfers div { display: grid; justify-items: center; gap: .5rem }
 .cijfers strong { width: 11.5rem; text-align: center; font-weight: 500; letter-spacing: -.05em; font-variant-numeric: tabular-nums }
+.wekkers { justify-self: stretch; margin: 0; padding-bottom: 0 }
+.wekkers > :first-child { margin-left: auto } .wekkers > :last-child { margin-right: auto }
+.wekkers button { min-width: 4rem }
+.wek .acties { min-height: 4rem }
 .weekdagen { display: flex; gap: .8rem }
 .weekdagen button { width: 4.6rem; height: 4rem; border-radius: 1.4rem; background: var(--knop); box-shadow: var(--bol); text-align: center; font-size: 1.2rem; font-weight: 600 }
 .weekdagen [aria-pressed=true] { --inkt: 255 255 255; color: #fff; background: var(--portal) }
@@ -362,6 +366,7 @@ body:not(.amethist, .porselein) .sferen .pil i { display: none }
 #over.alarm { z-index: 11; display: grid; place-content: center; justify-items: center; gap: 1.6rem; text-align: center; background: linear-gradient(#ff2a2a, #b80010) }
 #over.klaar, #over.wekker { display: grid; place-content: center; justify-items: center; gap: 1.6rem; text-align: center; background: #0b0a12 }
 #over strong { font-size: 6rem; font-weight: 650; letter-spacing: -.045em; line-height: 1 }
+#over small { font-size: 1em }
 #over p { font-size: 2rem }
 #over p:empty { display: none }
 #over .weg-ermee { justify-self: center; margin-top: 1rem; height: 4.5rem; padding: 0 2.6rem; border-radius: 2.25rem; background: rgb(var(--inkt) / .18); font-size: 1.3rem; font-weight: 650 }

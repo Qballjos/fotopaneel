@@ -1,7 +1,8 @@
-import { alsDeel, anderStil, apparaatZin, berichten, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, lampDeel, langOpen, maandrooster, metBeweging, metMensen, naastElkaarLive, opWiel, pasMensen, prijsdelen, restTijd, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, wekkerGaat, zetStilKeuze } from './regels.js'
+import { alsDeel, anderStil, apparaatZin, berichten, dimKeuze, houVol, inRust, isBleek, isStil, isVerlaten, kleurVan, laatAfgaan, lampDeel, langOpen, leesWekkers, maandrooster, metBeweging, metMensen, naastElkaarLive, opWiel, pasMensen, prijsdelen, restTijd, schermkleur, schuifDag, schuifMaand, schuifTijd, sensordelen, snoozeGaat, speeltijd, stijl, stilKeuze, vanDeel, vanScherm, vanWiel, vertrekdelen, wanneer, zetStilKeuze } from './regels.js'
 import { geluid, klinkt as magKlinken, luid, metLuidspreker, speel, stilte } from './piep.js'
 import { draai, opRand, schuif, schuiftZelf } from './schuif.js'
 import { klokTekst, notatie, nu as regio, t, warmte } from './taal.js'
+import { agendablad, allesDicht, bladerAgenda, APPIE, dimkolom, glazen, knoppentegel, lampenblok, spelerblok, tegel as blokje, thuisAppie, warmteblok } from './appie.js'
 
 const TERUG = 30_000, ONGEVOELIG = 400, KIJKTIJD = 5 * 60_000, GEEN_BEELD = 25_000, STIL = 60_000, BELTIJD = 30_000, PLAATJE = 10_000, ACHTERSTAND = 1
 const $ = id => document.getElementById(id)
@@ -25,10 +26,10 @@ function el(tag, eigen = {}, ...kinderen) {
 }
 /** Het thema Amethist heeft dunne lijniconen; wat daar niet bij zit, is al een lijn. */
 const LIJN = ['bel', 'belstil', 'blad', 'camera', 'flow', 'helder', 'huis', 'instellen', 'klimaat', 'lamp', 'mood', 'pauze', 'schakelaar', 'speaker', 'speel', 'stroom', 'timer', 'vlam', 'vlok', 'volgend', 'volume', 'vorig', 'zonwering']
-/** Porselein heeft volle iconen. */
+/** Porselein en Appie hebben volle iconen. */
 const VOL = ['agenda', 'bel', 'blad', 'huis', 'instellen', 'kast', 'klimaat', 'lamp', 'maan', 'mood', 'pauze', 'plek', 'speaker', 'stroom', 'timer', 'vlam', 'vlok', 'volgend', 'volume', 'vorig', 'zon', 'zonwering']
-const amethist = () => stijl() === 'amethist', porselein = () => stijl() === 'porselein'
-const adres = naam => `./iconen/${amethist() && LIJN.includes(naam) ? 'lijn/' : porselein() && VOL.includes(naam) ? 'vol/' : ''}${naam}.svg`
+const amethist = () => stijl() === 'amethist', porselein = () => stijl() === 'porselein', appie = () => stijl() === 'appie'
+const adres = naam => `./iconen/${amethist() && LIJN.includes(naam) ? 'lijn/' : (porselein() || appie()) && VOL.includes(naam) ? 'vol/' : ''}${naam}.svg`
 const icoon = naam => el('img', { src: adres(naam), alt: '' })
 /** Het icoon dat dit apparaat in Homey heeft, in het wit; lukt dat niet, dan het gewone icoon. */
 const eigenIcoon = (d, naam) => d.icoon ? el('img', { class: 'eigen', src: d.icoon, alt: '', onerror: e => { if (e.target.classList.contains('eigen')) { e.target.className = ''; e.target.src = adres(naam) } } }) : icoon(naam)
@@ -270,6 +271,7 @@ function capsule(naam, label, pictogram, klein, veeg) {
 }
 
 function kolom(d0, { soort = '', pictogram, deel, zeg, bij, tik, sleepbaar, ring, hoog, knoppen }) {
+  if (appie()) return dimkolom(d0, { soort, pictogram, deel, zeg, bij, tik, sleepbaar, ring })
   if (amethist() && !hoog) return tegel(d0, { soort, pictogram, deel, zeg, bij, tik, sleepbaar, ring, knoppen })
   const vul = el('div', { class: 'vul' }), cijfer = el('b')
   const vlak = el('div', { class: `kolom ${soort}`, tabindex: 0, role: sleepbaar ? 'slider' : 'button', 'aria-label': d0.naam, ...(sleepbaar && { 'aria-valuemin': 0, 'aria-valuemax': 100 }) }, vul, cijfer, ...(ring ? [] : [eigenIcoon(d0, pictogram)]))
@@ -409,6 +411,7 @@ function schermkolom(d) {
   })
   const doe = (waarde, naam, label) => knoppen?.keuzes.some(k => k.id === waarde) ? [knop(naam, `${d.naam} ${label}`, () => zet(d, 'windowcoverings_state', waarde))] : []
   const drie = [...doe('up', 'omhoog', t('omhoog')), ...doe('idle', 'stop', t('stoppen')), ...doe('down', 'omlaag', t('omlaag'))]
+  if (appie()) return knoppentegel(d, drie)
   if (amethist()) return tegel(d, { pictogram: 'zonwering', deel: () => 0, zeg: () => '', knoppen: drie })
   const vlak = el('div', { class: 'kolom vast' }, el('div', { class: 'knoppen' }, ...drie), eigenIcoon(d, 'zonwering'))
   return { id: d.id, el: el('div', { class: 'kolomvak' }, vlak, el('p', {}, el('span', {}, d.naam), el('span', { class: 'stil' }, d.waar))), bij: x => vlak.classList.toggle('weg', !x.beschikbaar) }
@@ -437,7 +440,7 @@ function lampkaart() {
     },
   }
   let vlak, balk, aanuit
-  if (porselein()) {
+  if (appie()) { balk = lampenblok(klein, { ...veeg, tik: () => ga('lamp') }); vlak = balk.el } else if (porselein()) {
     balk = capsule(t('Lampen'), t('Lampen'), 'lamp', klein, { ...veeg, tik: () => ga('lamp') })
     vlak = balk.el
   } else if (amethist()) {
@@ -485,6 +488,7 @@ function standknoppen(d0) {
 /** `alleen`: de enige thermostaat op zijn scherm. Die is groot, met zijn standen als knoppen naast elkaar als dat past. */
 function klimaatkaart(d0, uitgebreid, alleen) {
   const s = 'target_temperature', o = d0.opties[s]
+  if (appie()) return warmteblok(d0)
   if (stijl() === 'amethist' || porselein()) return draaikaart(d0, uitgebreid, alleen)
   const vak = el('div')
   vak.innerHTML = '<svg viewBox="0 0 250 236" fill="none" stroke-width="16" stroke-linecap="round"><defs><linearGradient id="portal" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#b801d4"/><stop offset=".55" stop-color="#ff0046"/><stop offset="1" stop-color="#ff7f00"/></linearGradient></defs><path d="M54 196A100 100 0 1 1 196 196" stroke="#fff" stroke-opacity=".13"/><path class="boog" d="M54 196A100 100 0 1 1 196 196" stroke="url(#portal)" pathLength="100"/><text x="128" y="144" text-anchor="middle" stroke="none"></text>' + pijltjes(125, 82, 168) + '</svg>'
@@ -610,6 +614,7 @@ function voortgang() {
 }
 
 function speelkaart(d0) {
+  if (appie()) return spelerblok(d0)
   const volume = volumebalk(d0), ver = porselein() && voortgang(), titel = el('h2'), wie = el('p', { class: 'stil' }), knoppen = spelerknoppen(d0), beeld = hoes()
   const open = () => { speaker = d0.id; ga('speaker') }, veegt = amethist() && d0.opties.volume_set
   const naar = el('button', { class: `naar${veegt ? ' veegvlak' : ''}`, 'aria-label': t('Muziek openen'), ...(!veegt && { onclick: open }) })
@@ -719,6 +724,7 @@ function camerakaart(d, beeld) {
 
 function pil(d, kleur, pictogram, onclick, stand2) {
   const klein = el('small')
+  if (appie()) { const b = blokje(d.naam, eigenIcoon(d, pictogram || 'mood'), { onclick, klein }); if (!klein.textContent) tekst(klein, d.soort === 'flow' ? t('Flow') : t('Mood')); return { id: d.id, el: b.el, bij(x) { stand2?.(x, b.el, klein); b.el.classList.toggle('weg', !x.beschikbaar) } } }
   if (amethist() || porselein()) pictogram ||= 'mood'
   const e = el('button', { class: 'pil', onclick }, pictogram ? kuil(eigenIcoon(d, pictogram), { kleur }) : el('i', { kleur }), el('span', {}, el('span', {}, d.naam), klein))
   return { id: d.id, el: e, bij(x) { stand2?.(x, e, klein); e.classList.toggle('weg', !x.beschikbaar) } }
@@ -752,6 +758,7 @@ async function haalAgenda() {
   werkBij()
 }
 function bladerNaar(m) { maand = m; dag = m === agenda.vandaag.slice(0, 7) ? agenda.vandaag : `${m}-01`; haalAgenda(); werkBij() }
+const kiesDag = d => { if (d.slice(0, 7) !== maand) bladerNaar(d.slice(0, 7)); dag = d; opnieuw() }
 const inWoorden = (d, vorm) => new Intl.DateTimeFormat(notatie(), { timeZone: 'UTC', ...vorm }).format(new Date(d))
 
 function maandkaart() {
@@ -791,9 +798,15 @@ const WEEK = Array.from({ length: 7 }, (_, i) => (regio.weekbegin + i) % 7), dag
 
 /** Waar het geluid vandaan komt. Niet elk scherm heeft een luidspreker: dan speelt een flow in Homey het af. Alleen flows die bij deze plek staan. */
 function klankkeuze(soort) {
+  const velden = klankvelden(soort)
+  if (!velden) return el('p', { class: 'stil klanktip' }, t('Heeft dit scherm geen geluid? Laat dan een speaker in huis klinken met een flow uit Homey. Hoe dat moet staat bij Instellingen, Geluid.'))
+  return el('div', { class: 'klank' }, ...velden.map(({ naam, keuze }) => el('label', {}, el('span', {}, naam), keuze)))
+}
+/** De twee keuzelijsten: het geluid zelf en wat er na Stop of Klaar gebeurt. Null zonder flows om uit te kiezen. */
+function klankvelden(soort) {
   const flows = beeld ? vanSoort('flow') : [], k = klank[soort]
-  if (!flows.length && !k.flow && !k.naStop) return el('p', { class: 'stil klanktip' }, t('Heeft dit scherm geen geluid? Laat dan een speaker in huis klinken met een flow uit Homey. Hoe dat moet staat bij Instellingen, Geluid.'))
-  const keuze = (wat, naam, leeg) => {
+  if (!flows.length && !k.flow && !k.naStop) return null
+  const veld = (wat, naam, leeg) => {
     const was = k[wat], lijst = was && !flows.some(d => d.id === was.id) ? [was, ...flows] : flows
     const s = el('select', { 'aria-label': naam, onchange: () => {
       const d = lijst.find(x => x.id === s.value)
@@ -801,30 +814,40 @@ function klankkeuze(soort) {
       localStorage.setItem('klank', JSON.stringify(klank)); tips()
     } }, el('option', { value: '' }, leeg), ...lijst.map(d => el('option', { value: d.id }, d.naam)))
     s.value = was?.id ?? ''
-    return el('label', {}, el('span', {}, naam), s)
+    return { naam, keuze: s }
   }
-  return el('div', { class: 'klank' }, keuze('flow', t('Geluid'), metLuidspreker() ? t('Dit scherm') : t('Geen geluid')), keuze('naStop', soort === 'wekker' ? t('Bij Stop') : t('Bij Klaar'), t('Geen flow')))
+  return [veld('flow', t('Geluid'), metLuidspreker() ? t('Dit scherm') : t('Geen geluid')), veld('naStop', soort === 'wekker' ? t('Bij Stop') : t('Bij Klaar'), t('Geen flow'))]
 }
 
+/** Op welke dagen een wekker gaat. Een rij dagen achter elkaar wordt "maandag t/m vrijdag". */
+function wekdagen({ dagen, klaar }, vorm = 'long') {
+  const ja = WEEK.filter(d => dagen.includes(d)), naam = d => dagnaam(d, vorm)
+  if (!ja.length) return klaar === hier.dag ? t('morgen, één keer') : t('vandaag, één keer')
+  if (ja.length === 7) return t('elke dag')
+  return ja.length > 2 && WEEK.indexOf(ja.at(-1)) - WEEK.indexOf(ja[0]) === ja.length - 1 ? t('{van} t/m {tot}', { van: naam(ja[0]), tot: naam(ja.at(-1)) }) : ja.map(naam).join(', ')
+}
 function wekkerscherm() {
-  const knopAan = el('button', { class: 'portal', onclick: () => wek.snooze ? (bewaarWekker({ snooze: null }), tips(), werkBij()) : zetWekker({ aan: !wek.aan }) }), uitleg = el('p', { class: 'stil' })
+  const knopAan = el('button', { class: 'portal', onclick: () => wek.snooze ? (bewaarWekkers({ snooze: null }), tips(), werkBij()) : zetWekker({ aan: !wek.lijst[welke].aan }) })
+  const weg = el('button', { class: 'glasknop', onclick: () => { wisWekker(welke); welke = 0; werkBij() } }, t('Verwijderen'))
   const cijfers = (naam, stap, van, max) => {
-    const getal = el('strong')
+    const getal = el('strong'), schuifOp = erbij => zetWekker({ tijd: schuifTijd(wek.lijst[welke].tijd, erbij) })
     // Vegen over het cijfer kan ook: omhoog is later.
-    schuif(getal, { rek: 2, van: () => van() / max, tijdens: w => { const erbij = Math.round(w * max / (stap % 60 || 1)) * (stap % 60 || 1) - van(); if (erbij) zetWekker({ tijd: schuifTijd(wek.tijd, stap === 60 ? erbij * 60 : erbij) }) } })
-    return { getal, el: el('div', {}, knop('omhoog', t('{naam} later', { naam }), () => zetWekker({ tijd: schuifTijd(wek.tijd, stap) })), getal, knop('omlaag', t('{naam} eerder', { naam }), () => zetWekker({ tijd: schuifTijd(wek.tijd, -stap) }))) }
+    schuif(getal, { rek: 2, van: () => van() / max, tijdens: w => { const erbij = Math.round(w * max / (stap % 60 || 1)) * (stap % 60 || 1) - van(); if (erbij) schuifOp(stap === 60 ? erbij * 60 : erbij) } })
+    return { getal, el: el('div', {}, knop('omhoog', t('{naam} later', { naam }), () => schuifOp(stap)), getal, knop('omlaag', t('{naam} eerder', { naam }), () => schuifOp(-stap))) }
   }
-  const uur = cijfers(t('Uur'), 60, () => Number(wek.tijd.slice(0, 2)), 23), minuut = cijfers(t('Minuten'), 5, () => Number(wek.tijd.slice(3)), 55)
+  const uur = cijfers(t('Uur'), 60, () => Number(wek.lijst[welke].tijd.slice(0, 2)), 23), minuut = cijfers(t('Minuten'), 5, () => Number(wek.lijst[welke].tijd.slice(3)), 55)
   const dagdeel = el('small', { class: 'dagdeel' })
-  const dagen = WEEK.map(d => el('button', { 'aria-label': dagnaam(d), onclick: () => zetWekker({ dagen: wek.dagen.includes(d) ? wek.dagen.filter(x => x !== d) : [...wek.dagen, d] }) }, dagnaam(d, 'short')))
+  const dagen = WEEK.map(d => el('button', { 'aria-label': dagnaam(d), onclick: () => { const nu = wek.lijst[welke].dagen; zetWekker({ dagen: nu.includes(d) ? nu.filter(x => x !== d) : [...nu, d] }) } }, dagnaam(d, 'short')))
+  const keuzes = wek.lijst.map((_, i) => { const tijd = el('span'), klein = el('small'); return { tijd, klein, el: el('button', { 'aria-pressed': i === welke, kleur: 'var(--portal)', onclick: () => { welke = i; werkBij() } }, tijd, klein) } })
   kaarten.push({ id: 'wekker', bij() {
-    const [getal, half = ''] = klokTekst(wek.tijd).split(' ')
-    tekst(uur.getal, getal.split(':')[0]); tekst(minuut.getal, wek.tijd.slice(3)); tekst(dagdeel, half); dagdeel.hidden = !half; tekst(knopAan, wek.snooze ? t('Snooze uit') : wek.aan ? t('Zet uit') : t('Zet aan'))
-    dagen.forEach((b, i) => b.setAttribute('aria-pressed', wek.dagen.includes(WEEK[i])))
-    const wanneer = wek.dagen.length === 7 ? t('elke dag') : wek.dagen.length ? t('elke {dagen}', { dagen: WEEK.filter(d => wek.dagen.includes(d)).map(d => dagnaam(d)).join(', ') }) : wek.klaar === hier.dag ? t('morgen, één keer') : t('vandaag, één keer')
-    tekst(uitleg, wek.snooze ? t('Gaat om {tijd} weer af.', { tijd: klokTekst(wek.snooze.tijd) }) : wek.aan ? t('Gaat af om {tijd}: {wanneer}.', { tijd: klokTekst(wek.tijd), wanneer }) : t('De wekker staat uit.'))
+    const { tijd, dagen: gekozen, aan } = wek.lijst[welke], [getal, half = ''] = klokTekst(tijd).split(' ')
+    tekst(uur.getal, getal.split(':')[0]); tekst(minuut.getal, tijd.slice(3)); tekst(dagdeel, half); dagdeel.hidden = !half; tekst(knopAan, wek.snooze ? t('Snooze uit') : aan ? t('Zet uit') : t('Zet aan'))
+    dagen.forEach((b, i) => b.setAttribute('aria-pressed', gekozen.includes(WEEK[i])))
+    keuzes.forEach((k, i) => { const w = wek.lijst[i]; tekst(k.tijd, klokTekst(w.tijd)); tekst(k.klein, w.aan ? wekdagen(w, 'short') : t('Uit')) })
   } })
-  return [el('div', { class: `wek` }, el('div', { class: 'cijfers' }, uur.el, el('b', {}, ':'), minuut.el, dagdeel), el('div', { class: 'weekdagen' }, ...dagen), klankkeuze('wekker'), knopAan, uitleg)]
+  const erbij = el('button', { 'aria-label': t('Nieuwe wekker'), onclick: () => { welke = wek.lijst.length; bewaarWekkers({ lijst: leesWekkers({ lijst: [...wek.lijst, {}] }).lijst }); werkBij() } }, el('span', {}, '+'))
+  return [el('div', { class: 'wek' }, el('div', { class: 'kamers wekkers' }, ...keuzes.map(k => k.el), erbij), el('div', { class: 'cijfers' }, uur.el, el('b', {}, ':'), minuut.el, dagdeel), el('div', { class: 'weekdagen' }, ...dagen), klankkeuze('wekker'),
+    el('div', { class: 'acties' }, knopAan, ...(wek.lijst.length > 1 ? [weg] : [])))]
 }
 
 const buiten = g => `${Math.round(warmte(g))}°`
@@ -936,7 +959,7 @@ function energiescherm() {
   const elke = setInterval(haal, 5000)
   kaarten.push({ id: 'stroom', bij() {}, stop: () => clearInterval(elke) })
   vul(); haal()
-  return [el('div', { class: 'energie' }, tegels, el('div', { class: 'kaart verloop' }, el('div', { class: 'balk' }, uitleg, el('div', { class: 'acties' }, ...keuzes)), vlak, as))]
+  return [el('div', { class: 'energie' }, tegels, el('div', { class: `kaart verloop${appie() ? ' huis' : ''}` }, ...(appie() ? [el('h1', {}, t('Energie'))] : []), el('div', { class: 'balk' }, uitleg, el('div', { class: 'acties' }, ...keuzes)), vlak, as))]
 }
 
 /** Houdt een vak bij met wat de sensoren zeggen; `maak` krijgt de delen en geeft wat erin komt. */
@@ -1090,6 +1113,7 @@ function klimaatblad(d0, lucht) {
 
 function thuisIndeling(lijst, knoppen) {
   if (!lijst.length && !knoppen.length) return [leeg(beeld.thuisUit.length ? t('Hier staat niets, want in de instellingen is bij Startscherm bijna alles uitgezet. Onderaan vind je alles nog wel.') : t('Hier is nog niets te bedienen. Zet apparaten bij deze plek op de instelpagina van HomeyView, of kies een andere plek.'))]
+  if (appie()) return thuisAppie(lijst, knoppen)
   if (porselein()) return thuisPorselein(lijst, knoppen)
   const klimaat = amethist() && lijst.find(k => k.el.classList.contains('draaikaart'))
   // De thermostaat is de grootste en staat vooraan; de rest komt ernaast, of staand eronder.
@@ -1099,7 +1123,7 @@ function thuisIndeling(lijst, knoppen) {
 }
 
 const SCHERM = {
-  agenda: () => !document.body.classList.contains('met-agenda') ? [leeg(t('Er is nog geen agenda.')), el('button', { class: 'portal', onclick: () => { location.href = '/koppelen' } }, t('Agenda toevoegen'))] : agenda ? [el('div', { class: 'agenda' }, maandkaart(), dagkaart())] : [leeg(agendaStuk ? t('De agenda is nu niet bereikbaar.') : t('Laden…'))],
+  agenda: () => !document.body.classList.contains('met-agenda') ? [leeg(t('Er is nog geen agenda.')), el('button', { class: 'portal', onclick: () => { location.href = '/koppelen' } }, t('Agenda toevoegen'))] : agenda ? appie() ? agendablad() : [el('div', { class: 'agenda' }, maandkaart(), dagkaart())] : [leeg(agendaStuk ? t('De agenda is nu niet bereikbaar.') : t('Laden…'))],
   thuis() {
     const zelf = beeld.thuis.map(id => id === 'lamp' ? vanSoort('lamp').length && { soort: 'lamp' } : ding(id)).filter(Boolean)
     if (zelf.length) {
@@ -1128,10 +1152,10 @@ const SCHERM = {
   stroom: energiescherm,
   vertrek: () => beeld.plek?.id === heelHuis() ? vertrekscherm() : [leeg(t('Laden…'))],
   timer() {
-    const rest = el('strong'), stop = el('button', { class: 'portal', onclick: () => { zetTimer(0); werkBij() } }, t('Stop'))
-    const erbij = m => el('button', { class: 'tijd', onclick: () => { zetTimer(Math.max(eind, Date.now()) + m * 60_000); geluid(); werkBij() } }, t('+{n} min', { n: m }))
-    kaarten.push({ id: 'timer', bij() { tekst(rest, restTijd(eind ? eind - Date.now() : 0)); stop.hidden = !eind } })
-    return [el('div', { class: 'timer' }, rest, el('div', {}, ...[1, 5, 10, 30].map(erbij)), klankkeuze('klaar'), stop)]
+    const rest = el('strong'), stop = el('button', { class: 'portal', onclick: () => { zetTimer(0); werkBij() } }, t('Stop')), pauze = el('button', { class: 'glasknop', onclick: pauzeer })
+    const onder = el('div', { class: 'onder' }, pauze, stop)
+    kaarten.push({ id: 'timer', bij() { tekst(rest, restTijd(timerRest())); onder.hidden = !timerRest(); tekst(pauze, rust ? t('Verder') : t('Pauze')) } })
+    return [el('div', { class: 'timer' }, rest, el('div', {}, ...[1, 5, 10, 30].map(m => el('button', { class: 'tijd', onclick: () => erbij(m) }, t('+{n} min', { n: m })))), klankkeuze('klaar'), onder)]
   },
   plekken() {
     const vast = localStorage.getItem('plek'), anders = beeld.plek && beeld.plek.id !== vast
@@ -1162,10 +1186,12 @@ function naarLos(t) {
   if (t === 'agenda') { maand = dag = ''; agenda = null; haalAgenda() }
   ga(t)
 }
+const gaNaar = t => LOS[t] ? naarLos(t) : ga(t)
 function ga(naar) {
   if (naar === 'vertrek' && plek !== heelHuis()) { plekVoor = plek; kies(heelHuis()) }
   else if (naar !== 'vertrek' && plekVoor) { const terug = plekVoor; plekVoor = null; kies(terug) }
-  tab = naar; blad = false; kleurlamp = null; deurlijst = false; opbouw = ''; werkBij()
+  if (appie()) kamer = null // daar is één kamer een blad dieper, geen keuze die blijft staan
+  tab = naar; blad = false; kleurlamp = null; deurlijst = false; welke = 0; allesDicht(); opbouw = ''; werkBij()
 }
 
 /** Bouwt alleen opnieuw op als er iets bijkomt of verdwijnt; anders krijgen de bestaande kaarten hun nieuwe stand.
@@ -1180,10 +1206,10 @@ function werkBij() {
   if (tab !== 'plekken' && !LOS[tab] && !tabs.includes(tab)) tab = 'thuis'
   const kan = beeld?.bereikt && verbonden, toon = LOS[tab] && tab !== 'vertrek' ? tab : !kan ? 'weg' : !beeld.plek && tab !== 'veilig' ? 'plekken' : tab
   const speelt = toon === 'thuis' && beeld.dingen.filter(d => d.soort === 'speaker' && d.waarden.speaker_playing).map(d => d.id)
-  const vorm = JSON.stringify([stijl(), toon, toon === 'vertrek' && beeld.plek.id, kamer, kleurlamp, deurlijst, Boolean(beeld?.lucht?.length), localStorage.getItem('kleurkeuze'), beeld?.thuis, beeld?.thuisUit, beeld?.thuisCamera, toon === 'agenda' && [maand, dag, agenda, agendaStuk], toon === 'weer' && [weer, hier.dag, new Date().getHours()], plek, speelt, tabs, localStorage.getItem('plek'), toon === 'plekken' && [beeld.plaatsen, beeld.kanMensen], beeld?.dingen.map(d => [d.id, d.naam, d.waar, d.beschikbaar, d.opties])])
+  const vorm = JSON.stringify([stijl(), toon, toon === 'vertrek' && beeld.plek.id, kamer, kleurlamp, deurlijst, Boolean(beeld?.lucht?.length), localStorage.getItem('kleurkeuze'), beeld?.thuis, beeld?.thuisUit, beeld?.thuisCamera, toon === 'agenda' && [maand, dag, agenda, agendaStuk], toon === 'weer' && [weer, hier.dag, new Date().getHours()], toon === 'wekker' && [welke, wek.lijst.length], appie() && Boolean(weer), plek, speelt, tabs, localStorage.getItem('plek'), toon === 'plekken' && [beeld.plaatsen, beeld.kanMensen], beeld?.dingen.map(d => [d.id, d.naam, d.waar, d.beschikbaar, d.opties])])
   if (vorm !== opbouw) {
     opbouw = vorm; ruimOp()
-    $('vel').replaceChildren(...toon === 'weg' ? [kop(t('Geen verbinding')), leeg(t('Homey is nu niet bereikbaar. Het paneel probeert het vanzelf opnieuw; de foto\'s lopen gewoon door.'))] : SCHERM[toon]())
+    $('vel').replaceChildren(...toon === 'weg' ? [kop(t('Geen verbinding')), leeg(t('Homey is nu niet bereikbaar. Het paneel probeert het vanzelf opnieuw; de foto\'s lopen gewoon door.'))] : (appie() && APPIE[toon] || SCHERM[toon])())
     $('dok').replaceChildren(...tabs.map(t => el('button', { 'data-tab': t, 'aria-current': t === toon, onclick: () => ga(t) }, kuil(icoon(TABS[t][1]), { kleur: TABS[t][2] }), el('span', {}, TABS[t][0]))))
     document.querySelector('.kamers [aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }
@@ -1191,9 +1217,9 @@ function werkBij() {
   $('agendaknop').setAttribute('aria-pressed', toon === 'agenda'); $('wekkerknop').setAttribute('aria-pressed', toon === 'wekker'); $('plekknop').setAttribute('aria-pressed', toon === 'plekken')
   for (const t in LOS) $(LOS[t]).setAttribute('aria-pressed', toon === t)
   for (const k of kaarten) { k.bij(beeld?.dingen.find(d => d.id === k.id)); if (open) k.start?.() }
-  zetIcoon($('timerknop').firstElementChild, 'timer'); $('timerknop').firstElementChild.hidden = Boolean(eind)
-  tekst($('timerknop').lastElementChild, eind ? restTijd(eind - Date.now()) : '')
-  $('timerknop').setAttribute('aria-label', `${t('Timer')}${eind ? ` ${restTijd(eind - Date.now())}` : ''}`)
+  zetIcoon($('timerknop').firstElementChild, 'timer'); $('timerknop').firstElementChild.hidden = Boolean(timerRest())
+  tekst($('timerknop').lastElementChild, timerRest() ? restTijd(timerRest()) : '')
+  $('timerknop').setAttribute('aria-label', `${t('Timer')}${timerRest() ? ` ${restTijd(timerRest())}` : ''}`)
   tekst($('pleknaam'), beeld?.plek?.naam ?? t('Kies een plek'))
   $('plek').hidden = !kan
   const regels = kan && beeld.plek ? [...zin(), [t('Ga je weg?'), 'weggaan']] : [], was = JSON.stringify(regels)
@@ -1235,7 +1261,7 @@ function opent(naar = 'thuis') {
   herstart()
 }
 function sluit() {
-  open = false; film = null; belFilm = false; clearTimeout(belEinde); blad = false; speaker = null; kamer = null; kleurlamp = null; plekVoor = null; ruimOp(); over()
+  open = false; film = null; belFilm = false; clearTimeout(belEinde); blad = false; speaker = null; kamer = null; kleurlamp = null; plekVoor = null; allesDicht(); ruimOp(); over()
   tab = 'thuis'; opbouw = ''; setTimeout(() => { if (!open) werkBij() }, 500) // na het uitfaden
   clearTimeout(wekker)
   $('menu').inert = true
@@ -1313,10 +1339,10 @@ function tips() {
   const bedompt = verbonden && beeld?.bereikt && inRust('lucht') ? (beeld.lucht ?? []).filter(k => k.luchten) : []
   lijst.push(...(bedompt.length > 2 ? [t('{n} kamers: tijd om te luchten', { n: bedompt.length })] : bedompt.map(k => t('{naam}: tijd om te luchten', { naam: k.naam }))).map(r => ['lucht', r]))
   if (Date.now() - contact > STIL) lijst.push(['los', verbonden ? t('Geen verbinding met Homey') : t('Geen verbinding met de server')])
-  if (eind) lijst.push(['los tijd', t('Timer {tijd}', { tijd: restTijd(eind - Date.now()) })])
+  if (timerRest()) lijst.push(['los tijd', rust ? t('Timer op pauze, nog {tijd}', { tijd: restTijd(rust) }) : t('Timer {tijd}', { tijd: restTijd(timerRest()) })])
   if (metLuidspreker() && stilKeuze().hand && stilNu()) lijst.push(['los dempt', t('Stil tot {tijd}', { tijd: klokTekst(stilKeuze().tot) })])
   if (wek.snooze) lijst.push(['los bel', t('De wekker gaat om {tijd} weer af', { tijd: klokTekst(wek.snooze.tijd) })])
-  if ((wek.aan || wek.snooze) && !klank.wekker.flow && (!metLuidspreker() || !luid() || !magKlinken())) lijst.push(['los bel', !metLuidspreker() ? t('De wekker heeft geen geluid: kies er een flow bij') : luid() ? t('Tik op het scherm, anders heeft de wekker geen geluid') : t('Het volume staat op nul: de wekker geeft geen geluid')])
+  if ((metWekker() || wek.snooze) && !klank.wekker.flow && (!metLuidspreker() || !luid() || !magKlinken())) lijst.push(['los bel', !metLuidspreker() ? t('De wekker heeft geen geluid: kies er een flow bij') : luid() ? t('Tik op het scherm, anders heeft de wekker geen geluid') : t('Het volume staat op nul: de wekker geeft geen geluid')])
   const [brief, ...rest] = teLezen(), om = brief && hier.tijd && klokTekst(schuifTijd(hier.tijd, Math.floor(brief.op / 60_000) - Math.floor((Date.now() - verschil) / 60_000)))
   const vorm = JSON.stringify([lijst, brief?.id, om, rest.length])
   if ($('tips').dataset.vorm === vorm) return
@@ -1362,8 +1388,8 @@ function over() {
     speel('alarm', true); piep = setInterval(() => speel('alarm', true), 2000)
     stil = setTimeout(() => { clearInterval(piep); stilte() }, KLINKT.wekker)
   } else if (gaatAf) {
-    const wekt = gaatAf === 'wekker'
-    o.replaceChildren(el('strong', { role: 'alert' }, wekt ? klokTekst(klinkt.tijd) : t('Tijd is om')), klankregel, ...(wekt ? [dicht(t('Nog {n} minuten', { n: SNOOZE }), snooze)] : []), dicht(wekt ? t('Stop') : t('Klaar'), () => { gaatAf = ''; klankStop() }))
+    const wekt = gaatAf === 'wekker', [cijfers, dagdeel] = (wekt ? klokTekst(klinkt.tijd) : '').split(' ')
+    o.replaceChildren(el('strong', { role: 'alert' }, ...(wekt ? [cijfers, ...(dagdeel ? [' ', el('small', {}, dagdeel)] : [])] : [t('Tijd is om')])), klankregel, ...(wekt ? [dicht(t('Nog {n} minuten', { n: SNOOZE }), snooze)] : []), dicht(wekt ? t('Stop') : t('Klaar'), () => { gaatAf = ''; klankStop() }))
     // Met een flow piept het scherm alleen zolang die nog niet gestart is.
     const soort = gaatAf
     geluid(); if (!klank[soort].flow) speel(soort)
@@ -1374,14 +1400,28 @@ function over() {
   else o.replaceChildren()
 }
 
-/** Bewaard op het scherm: de instellingen openen of herladen mag een timer niet wissen. */
-function zetTimer(t) { eind = t; localStorage.setItem('timer', t) }
+/** Op pauze is `eind` nul en staat in `rust` wat er nog over is; `duur` is de hele tijd. Bewaard op het scherm: de instellingen openen of herladen mag een timer niet wissen. */
+let { rust = 0, duur = 0 } = JSON.parse(localStorage.getItem('timerstand')) ?? {}
+const timerRest = () => rust || (eind && Math.max(1, eind - Date.now())) // tot hij echt afgaat is hij niet klaar
+function zetTimer(rest, opPauze = false) {
+  duur = rest && Math.max(timerRest() && duur, rest)
+  eind = opPauze ? 0 : rest && Date.now() + rest; rust = opPauze ? rest : 0
+  localStorage.setItem('timer', eind); localStorage.setItem('timerstand', JSON.stringify({ rust, duur }))
+}
+function erbij(m) { zetTimer(timerRest() + m * 60_000, rust > 0); geluid(); werkBij() }
+function pauzeer() { zetTimer(timerRest(), !rust); geluid(); werkBij() }
 
-/** Eén wekker per scherm. Alles wordt meteen bewaard, want het menu sluit vanzelf. */
-let wek = { tijd: '07:00', dagen: [], aan: false, klaar: '', ...JSON.parse(localStorage.getItem('wekker')) }, hier = { dag: '', tijd: '' }, weer = null
-function bewaarWekker(nieuw) { wek = { ...wek, ...nieuw }; localStorage.setItem('wekker', JSON.stringify(wek)) }
+/** De wekkers van dit scherm; `welke` staat open. Alles wordt meteen bewaard, want het menu sluit vanzelf. */
+let wek = leesWekkers(JSON.parse(localStorage.getItem('wekker'))), welke = 0, hier = { dag: '', tijd: '' }, weer = null, donkerBuiten = false
+const metWekker = () => wek.lijst.some(w => w.aan)
+function bewaarWekkers(nieuw) { wek = { ...wek, ...nieuw }; localStorage.setItem('wekker', JSON.stringify(wek)) }
 /** Een tijd die vandaag al voorbij is, geldt pas morgen. */
-function zetWekker(nieuw) { bewaarWekker(nieuw); bewaarWekker({ klaar: hier.tijd >= wek.tijd ? hier.dag : '' }); geluid(); werkBij() }
+function zetWekker(nieuw, nr = welke) {
+  const w = { ...wek.lijst[nr], ...nieuw }
+  w.klaar = hier.tijd >= w.tijd ? hier.dag : ''
+  bewaarWekkers({ lijst: wek.lijst.map((x, i) => i === nr ? w : x) }); geluid(); werkBij()
+}
+const wisWekker = nr => bewaarWekkers(leesWekkers({ ...wek, lijst: wek.lijst.filter((_, i) => i !== nr) }))
 /** Per scherm: welke flow het geluid geeft bij de wekker en bij de timer, en welke het weer stopt. */
 const klank = { wekker: {}, klaar: {}, ...JSON.parse(localStorage.getItem('klank')) }
 const klankregel = el('p'), wachtKlank = () => new Promise(klaar => setTimeout(klaar, 5000))
@@ -1393,7 +1433,7 @@ const onthoud = k => k ? localStorage.setItem('klinkt', JSON.stringify(k)) : loc
 /** Wekker of timer gaat af. De flow blijft geprobeerd worden tot hij start of iemand hem stopt. */
 function gaAf(soort) {
   klankStop()
-  if (soort === 'wekker') bewaarWekker({ snooze: null })
+  if (soort === 'wekker') bewaarWekkers({ snooze: null })
   klinkt = { soort, loopt: false, sinds: Date.now(), tijd: hier.tijd }
   klink()
 }
@@ -1414,7 +1454,7 @@ function klankStop() {
   klankrij = klankrij.then(() => houVol(startFlow(naStop), () => nog-- > 0, wachtKlank)).then(goed => { if (!klinkt) onthoud(); if (!goed) meld(t('{naam} lukte niet', { naam: naStop.naam })) })
 }
 function snooze() {
-  bewaarWekker({ snooze: { om: Date.now() + SNOOZE * 60_000, tijd: schuifTijd(hier.tijd, SNOOZE) } })
+  bewaarWekkers({ snooze: { om: Date.now() + SNOOZE * 60_000, tijd: schuifTijd(hier.tijd, SNOOZE) } })
   gaatAf = ''; klankStop(); tips()
 }
 /** Na herladen: ga verder waar hij was, of stop de muziek als het intussen te lang duurt. */
@@ -1425,13 +1465,14 @@ function klinkVerder() {
   else klink()
 }
 /** Elke seconde, met dag en tijd in de tijdzone van de server. */
-export function tikMenu(dag, tijd, nieuwWeer) {
+export function tikMenu(dag, tijd, nieuwWeer, zon) {
   if (!hier.tijd) setTimeout(tips) // een bericht dat er al stond krijgt nu zijn tijd
-  hier = { dag, tijd }; weer = nieuwWeer
-  if (wekkerGaat(wek, dag, tijd)) { bewaarWekker({ klaar: dag, aan: wek.dagen.length > 0 }); gaAf('wekker') }
+  hier = { dag, tijd }; weer = nieuwWeer; donkerBuiten = zon ? Date.now() < zon.op || Date.now() > zon.onder : weer?.beeld === 'maan'
+  const na = laatAfgaan(wek.lijst, dag, tijd)
+  if (na) { bewaarWekkers({ lijst: na }); gaAf('wekker') }
   else if (wek.snooze && Date.now() >= wek.snooze.om) {
     if (snoozeGaat(wek.snooze, Date.now())) gaAf('wekker')
-    else bewaarWekker({ snooze: null })
+    else bewaarWekkers({ snooze: null })
   }
   toonStil()
   const donker = !document.body.classList.contains('dag'), kunst = $('weerkunst')
@@ -1499,7 +1540,7 @@ function vegen(volgendeFoto) {
   const vel = $('vel'), rustig = matchMedia('(prefers-reduced-motion: reduce)')
   let veeg = null, net = false
   const doel = stap => {
-    if (tab === 'agenda') return agenda && (() => bladerNaar(schuifMaand(maand, stap)))
+    if (tab === 'agenda') return agenda && (() => appie() ? bladerAgenda(stap) : bladerNaar(schuifMaand(maand, stap)))
     const tabs = [...$('dok').children].map(b => b.dataset.tab), i = tabs.indexOf(tab)
     return i >= 0 && tabs[i + stap] && (() => ga(tabs[i + stap]))
   }
@@ -1590,14 +1631,16 @@ export function startMenu(maakAchtergrond, volgendeFoto, wissel) {
     else if (open && e.key === 'Escape') sluit()
   })
   for (const s of ['pointerdown', 'pointermove', 'keydown', 'change']) document.addEventListener(s, herstart, { passive: true })
-  document.addEventListener('pointerdown', () => { if (eind || wek.aan) geluid() }, { passive: true }) // na herladen mag geluid pas weer na een tik
+  document.addEventListener('pointerdown', () => { if (eind || metWekker()) geluid() }, { passive: true }) // na herladen mag geluid pas weer na een tik
+  new MutationObserver(l => { if (appie() && l.some(m => [...m.addedNodes].some(n => n.nodeType === 1))) glazen() }).observe($('vel'), { childList: true, subtree: true })
+  new ResizeObserver(() => { if (appie()) glazen() }).observe($('vel'))
   for (const s of ['pointerdown', 'keydown']) document.addEventListener(s, () => { aangeraakt = Date.now() }, { passive: true })
   document.addEventListener('contextmenu', e => e.preventDefault()) // lang indrukken op Android
   // Is dit geen beheeradres, dan vraagt de server eerst de pincode. Zonder verbinding blijft het menu staan.
   $('stil').addEventListener('click', wisselStil)
   $('instellen').addEventListener('click', () => fetch('/api/koppelen').then(() => { location.href = '/instellingen?scherm' }, () => {}))
   for (const t in LOS) $(LOS[t]).addEventListener('click', () => tab === t ? ga('thuis') : naarLos(t))
-  if (wek.aan) geluid() // lukt alleen als de browser geluid zonder tik toestaat; anders staat het bij de tips
+  if (metWekker()) geluid() // lukt alleen als de browser geluid zonder tik toestaat; anders staat het bij de tips
   setInterval(tips, 10_000)
   // Wie bij de deurbel het scherm aanraakt, wil langer kijken.
   $('over').addEventListener('pointerdown', () => { if (belFilm) { clearTimeout(belEinde); belEinde = setTimeout(filmDicht, 4 * BELTIJD) } })
@@ -1612,3 +1655,10 @@ export function startMenu(maakAchtergrond, volgendeFoto, wissel) {
   kies(localStorage.getItem('plek'))
   klinkVerder()
 }
+
+// Het thema Appie (appie.js) bouwt zijn eigen schermen met dezelfde onderdelen.
+/** Alles opnieuw opbouwen, als er in Appie iets anders open staat. */
+const opnieuw = () => { opbouw = ''; werkBij() }
+const kiesKamer = id => { kamer = id; opnieuw() }
+const kiesSpeaker = id => { speaker = id; opnieuw() }
+export { AANUIT, agenda, agendaStuk, bladerNaar, dag, deelVan, kamer, kiesDag, kiesKamer, kleurbare, kleurring, kleurscherm, lampkolom, maand, scherm, schermkolom, schakel, start, beeld, bewaarWekkers, buiten, camerakaart, dagnaam, ding, DOET, donkerBuiten, duur, ECO, eigenIcoon, el, erbij, gaNaar, graden, hier, hoes, icoon, inWoorden, kaarten, kiesSpeaker, klankvelden, knop, kortUur, LIVE, meld, muziek, opnieuw, pauzeer, procent, rust, sensorvak, speaker, spelerknoppen, stand, standenVan, standknoppen, tekst, timerRest, vak, vanSoort, veegtGraden, wat, weer, weerplaat, wek, wekdagen, WEEK, wisWekker, zet, zetTimer, zetWekker }

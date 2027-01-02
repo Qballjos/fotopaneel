@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sensordelen, isBleek, kleurVan, opWiel, schermkleur, vanWiel, anderStil, isStil, fotosAdres, fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
+import { laatAfgaan, leesWekkers, sensordelen, isBleek, kleurVan, opWiel, schermkleur, vanWiel, anderStil, isStil, fotosAdres, fotosBijKlok, houVol, snoozeGaat, kiesPaar, schuifTijd, wekkerGaat, berichten, pasMensen, straksTekst, ipToegestaan, kiesFoto, isNacht, fotoDatum, weergave, weerbeeld, alsDeel, vanDeel, lampDeel, restTijd, speeltijd } from '../public/regels.js'
 
 test('stil: met de knop, elke dag, en allebei door elkaar', () => {
   const om = t => Date.parse(`2026-12-31T${t}:00Z`), s = { elke: false, van: '22:00', tot: '07:00', hand: null }, uur = 3_600_000
@@ -182,6 +182,16 @@ test('flow voor geluid: blijft proberen tot het lukt, en stopt zodra er op Stop 
   assert.deepEqual([n, mis], [3, 2])
   let gestopt = false
   assert.equal(await houVol(async () => { throw new Error() }, () => !gestopt, async () => { gestopt = true }), false)
+})
+
+test('wekkers: de ene wekker van vroeger blijft staan, en twee op dezelfde tijd gaan samen af', () => {
+  const di = '2026-12-29', oud = { tijd: '06:30', dagen: [2], aan: true, klaar: '2026-12-28', snooze: { om: 5, tijd: '06:40' } }
+  assert.deepEqual(leesWekkers(oud), { lijst: [{ tijd: '06:30', dagen: [2], aan: true, klaar: '2026-12-28' }], snooze: { om: 5, tijd: '06:40' } })
+  assert.deepEqual(leesWekkers(null), { lijst: [{ tijd: '07:00', dagen: [], aan: false, klaar: '' }], snooze: null })
+  assert.deepEqual(leesWekkers({ lijst: [], snooze: null }), leesWekkers(null))
+  const lijst = [leesWekkers(oud).lijst[0], { tijd: '06:30', dagen: [], aan: true, klaar: '' }, { tijd: '09:00', dagen: [], aan: true, klaar: di }], na = laatAfgaan(lijst, di, '06:30')
+  assert.deepEqual(na.map(w => [w.aan, w.klaar]), [[true, di], [false, di], [true, di]])
+  assert.equal(laatAfgaan(na, di, '06:31'), null)
 })
 
 test('snooze: gaat af op tijd en tot een uur te laat', () => {

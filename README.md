@@ -16,6 +16,7 @@ A photo frame for your home that also controls your Homey. When idle, it shows y
 | ![Music with large cover art and a volume bar](docs/beeld/en/muziek.webp) | ![Calendar in light colors](docs/beeld/en/agenda.webp) |
 | ![Two portrait photos side by side](docs/beeld/en/paar.webp) | ![Night mode with dark red digits](docs/beeld/nacht.webp) |
 | ![The Amethyst theme: dark, with an illuminated dial](docs/beeld/en/amethist.webp) | ![The Porcelain theme: soft blue relief](docs/beeld/en/porselein.webp) |
+| ![The Appie theme: large glass tiles with the menu on the left](docs/beeld/en/appie.webp) | ![Weather with the hours and days ahead](docs/beeld/en/weer.webp) |
 
 The images show a fictional home.
 
@@ -27,8 +28,8 @@ The images show a fictional home.
 | **Controls** | Lights, blinds, climate, music, moods, flows and switches, per room |
 | **Security** | Cameras side by side, doors and windows, motion, and the doorbell on screen |
 | **Energy** | Usage, solar panels, and electricity prices for today and tomorrow |
-| **Around the house** | Calendar, weather, alarm clock, timer, messages, household members and "Heading out?" |
-| **Appearance** | Three themes, light and dark, landscape and portrait |
+| **Around the house** | Calendar, weather, alarms, timer, messages, household members and "Heading out?" |
+| **Appearance** | Four themes, light and dark, landscape and portrait |
 | **Languages** | Dutch, English, German, French and Spanish |
 
 **What do you need?**

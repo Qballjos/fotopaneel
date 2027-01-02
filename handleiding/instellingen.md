@@ -26,6 +26,7 @@ Bij Instellingen, Thema kies je het thema van het menu, met een voorbeeld van el
 - **HomeyView** is het begin: doorzichtige kaarten over je foto. De kleuren zijn donker, licht of automatisch.
 - **Amethist** is altijd donker, met verlichte knoppen en de thermostaat als draaiknop. Lampen en speakers hebben een balkje dat je opzij schuift; omhoog en omlaag vegen over een lampkaart werkt ook.
 - **Porselein** is zacht reliëf in blauw: wat aan staat is ingedrukt. Lampen en volume zijn staande capsules. Met de schuif met de zon en de maan wissel je tussen licht en donker. Staan de kleuren op automatisch, dan geldt je keuze tot de zon er zelf bij is, of tot het scherm opnieuw laadt.
+- **Appie** heeft grote glazen tegels en het menu links. Wit betekent aan. Lampen en zonwering staan per kamer bij elkaar: een tik op het icoon zet iets aan of uit, een tik op de naam zet de grote schuif ernaast, en het rondje op die schuif opent de kleuren. Een tik op de naam van een kamer laat alleen die kamer zien. De agenda toont een week met de afspraken van één dag; veeg opzij voor een andere week, of tik op de pijl voor de hele maand. Bij Klimaat opent het rondje rechtsonder de standen van de thermostaat. Onder het voorbeeld kies je de achtergrond: Steen, Blad, Golf, Boog of een eigen foto van je scherm. Bij een lichte foto maakt het scherm het glas donkerder, zodat de tekst leesbaar blijft.
 
 De temperatuur verander je in elk thema door over de thermostaat omhoog of omlaag te vegen. In Amethist en Porselein kun je ook aan de rand draaien.
 

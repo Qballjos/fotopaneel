@@ -48,10 +48,17 @@
           <p id="stijl-homeyview" hidden>Doorzichtige kaarten over je eigen foto.</p>
           <p id="stijl-amethist" hidden>Amethist is altijd donker, met verlichte knoppen en een grote draaiknop voor de thermostaat.</p>
           <p id="stijl-porselein" hidden>Porselein is zacht reliëf in blauw. Met de schuif in het menu wissel je tussen licht en donker.</p>
+          <p id="stijl-appie" hidden>Grote glazen tegels op een rustige achtergrond. Aan is wit, en dimmen doe je op de tegel zelf.</p>
           <fieldset id="kleuren" aria-label="Kleuren"><label><input type="radio" name="thema" value="donker"><img src="/iconen/vol/maan.svg" alt="">Donker</label><label><input type="radio" name="thema" value="licht"><img src="/iconen/vol/zon.svg" alt="">Licht</label><label><input type="radio" name="thema" value="automatisch"><img src="/iconen/vol/helft.svg" alt="">Met de zon mee</label></fieldset>
         </div>
       </div>
       <p id="themauitleg" hidden>Homey geeft geen locatie, dus de zonsondergang is niet bekend. Tot die er is, blijft automatisch donker.</p>
+      <div id="grondvak" hidden>
+        <h3>Achtergrond</h3>
+        <fieldset id="gronden" class="beeldkeuze" aria-label="Achtergrond"></fieldset>
+        <p id="geengrond" hidden>Er zijn nog geen foto's. Zet ze eerst op het scherm, bij Foto's.</p>
+        <fieldset id="grondfotos" class="beeldkeuze" aria-label="Eigen foto" hidden></fieldset>
+      </div>
       <fieldset id="stijl" class="beeldkeuze" aria-label="Thema"></fieldset>
     </section>
     <section id="klokdeel" hidden>

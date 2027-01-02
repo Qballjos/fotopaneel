@@ -21,7 +21,7 @@ Niet elk scherm heeft een luidspreker. Laat dan een speaker in huis klinken, met
 1. Maak in Homey een flow. Als: "Deze Flow is gestart". Dan: zet het volume van je speaker en laat hem iets afspelen.
 2. Speelt hij door, zoals bij muziek? Maak dan nog zo'n flow die de speaker stopt.
 3. Zet de flows aan bij Instellingen, Apparaten per kamer, Flows, bij de plek van het scherm, en sla op.
-4. Tik op het scherm op de tijd voor de wekker, of links op het klokje voor de timer. Kies je flows bij Geluid en bij Stop of Klaar. Dat geldt per scherm.
+4. Tik op het scherm op de tijd voor de wekker (in Appie op de ronde klok bij Thuis), of links op het klokje voor de timer. Kies je flows bij Geluid en bij Stop of Klaar. Dat geldt per scherm.
 
 Start de flow niet, dan probeert het scherm het elke 5 seconden opnieuw en staat dat in beeld. Is Homey of de server weg, dan is er dus geen geluid: zet voor iets belangrijks ook een andere wekker.
 

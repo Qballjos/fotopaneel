@@ -11,7 +11,7 @@ const vraag = new URLSearchParams(location.search), taal = ['en', 'de', 'fr', 'e
 const w = s => kolom < 0 ? s : woorden[s][kolom]
 const land = navigator.language.match(new RegExp(`^${taal}-([A-Z]{2})$`))?.[1] // een Nederlander met een Engelse browser wil geen AM en PM
 const bewaar = (k, v) => { try { localStorage.setItem(k, v) } catch { /* dan de standaard */ } }
-bewaar('scherm', JSON.stringify({ taal, regio: land ?? { en: 'GB', de: 'DE', fr: 'FR', es: 'ES', nl: 'NL' }[taal], stijl: vraag.get('stijl') ?? 'homeyview', thema: vraag.get('thema') ?? 'donker', klok: 'foto', albums: null }))
+bewaar('scherm', JSON.stringify({ taal, regio: land ?? { en: 'GB', de: 'DE', fr: 'FR', es: 'ES', nl: 'NL' }[taal], stijl: vraag.get('stijl') ?? 'homeyview', thema: vraag.get('thema') ?? 'donker', achtergrond: vraag.get('achtergrond') ?? 'steen', klok: 'foto', albums: null }))
 for (const [k, v] of Object.entries({ plek: 'huis', beweging: 'aan', 'beeld-dag': 1, 'beeld-avond': 1, 'beeld-warmte': 0 })) bewaar(k, v)
 Number.prototype.unref = function () { return this } // homey.js is voor Node, waar setTimeout een ding met unref geeft
 
@@ -70,8 +70,8 @@ function weer() {
     dagen: [[13, 23, 'zon'], [14, 24, 'zon'], [15, 22, 'half'], [13, 18, 'regen'], [12, 19, 'wolk'], [14, 23, 'zon'], [15, 25, 'zon']].map(([min, max, beeld], i) => ({ dag: dag(begin(i)), min, max, beeld })),
   }
 }
-const AFSPRAKEN = [['Tandarts', 0, 0, '14:30', '15:00', '#0a84ff'], ['Eten met Sam', 0, 0, '18:30', '21:00', '#30d158'], ['Papier aan de straat', 1, 1, null, null, '#ff9f0a'], ['Weekend weg', 3, 5, null, null, '#30d158'], ['Papier aan de straat', 15, 15, null, null, '#ff9f0a'], ...[-20, -13, -6, 1, 8, 15, 22].map(n => ['Boodschappen', n, n, '10:00', '11:00', '#0a84ff'])]
-  .map(([titel, n, tot, van, totUur, kleur]) => ({ titel: w(titel), plaats: '', dag: dag(begin(n)), totDag: dag(begin(tot)), van, tot: totUur, kleur })).sort((a, b) => a.dag.localeCompare(b.dag) || (a.van ?? '').localeCompare(b.van ?? ''))
+const AFSPRAKEN = [['Tandarts', 0, 0, '14:30', '15:00', '#0a84ff'], ['Eten met Sam', 0, 0, '18:30', '21:00', '#30d158'], ['Papier aan de straat', 1, 1, null, null, '#ff9f0a'], ['Weekend weg', 3, 5, null, null, '#30d158'], ['Papier aan de straat', 15, 15, null, null, '#ff9f0a'], ...[-20, -13, -6, 1, 8, 15, 22].map(n => ['Boodschappen', n, n, '10:00', '11:00', '#0a84ff', true])]
+  .map(([titel, n, tot, van, totUur, kleur, reeks]) => ({ titel: w(titel), plaats: '', dag: dag(begin(n)), totDag: dag(begin(tot)), van, tot: totUur, kleur, reeks })).sort((a, b) => a.dag.localeCompare(b.dag) || (a.van ?? '').localeCompare(b.van ?? ''))
 function straks() {
   const [eerste] = AFSPRAKEN.filter(a => a.van).map(a => ({ titel: a.titel, kleur: a.kleur, begin: +new Date(`${a.dag}T${a.van}`) })).filter(a => a.begin > nu()).sort((a, b) => a.begin - b.begin)
   return eerste ?? null
@@ -90,7 +90,7 @@ const FOTOS = [['rots', 1920, 1200, 'In de bergen', '2025-07-14'], ['meer', 1920
 let berichten = [{ id: 'bericht-1', tekst: w('De was is klaar'), op: nu() - 3 * MIN }]
 const schermen = new Set(), vertel = () => { for (const s of schermen) s() }
 const GET = {
-  '/api/status': () => ({ versie: 'demo', leeg: false, fotos: 'demo', agenda: true, straks: straks(), klok: 'foto', stijl: 'homeyview', thema: 'donker', zon: { op: +begin() + 6 * UUR, onder: +begin() + 21.5 * UUR }, fotoSeconden: 30, nachtVan: '00:00', nachtTot: '00:00', tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone, weer: weer() }),
+  '/api/status': () => ({ versie: 'demo', leeg: false, fotos: 'demo', agenda: true, straks: straks(), klok: 'foto', stijl: 'homeyview', thema: 'donker', achtergrond: 'steen', zon: { op: +begin() + 6 * UUR, onder: +begin() + 21.5 * UUR }, fotoSeconden: 30, nachtVan: '00:00', nachtTot: '00:00', tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone, weer: weer() }),
   '/api/fotos': () => FOTOS, '/api/energie': energie,
   '/api/agenda': q => ({ maand: q.get('maand') ?? dag(begin()).slice(0, 7), vandaag: dag(begin()), afspraken: AFSPRAKEN, gemist: 0, inloggen: false }),
 }

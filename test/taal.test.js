@@ -54,7 +54,7 @@ test('een bestaande installatie blijft Nederlands, een nieuwe volgt de browser',
 })
 
 test("een thema verandert bij het openen de tekstkleur van de hele pagina niet: dan tekent een oud scherm de cijfers achter het menu opnieuw", () => {
-  for (const thema of ['amethist', 'porselein']) {
+  for (const thema of ['amethist', 'porselein', 'appie']) {
     const css = readFileSync(new URL(`../public/${thema}.css`, import.meta.url), 'utf8')
     assert.doesNotMatch(css, new RegExp(`\\.${thema}(\\.\\w+)*\\.open\\s*\\{`), thema)
   }

@@ -124,3 +124,6 @@ body.porselein { --inkt: 132 176 251 !important; --vlak: linear-gradient(165deg,
 body.porselein.dag { --inkt: 63 105 174 !important; --vlak: linear-gradient(160deg, #dfe9f5, #d8e3f1); --veld: linear-gradient(165deg, #d3dfee, #e0e9f6); --lijn: #7f9ccb; --rustig: #4f6fa3; --op: linear-gradient(165deg, #e3ebf7, #d8e3f2); --blauw: linear-gradient(170deg, #4d7cc0, #4472b4); --rim: 0 0 0 1px rgb(127 156 203 / .55); --bol: 0 6px 11px -1px rgb(58 92 165 / .42), -3px -4px 9px rgb(255 255 255 / .8), inset 1.5px 2px 2px rgb(255 255 255 / .9); background: #e3ebf7 }
 .porselein button:not(.stil) { background: var(--blauw) }
 .porselein :is(button.stil, .knop) { background: var(--op) }
+/* Het thema Appie */
+body.appie { --inkt: 255 255 255 !important; --vlak: rgb(255 255 255 / .13); --veld: rgb(0 0 0 / .24); --lijn: rgb(255 255 255 / .3); --rustig: rgb(255 255 255 / .85); --rim: inset 0 0 0 1px rgb(255 255 255 / .16), inset 0 1.5px 1px rgb(255 255 255 / .4); background: var(--waas-achter) center / cover fixed, #5d544e }
+.appie button:not(.stil) { color: #2b2522; background: #fbf9f7 }

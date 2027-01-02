@@ -219,8 +219,52 @@ export function themakleuren(n) {
 /** Het thema van het menu. Dit scherm kiest zelf; anders geldt wat de server in de pagina zette. */
 export const stijl = () => vanScherm().stijl ?? document.documentElement.dataset.stijl
 
+/** De achtergronden van het thema Appie, met de kleur die door het glas heen schijnt: overdag en in het donker. Zelf gemaakt. */
+export const ACHTERGRONDEN = { steen: ['#80746b', '#342e2a'], blad: ['#3b6a5f', '#17332e'], golf: ['#4a5cab', '#0f1648'], boog: ['#a85a30', '#411509'] }
+/** Een van de vier, of `foto:` met het nummer van een eigen foto. */
+export const achtergrond = () => vanScherm().achtergrond ?? document.documentElement.dataset.achtergrond ?? 'steen'
+/** Zet de achtergrond van Appie klaar, met een vervaagde uitvoering voor de glazen tegels (--gl) en een nog zachtere achter het menu (--waas-achter).
+ * Eén keer uitrekenen op klein formaat: echt vervagen tijdens het bedienen trekt een oud scherm niet. */
+async function zetAchtergrond(dag) {
+  const gekozen = achtergrond(), staand = innerHeight > innerWidth, vorm = [gekozen, dag, innerWidth, innerHeight].join()
+  if (vorm === grond && !(opnieuwOm && Date.now() > opnieuwOm)) return
+  opnieuwOm = 0
+  grond = vorm
+  let foto = gekozen.startsWith('foto:') && gekozen.slice(5)
+  const maat = staand ? [innerWidth / innerHeight * 320, 320] : [320, innerHeight / innerWidth * 320]
+  const laad = async src => { const i = new Image(); i.src = src; await i.decode(); return i }
+  const eigen = naam => `/achtergronden/${naam}-${dag ? 'licht' : 'donker'}${staand ? '-staand' : ''}.webp`
+  let adres = foto ? `/foto/${foto}` : eigen(gekozen), img
+  const kleuren = ACHTERGRONDEN[gekozen]
+  try { img = await laad(adres) } catch { foto = false; opnieuwOm = Date.now() + 60_000; adres = eigen('steen'); img = await laad(adres).catch(() => null) } // die foto is er niet meer, of Immich is even weg
+  if (!img || grond !== vorm) return
+  const maak = async (straal, deel) => {
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), [b, h] = [c.width, c.height] = maat.map(Math.round)
+    const schaal = Math.max(b / img.naturalWidth, h / img.naturalHeight), w = img.naturalWidth * schaal, l = img.naturalHeight * schaal, teken = () => g.drawImage(img, (b - w) / 2, (h - l) / 2, w, l)
+    teken()
+    let basis = (kleuren ?? ACHTERGRONDEN.steen)[dag ? 0 : 1], helder = 1
+    if (foto) {
+      // Witte letters moeten op elke foto te lezen zijn: het lichtste stuk van de foto bepaalt hoe donker het glas wordt.
+      g.filter = 'blur(14px)'; teken()
+      const p = g.getImageData(0, 0, b, h).data, som = [0, 0, 0]
+      let licht = 1
+      for (let i = 0; i < p.length; i += 4) { for (let o = 0; o < 3; o++) som[o] += p[i + o]; licht = Math.max(licht, p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) }
+      const gem = som.map(x => x / (p.length / 4))
+      helder = Math.min(1, (dag ? 130 : 66) / licht); basis = `rgb(${gem.map(x => Math.round(x * helder * .75))})`
+    }
+    g.filter = `blur(${straal}px) brightness(${helder})`; teken()
+    g.filter = 'none'; g.globalAlpha = 1 - deel; g.fillStyle = basis; g.fillRect(0, 0, b, h)
+    return URL.createObjectURL(await new Promise(klaar => c.toBlob(klaar)))
+  }
+  const [glas, waas] = await Promise.all([maak(2.3, .7), maak(10, .6)]), stijl = document.body.style
+  if (grond !== vorm) return
+  for (const k of ['--gl', '--waas-achter']) { const was = stijl.getPropertyValue(k).match(/blob:[^"')]+/)?.[0]; if (was) setTimeout(() => URL.revokeObjectURL(was), 2000) }
+  stijl.setProperty('--bg', `url("${adres}")`); stijl.setProperty('--gl', `url("${glas}")`); stijl.setProperty('--waas-achter', `url("${waas}")`)
+  document.body.classList.toggle('metgrondfoto', Boolean(foto))
+}
+
 /** `tegen`: met de zon-maanschuif anders gekozen dan automatisch nu is. Dat geldt tot de zon er zelf bij is. */
-let gekleurd = null, tegen = null
+let gekleurd = null, tegen = null, grond = '', opnieuwOm = 0
 export function wisselLicht(thema) {
   const licht = !document.body.classList.contains('dag')
   if (thema === 'automatisch') tegen = licht
@@ -231,7 +275,8 @@ export function kleurPagina(thema, zon, nu) {
   const s = stijl()
   let n = Math.round(duister(s === 'amethist' ? 'donker' : thema, zon, nu) * 240) / 240 // Amethist is altijd donker
   if (tegen !== null && s === 'porselein' && thema === 'automatisch') { if (n < .5 === tegen) tegen = null; else n = tegen ? 0 : 1 }
-  for (const x of ['amethist', 'porselein']) document.body.classList.toggle(x, s === x)
+  for (const x of ['amethist', 'porselein', 'appie']) document.body.classList.toggle(x, s === x)
+  if (s === 'appie') zetAchtergrond(n < .5)
   if (n === gekleurd) return
   gekleurd = n
   const { dag, ...kleuren } = themakleuren(n)
@@ -258,6 +303,18 @@ export async function houVol(doe, nog, wacht, mis) {
 export function wekkerGaat({ aan, tijd, dagen, klaar }, dag, nu) {
   const laat = minuten(nu) - minuten(tijd)
   return aan && klaar !== dag && laat >= 0 && laat < 60 && (!dagen.length || dagen.includes(new Date(dag).getUTCDay()))
+}
+
+const WEKKER = { tijd: '07:00', dagen: [], aan: false, klaar: '' }
+/** Alle wekkers van dit scherm; er is er altijd minstens één. Vroeger was er maar één, zonder lijst: die wordt de eerste. */
+export function leesWekkers(bewaard) {
+  const { lijst, snooze = null, ...oud } = bewaard ?? {}
+  return { lijst: (lijst?.length ? lijst : [oud]).map(w => ({ ...WEKKER, ...w })), snooze }
+}
+/** De lijst nadat de wekkers van nu zijn afgegaan, of null als er geen af moet. Twee op dezelfde tijd gaan samen. */
+export function laatAfgaan(lijst, dag, nu) {
+  const gaan = lijst.filter(w => wekkerGaat(w, dag, nu))
+  return gaan.length ? lijst.map(w => gaan.includes(w) ? { ...w, klaar: dag, aan: w.dagen.length > 0 } : w) : null
 }
 
 /** Moet de wekker na snooze weer af? Net als de wekker zelf tot een uur te laat, want het scherm kan uit geweest zijn. */
@@ -289,7 +346,7 @@ export function anderStil(s, tijd, nu) {
 export const werktZichBij = () => localStorage.getItem('bijwerken') !== 'nee'
 
 /** Wat elk scherm zelf onthoudt. Wat het nog niet koos, komt van de server. */
-export const VAN_SCHERM = ['taal', 'regio', 'klok', 'stijl', 'thema', 'albums', 'fotoSeconden', 'nachtVan', 'nachtTot', 'thuisUit', 'thuisCamera']
+export const VAN_SCHERM = ['taal', 'regio', 'klok', 'stijl', 'thema', 'achtergrond', 'albums', 'fotoSeconden', 'nachtVan', 'nachtTot', 'thuisUit', 'thuisCamera']
 export const vanScherm = () => { try { return JSON.parse(localStorage.getItem('scherm')) ?? {} } catch { return {} } }
 export const zetVanScherm = nieuw => localStorage.setItem('scherm', JSON.stringify({ ...vanScherm(), ...nieuw }))
 /** Het adres van de foto's voor dit scherm. Een lege naam betekent: bewust geen album. */

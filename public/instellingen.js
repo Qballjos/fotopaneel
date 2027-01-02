@@ -129,7 +129,7 @@ function thuisCameras() {
   }))
 }
 
-const STIJLEN = { homeyview: 'HomeyView', amethist: t('Amethist'), porselein: t('Porselein') }
+const STIJLEN = { homeyview: 'HomeyView', amethist: t('Amethist'), porselein: t('Porselein'), appie: 'Appie' }
 const KLEUREN = { donker: t('Donker'), licht: t('Licht'), automatisch: t('Met de zon mee') }
 /** Het echte menu van een verzonnen huis, in dit thema en deze taal. */
 const themabeeld = (stijl, dag) => `/themas/${geldt.taal}/${stijl}${stijl === 'amethist' ? '' : dag ? '-licht' : '-donker'}${HIER && matchMedia('(orientation: portrait)').matches ? '-staand' : ''}.webp`
@@ -204,6 +204,7 @@ function toon() {
     $(k).value = keuzes[k] ?? ''
     $(k).addEventListener('change', () => { keuzes[k] = $(k).value || null; if (HIER) setTimeout(() => location.reload()) }) // eerst bewaren
   }
+  let bijGrond = () => {}
   const bijThema = () => {
     kleurPagina(keuzes.thema, alles.zon, Date.now())
     const donker = keuzes.stijl === 'amethist', dag = duister(keuzes.thema, alles.zon, Date.now()) < .5
@@ -212,6 +213,7 @@ function toon() {
     for (const s of Object.keys(STIJLEN)) $(`stijl-${s}`).hidden = keuzes.stijl !== s
     // Alleen wat verandert, want dit loopt elke vijf seconden mee met de zon.
     for (const [i, s] of [[$('voorbeeld'), keuzes.stijl], ...Object.keys(STIJLEN).map((s, n) => [voorbeelden()[n], s])]) { const src = themabeeld(s, dag); if (i.getAttribute('src') !== src) i.src = src }
+    bijGrond(dag)
     $('themauitleg').hidden = donker || keuzes.thema !== 'automatisch' || Boolean(alles.zon)
   }
   keuzes.stijl ??= 'homeyview'; keuzes.thema ??= 'donker'
@@ -226,6 +228,51 @@ function toon() {
   $('stijl').addEventListener('change', e => { keuzes.stijl = e.target.value; setTimeout(bijThema) }) // eerst bewaren
   for (const v of document.querySelectorAll('[name=thema]')) v.checked = v.value === keuzes.thema
   $('kleuren').addEventListener('change', e => { keuzes.thema = e.target.value; bijThema() })
+  keuzes.achtergrond ??= 'steen'
+  const staat = staand ? '-staand' : ''
+  const grondkeuze = (naam, id, tekst) => {
+    const l = document.createElement('label'), v = document.createElement('input'), beeld = document.createElement('span'), i = document.createElement('img')
+    v.type = 'radio'; v.name = naam; v.value = id; i.alt = ''; i.loading = 'lazy'; i.onerror = () => i.remove(); beeld.className = 'voorbeeld'; beeld.append(i)
+    l.append(v, beeld, tekst)
+    return [l, i, v]
+  }
+  const gronden = { steen: t('Steen'), blad: t('Blad'), golf: t('Golf'), boog: t('Boog'), foto: t('Eigen foto') }
+  const rij = Object.entries(gronden).map(([id, naam]) => [id, ...grondkeuze('grond', id, naam)])
+  $('gronden').append(...rij.map(r => r[1]))
+  let fotos = null
+  const haalFotos = async () => {
+    fotos ??= (async () => (await (await fetch(HIER ? fotosAdres(keuzes) : '/api/fotos')).json()).slice(0, 60))().catch(() => [])
+    return Array.isArray(fotos = await fotos) ? fotos : []
+  }
+  bijGrond = async dag => {
+    const eigen = keuzes.achtergrond.startsWith('foto:')
+    $('grondvak').hidden = keuzes.stijl !== 'appie'
+    if ($('grondvak').hidden) return
+    for (const [id, , i, v] of rij) {
+      v.checked = id === (eigen ? 'foto' : keuzes.achtergrond)
+      const src = id !== 'foto' ? `/achtergronden/${id}-${dag ? 'licht' : 'donker'}${staat}.webp` : eigen ? `/foto/${keuzes.achtergrond.slice(5)}/klein` : ''
+      if (src && i.getAttribute('src') !== src) i.src = src
+    }
+    $('grondfotos').hidden = !eigen
+    if (eigen) await bouwFotos()
+  }
+  const bouwFotos = async () => {
+    const lijst = await haalFotos()
+    if (!$('grondfotos').children.length) $('grondfotos').append(...lijst.map((f, n) => {
+      const [l, i, v] = grondkeuze('grondfoto', `foto:${f.id}`, '')
+      i.src = `/foto/${f.id}/klein`; v.checked = v.value === keuzes.achtergrond; v.setAttribute('aria-label', t('Eigen foto {n}', { n: n + 1 }))
+      return l
+    }))
+  }
+  $('gronden').addEventListener('change', async e => {
+    $('geengrond').hidden = true
+    if (e.target.value !== 'foto') { keuzes.achtergrond = e.target.value; for (const v of document.querySelectorAll('[name=grondfoto]')) v.checked = false; return void setTimeout(bijThema) } // eerst bewaren
+    await bouwFotos()
+    const eerste = $('grondfotos').querySelector('input')
+    if (eerste) eerste.click()
+    else { $('geengrond').hidden = false; bijThema() }
+  })
+  $('grondfotos').addEventListener('change', e => { keuzes.achtergrond = e.target.value; setTimeout(bijThema) })
   bijThema()
   setInterval(bijThema, 5000)
   $('klok').addEventListener('change', () => { keuzes.klok = gekozenKlok(); bijKlok() })

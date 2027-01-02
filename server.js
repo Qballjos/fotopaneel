@@ -31,16 +31,16 @@ const VERVERS = 10 * 60_000, OPNIEUW = 30_000, WEER_GELDIG = 2 * 60 * 60_000, WA
 const PRODUCT = JSON.parse(readFileSync(new URL('product.json', import.meta.url)))
 
 const SOORT = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', svg: 'image/svg+xml', ttf: 'font/ttf', webp: 'image/webp', apk: 'application/vnd.android.package-archive' }
-const KLOKKEN = ['foto', 'hoek', 'kleur', 'wijzers', ...Object.keys(GETEKEND)], OP_THUIS = ['lamp', 'klimaat', 'camera', 'speaker', 'mood'], THEMAS = ['donker', 'licht', 'automatisch'], STIJLEN = ['homeyview', 'amethist', 'porselein']
+const KLOKKEN = ['foto', 'hoek', 'kleur', 'wijzers', ...Object.keys(GETEKEND)], OP_THUIS = ['lamp', 'klimaat', 'camera', 'speaker', 'mood'], THEMAS = ['donker', 'licht', 'automatisch'], STIJLEN = ['homeyview', 'amethist', 'porselein', 'appie'], ACHTERGROND = /^(steen|blad|golf|boog|foto:[\w-]{1,80})$/
 const BESTANDEN = Object.fromEntries([
   ['/', 'index.html'],
   ['/instellingen', 'instellingen.html'],
   ['/koppelen', 'koppelen.html'],
   ['/telefoon', 'telefoon.html'],
   ['/begin', 'begin.html'],
-  ...['logo.svg', 'stijl.css', 'start.js', 'taal.js', ...Object.keys(TALEN).filter(t => t !== 'nl').map(t => `talen/${t}.js`), 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'piep.js', 'schuif.js', 'dimmer.js', 'menu.js', 'menu.css', 'amethist.css', 'porselein.css', 'montserrat.ttf', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'begin.js', 'telefoon.js', 'koppel.css', 'inter.ttf', 'homeyview.apk',
-    ...['lamp', 'zonwering', 'klimaat', 'mood', 'flow', 'speaker', 'schakelaar', 'camera', 'timer', 'huis', 'kruis', 'omhoog', 'omlaag', 'stop', 'vorig', 'volgend', 'speel', 'pauze', 'schudden', 'herhaal', 'herhaal-een', 'volume', 'kast', 'instellen', 'terug', 'deur', 'batterij', 'bel', 'belstil', 'los', 'slaapt', 'stroom', 'golf', 'foto', 'taal', 'beweging', 'bericht', ...['bel', 'belstil', 'blad', 'camera', 'flow', 'helder', 'huis', 'instellen', 'klimaat', 'lamp', 'mood', 'pauze', 'schakelaar', 'speaker', 'speel', 'stroom', 'timer', 'vlam', 'vlok', 'volgend', 'volume', 'vorig', 'zonwering'].map(b => `lijn/${b}`), ...['agenda', 'bel', 'blad', 'huis', 'instellen', 'kast', 'klimaat', 'lamp', 'maan', 'mood', 'pauze', 'plek', 'speaker', 'stroom', 'timer', 'vlam', 'vlok', 'volgend', 'volume', 'vorig', 'zon', 'helft', 'zonwering'].map(b => `vol/${b}`)].map(b => `iconen/${b}.svg`), ...['zon', 'maan', 'half', 'wolk', 'regen', 'sneeuw', ...['zon', 'maan', 'half', 'halfmaan', 'wolk', 'regen', 'sneeuw'].map(b => `vol/${b}`)].map(b => `weer/${b}.svg`),
-    ...['homeyview-donker', 'homeyview-licht', 'amethist', 'porselein-donker', 'porselein-licht'].flatMap(b => Object.keys(TALEN).flatMap(t => [`themas/${t}/${b}.webp`, `themas/${t}/${b}-staand.webp`]))].map(b => ['/' + b, b]),
+  ...['logo.svg', 'stijl.css', 'start.js', 'taal.js', ...Object.keys(TALEN).filter(t => t !== 'nl').map(t => `talen/${t}.js`), 'app.js', 'klok.js', 'klokken.js', 'regels.js', 'piep.js', 'schuif.js', 'dimmer.js', 'menu.js', 'menu.css', 'amethist.css', 'porselein.css', 'appie.css', 'appie.js', 'montserrat.ttf', 'instellingen.js', 'instellingen.css', 'koppelen.js', 'begin.js', 'telefoon.js', 'koppel.css', 'inter.ttf', 'homeyview.apk',
+    ...['lamp', 'zonwering', 'klimaat', 'mood', 'flow', 'speaker', 'schakelaar', 'camera', 'timer', 'huis', 'kruis', 'omhoog', 'omlaag', 'stop', 'vorig', 'volgend', 'speel', 'pauze', 'schudden', 'herhaal', 'herhaal-een', 'volume', 'kast', 'instellen', 'terug', 'deur', 'batterij', 'bel', 'belstil', 'los', 'slaapt', 'stroom', 'golf', 'foto', 'taal', 'beweging', 'bericht', ...['bel', 'belstil', 'blad', 'camera', 'flow', 'helder', 'huis', 'instellen', 'klimaat', 'lamp', 'mood', 'pauze', 'schakelaar', 'speaker', 'speel', 'stroom', 'timer', 'vlam', 'vlok', 'volgend', 'volume', 'vorig', 'zonwering'].map(b => `lijn/${b}`), ...['agenda', 'bel', 'blad', 'huis', 'instellen', 'kast', 'klimaat', 'lamp', 'maan', 'mood', 'pauze', 'plek', 'speaker', 'stroom', 'timer', 'vlam', 'vlok', 'volgend', 'volume', 'vorig', 'zon', 'helft', 'zonwering', 'camera-dicht', 'thuis-oranje'].map(b => `vol/${b}`)].map(b => `iconen/${b}.svg`), ...['zon', 'maan', 'half', 'wolk', 'regen', 'sneeuw', ...['zon', 'maan', 'half', 'halfmaan', 'wolk', 'regen', 'sneeuw'].map(b => `vol/${b}`)].map(b => `weer/${b}.svg`), ...['zon', 'half', 'wolk', 'regen', 'sneeuw', 'nacht', 'nachtwolk'].map(b => `weer/lucht-${b}.webp`), ...['steen', 'blad', 'golf', 'boog'].flatMap(b => ['licht', 'donker'].flatMap(k => [`achtergronden/${b}-${k}.webp`, `achtergronden/${b}-${k}-staand.webp`])),
+    ...['homeyview-donker', 'homeyview-licht', 'amethist', 'porselein-donker', 'porselein-licht', 'appie-donker', 'appie-licht'].flatMap(b => Object.keys(TALEN).flatMap(t => [`themas/${t}/${b}.webp`, `themas/${t}/${b}-staand.webp`]))].map(b => ['/' + b, b]),
 ])
 
 /** Verandert als de pagina's veranderen: open schermen laden zich dan zelf opnieuw. */
@@ -95,13 +95,13 @@ export function controleerKeuzes(k) {
   const plaatsen = Object.entries(k.plaatsen).map(([id, v]) => [id, metThuis(v)])
   if (plaatsen.length > 500 || plaatsen.some(([id, v]) => !v || !/^[\w-]{1,64}$/.test(id) || id === '__proto__')) return null
   const klok = k.klok ?? 'foto' // bestanden van vóór de klokkeuze
-  const thema = k.thema ?? 'donker', stijl = k.stijl ?? 'homeyview', thuisUit = k.thuisUit ?? []
-  if (!KLOKKEN.includes(klok) || !THEMAS.includes(thema) || !STIJLEN.includes(stijl) || !Array.isArray(thuisUit) || !thuisUit.every(s => OP_THUIS.includes(s))) return null
+  const thema = k.thema ?? 'donker', stijl = k.stijl ?? 'homeyview', achtergrond = k.achtergrond ?? 'steen', thuisUit = k.thuisUit ?? []
+  if (!KLOKKEN.includes(klok) || !THEMAS.includes(thema) || !STIJLEN.includes(stijl) || !(typeof achtergrond === 'string' && ACHTERGROND.test(achtergrond)) || !Array.isArray(thuisUit) || !thuisUit.every(s => OP_THUIS.includes(s))) return null
   if (k.thuisCamera !== undefined && !(typeof k.thuisCamera === 'string' && /^[\w-]{1,64}$/.test(k.thuisCamera))) return null
   // Bestanden van vóór de taalkeuze waren altijd Nederlands. Null: de taal van de browser en de regio van de tijdzone.
   const taal = k.taal === undefined ? 'nl' : k.taal, regio = k.regio ?? null
   if (!(taal === null || (typeof taal === 'string' && Object.hasOwn(TALEN, taal))) || !(regio === null || (typeof regio === 'string' && /^[A-Z]{2}$/.test(regio)))) return null
-  return { albums: k.albums, taal, regio, klok, stijl, thema, fotoSeconden: k.fotoSeconden, nachtVan: k.nachtVan, nachtTot: k.nachtTot, huis: vink(k.huis), thuisUit, thuisCamera: k.thuisCamera, plaatsen: Object.fromEntries(plaatsen) }
+  return { albums: k.albums, taal, regio, klok, stijl, thema, achtergrond, fotoSeconden: k.fotoSeconden, nachtVan: k.nachtVan, nachtTot: k.nachtTot, huis: vink(k.huis), thuisUit, thuisCamera: k.thuisCamera, plaatsen: Object.fromEntries(plaatsen) }
 }
 
 export function leesInstellingen(env) {
@@ -139,7 +139,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
   }
   zetBronnen()
   const bestand = `${inst.gegevens}/keuzes.json`
-  const standaard = { albums: inst.albums, taal: null, regio: null, klok: 'foto', stijl: 'homeyview', thema: 'automatisch', fotoSeconden: inst.fotoSeconden, nachtVan: inst.nachtVan, nachtTot: inst.nachtTot, huis: { erbij: [], weg: [] }, thuisUit: [], plaatsen: {} }
+  const standaard = { albums: inst.albums, taal: null, regio: null, klok: 'foto', stijl: 'homeyview', thema: 'automatisch', achtergrond: 'steen', fotoSeconden: inst.fotoSeconden, nachtVan: inst.nachtVan, nachtTot: inst.nachtTot, huis: { erbij: [], weg: [] }, thuisUit: [], plaatsen: {} }
   let keuzes = standaard
   try {
     keuzes = controleerKeuzes(JSON.parse(readFileSync(bestand, 'utf8')))
@@ -628,7 +628,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
     if (nieuw && req.method === 'GET' && ['/', '/instellingen', '/koppelen', '/telefoon'].includes(pad)) return res.writeHead(303, { location: '/begin', 'cache-control': 'no-store' }).end()
     if (nieuw && !VOOR_NIEUW.includes(pad)) return stop(403, 'Geen toegang')
     res.setHeader('x-content-type-options', 'nosniff')
-    res.setHeader('content-security-policy', "default-src 'self'")
+    res.setHeader('content-security-policy', "default-src 'self'; img-src 'self' blob:") // blob: de vervaagde achtergrond die een scherm zelf maakt
     res.setHeader('x-frame-options', 'SAMEORIGIN')
     // De pincode opent alleen de instellingen. Koppelen en een nieuwe pincode kiezen horen daar niet bij.
     const slot = req.headers.cookie?.match(/(?:^|; )slot=([\w-]+)/)?.[1], magInstellen = beheer || koppel.slotIsOpen(slot, req.socket.remoteAddress)
@@ -654,7 +654,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       // Taal en regio staan al in de pagina: zo is er geen flits in een andere taal.
       if (naam.endsWith('.html')) {
         const taal = keuzes.taal ?? kiesTaal((req.headers['accept-language'] ?? '').split(','))
-        inhoud = String(inhoud).replace('<html lang="nl">', `<html lang="${taal}" data-regio="${keuzes.regio ?? regioHier()}" data-stijl="${keuzes.stijl}">`)
+        inhoud = String(inhoud).replace('<html lang="nl">', `<html lang="${taal}" data-regio="${keuzes.regio ?? regioHier()}" data-stijl="${keuzes.stijl}" data-achtergrond="${keuzes.achtergrond}">`)
       }
       return res.writeHead(200, { 'content-type': SOORT[naam.split('.').pop()], 'cache-control': 'no-cache' }).end(inhoud)
     }
@@ -663,7 +663,7 @@ export function maakServer(inst, haal = fetch, nu = Date.now, homey = null) {
       const halen = agendas.map(a => a()) // alvast bijwerken, zodat het agendascherm meteen opent
       // Net gestart is er nog niets: even wachten, anders staat de volgende afspraak pas een minuut later op het scherm.
       if (agendas.some(a => !a.nu())) await Promise.race([Promise.all(halen), new Promise(klaar => setTimeout(klaar, 3000).unref())])
-      return json({ versie: VERSIE, leeg: !inst.homeyUrl && !inst.immichUrl && !agendas.length && !eigen.lijst.size, fotos: eigen.versie, agenda: agendas.length > 0, straks: eerstvolgende(agendas.map(a => a.nu()), nu()), klok: keuzes.klok, stijl: keuzes.stijl, thema: keuzes.thema, zon: await zon() || null, fotoSeconden: keuzes.fotoSeconden, nachtVan: keuzes.nachtVan, nachtTot: keuzes.nachtTot, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone, weer: w && nu() - w.tijd < WEER_GELDIG ? w.waarde : null })
+      return json({ versie: VERSIE, leeg: !inst.homeyUrl && !inst.immichUrl && !agendas.length && !eigen.lijst.size, fotos: eigen.versie, agenda: agendas.length > 0, straks: eerstvolgende(agendas.map(a => a.nu()), nu()), klok: keuzes.klok, stijl: keuzes.stijl, thema: keuzes.thema, achtergrond: keuzes.achtergrond, zon: await zon() || null, fotoSeconden: keuzes.fotoSeconden, nachtVan: keuzes.nachtVan, nachtTot: keuzes.nachtTot, tijdzone: Intl.DateTimeFormat().resolvedOptions().timeZone, weer: w && nu() - w.tijd < WEER_GELDIG ? w.waarde : null })
     }
     if (pad === '/api/agenda') {
       const maand = new URL(req.url, 'http://x').searchParams.get('maand') ?? undefined

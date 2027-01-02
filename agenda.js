@@ -50,13 +50,13 @@ function beginBij(e, van) {
 /** Alle afspraken van een agenda die tussen twee dagen vallen, die dagen meegerekend. */
 export function afspraken({ reeksen, los, gewijzigd, vast = [], kleur }, eerste, laatste, nummer = 0) {
   const uit = [], van = new Date(`${eerste}T00:00`), tot = new Date(`${schuifDag(laatste, 1)}T00:00`)
-  const zet = (titel, plaats, b, eind, heel) => {
+  const zet = (titel, plaats, b, eind, heel, reeks) => {
     if (b >= tot || (eind > b ? eind <= van : b < van)) return
     // Het einde telt zelf niet mee: een hele dag eindigt op de dag erna.
-    uit.push({ titel: titel || 'Bezet', plaats: plaats || '', dag: dagVan(b), totDag: dagVan(eind > b ? new Date(eind - 1) : b), van: heel ? null : tijdVan(b), tot: heel ? null : tijdVan(eind), kleur: kleur ?? KLEUREN[nummer % KLEUREN.length] })
+    uit.push({ titel: titel || 'Bezet', plaats: plaats || '', dag: dagVan(b), totDag: dagVan(eind > b ? new Date(eind - 1) : b), van: heel ? null : tijdVan(b), tot: heel ? null : tijdVan(eind), kleur: kleur ?? KLEUREN[nummer % KLEUREN.length], ...(reeks && { reeks }) })
   }
-  const neem = (e, begin, einde) => {
-    if (String(e.component.getFirstPropertyValue('status')).toUpperCase() !== 'CANCELLED') zet(e.summary, e.location, datum(begin), datum(einde), begin.isDate)
+  const neem = (e, begin, einde, reeks) => {
+    if (String(e.component.getFirstPropertyValue('status')).toUpperCase() !== 'CANCELLED') zet(e.summary, e.location, datum(begin), datum(einde), begin.isDate, reeks)
   }
   // Van Google en Microsoft: reeksen zijn daar al uitgeschreven. Een hele dag is een datum, geen moment.
   for (const v of vast) zet(v.titel, v.plaats, ...[v.begin, v.eind].map(d => new Date(v.heel ? `${d}T00:00` : d)), v.heel)
@@ -70,7 +70,7 @@ export function afspraken({ reeksen, los, gewijzigd, vast = [], kleur }, eerste,
         if (begin >= tot) break
         if (anders?.has(begin.getTime())) continue
         const { startDate, endDate } = e.getOccurrenceDetails(t)
-        neem(e, startDate, endDate)
+        neem(e, startDate, endDate, true)
       }
     } catch { /* kapotte reeks overslaan */ }
   }

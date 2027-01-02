@@ -113,7 +113,7 @@ A light with color or shades of white has a ring at the bottom. Tap it to open b
 
 ### Menu colors
 
-In the HomeyView and Porcelain themes, the menu colors are dark, light or automatic. Automatic fades over an hour around sunrise and sunset. The server calculates the times with the location from Homey; that location isn't sent to the screen.
+In the HomeyView, Porcelain and Appie themes, the menu colors are dark, light or automatic. Automatic fades over an hour around sunrise and sunset. The server calculates the times with the location from Homey; that location isn't sent to the screen.
 
 ## Climate
 
@@ -185,7 +185,13 @@ Time, date and weather are each a button: alarm clock, calendar and weather fore
 
 ### Alarm clock
 
-There is one alarm clock per screen, for one time or on fixed days. It rings for at most 10 minutes, even if the screen reloads in the meantime. With "10 more minutes" it rings again later (snooze); that is then shown on the idle screen, and you can turn it off on the alarm clock screen.
+You can set as many alarms per screen as you like, each for one time or on fixed days. Tap the plus to add one. In the Appie theme, you open them by tapping the round clock on Home, or from the timer. An alarm rings for at most 10 minutes, even if the screen reloads in the meantime. With "10 more minutes" it rings again later (snooze); that is then shown on the idle screen, and you can turn it off on the alarm clock screen.
+
+### Timer
+
+The timer is behind the small clock on the left. You can pause it, and add minutes while it runs.
+
+### Sound
 
 Without a flow, the screen beeps itself. A browser only makes sound after a tap: if the screen has restarted, it asks for one.
 

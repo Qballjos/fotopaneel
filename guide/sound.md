@@ -34,7 +34,7 @@ These only exist on the screen. That is why the screen starts a flow itself:
 1. Create a flow in Homey. When: "This Flow is started". Then: set your speaker's volume and let it play something.
 2. Does it keep playing, as with music? Then create another flow that stops the speaker.
 3. Turn on the flows under Settings, Devices per room, Flows, for the place of the screen, and save.
-4. On the screen, tap the time for the alarm clock, or the small clock on the left for the timer. Choose your flows under Sound and under Stop or Done. This applies per screen.
+4. On the screen, tap the time for the alarm clock (in Appie, the round clock on Home), or the small clock on the left for the timer. Choose your flows under Sound and under Stop or Done. This applies per screen.
 
 If the flow doesn't start, the screen tries again every 5 seconds and says so. If Homey or the server is down, there is no sound: for anything important, set another alarm clock as well.
 
